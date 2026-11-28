@@ -84,7 +84,7 @@ public sealed class ScheduleDatabaseTests
     public async Task ImportTimetablePlannerFile_TrainsRunOnTheirOperatingDays()
     {
         var plan = PlanFile.Read(await File.ReadAllTextAsync(VarnamoPlanFile, TestContext.CancellationToken));
-        var general = plan.Timetable.Layout.Settings.General;
+        var general = plan.Timetable.Settings.General;
         var days = general.MaxSessions;
         var settings = general.SessionSettings();
         // Trains that some dispatcher clears; shunting trains staying at one station are not dispatched.

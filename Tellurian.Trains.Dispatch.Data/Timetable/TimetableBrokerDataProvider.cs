@@ -122,7 +122,7 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
     public async Task<TimeSpan> GetScheduleStartTimeAsync(CancellationToken cancellationToken = default)
     {
         await EnsureLoadedAsync().ConfigureAwait(false);
-        return _plan!.Timetable.Layout.Settings.General.SessionStart;
+        return _plan!.Timetable.Settings.General.SessionStart;
     }
 
     public async Task<IEnumerable<TrainSectionDefinition>> GetTrainSectionsAsync(CancellationToken cancellationToken = default)
@@ -142,7 +142,7 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace());
         _trackStretches = [.. layout.TrackStretches.Select(s => s.ToDispatchTrackStretch(_placesByModelId)).OfType<DispatchTrackStretch>()];
         var stations = _placesByModelId.Values.OfType<DispatchStation>().ToDictionary(s => s.Id);
-        _dispatchStretches = [.. layout.DispatchStretches.Select(s => s.ToDispatchStretch(stations, _trackStretches)).OfType<DispatchStretch>()];
+        _dispatchStretches = [.. _plan.Timetable.DispatchStretches.Select(s => s.ToDispatchStretch(stations, _trackStretches)).OfType<DispatchStretch>()];
         ConvertTrains();
     }
 
@@ -156,7 +156,7 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         _calls = [];
         _sections = [];
         var plan = _plan!;
-        var settings = plan.Timetable.Layout.Settings.General.SessionSettings();
+        var settings = plan.Timetable.Settings.General.SessionSettings();
         var sessionsByTrain = plan.Timetable.Trains.ToDictionary(t => t, t => plan.SessionNumbersOf(t));
         var legsByTrain = new Dictionary<ModelTrain, IReadOnlyList<DispatchLeg>>();
 
