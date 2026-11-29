@@ -53,7 +53,7 @@ public sealed class DatabaseScheduleLoader(DatabaseScheduleSettings settings, IL
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Loaded timetable {Timetable} with {TrainCount} trains for {OperatingDays} operating days from {DatabasePath}",
-                timetable.Name, timetable.Trains.Count, timetable.Layout.Settings.General.MaxSessions, _settings.DatabasePath);
+                timetable.Name, timetable.Trains.Count, timetable.Settings.General.MaxSessions, _settings.DatabasePath);
         }
         return plan;
     }

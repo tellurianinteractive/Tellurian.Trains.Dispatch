@@ -19,7 +19,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-		<PackageReference Include="Tellurian.Trains.Schedules.Model" Version="4.0.28" />
+		<PackageReference Include="Tellurian.Trains.Schedules.Model" Version="5.0.0" />
 	</ItemGroup>
 
 </Project>

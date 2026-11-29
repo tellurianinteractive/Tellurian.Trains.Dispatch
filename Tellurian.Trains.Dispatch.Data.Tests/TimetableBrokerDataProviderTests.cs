@@ -123,7 +123,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetScheduleStartTimeAsync_ReturnsStartTime()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.StartTime = TimeSpan.FromHours(7);
+        timetable.Settings.General.StartTime = TimeSpan.FromHours(7);
         var provider = new TimetableBrokerDataProvider(timetable);
 
         Assert.AreEqual(TimeSpan.FromHours(7), await provider.GetScheduleStartTimeAsync());
@@ -133,8 +133,8 @@ public class TimetableBrokerDataProviderTests
     public async Task GetScheduleStartTimeAsync_RunsOverMidnight_ReturnsFirstSessionStartTime()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.RunsOverMidnight = true;
-        timetable.Layout.Settings.General.FirstSessionStartTime = TimeSpan.FromHours(5);
+        timetable.Settings.General.RunsOverMidnight = true;
+        timetable.Settings.General.FirstSessionStartTime = TimeSpan.FromHours(5);
         var provider = new TimetableBrokerDataProvider(timetable);
 
         Assert.AreEqual(TimeSpan.FromHours(5), await provider.GetScheduleStartTimeAsync());
@@ -144,7 +144,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainsAsync_CreatesOneTrainPerOperatingDay()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.MaxSessions = 3;
+        timetable.Settings.General.MaxSessions = 3;
         var provider = await LoadAllAsync(timetable);
 
         var trains = (await provider.GetTrainsAsync()).ToList();
@@ -158,7 +158,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainsAsync_TrainRunsOnlyInItsSessions()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.MaxSessions = 6;
+        timetable.Settings.General.MaxSessions = 6;
         timetable.Trains.Single().Sessions = Sessions.FromSessionNumbers(2, 5);
         var provider = await LoadAllAsync(timetable);
 
@@ -171,7 +171,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainStationCallsAsync_EachOperatingDayHasOwnCallsAndTimes()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.MaxSessions = 2;
+        timetable.Settings.General.MaxSessions = 2;
         var provider = await LoadAllAsync(timetable);
 
         var calls = (await provider.GetTrainStationCallsAsync()).ToList();
@@ -187,7 +187,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainsAsync_TrainArrivingBeforeFirstSessionStart_DoesNotRunInFirstSession()
     {
         var timetable = CreateTestTimetable();
-        var general = timetable.Layout.Settings.General;
+        var general = timetable.Settings.General;
         general.MaxSessions = 2;
         general.RunsOverMidnight = true;
         general.FirstSessionStartTime = TimeSpan.FromHours(9); // The train starts 08:00, before the first day starts.
@@ -204,7 +204,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainsAsync_TrainArrivingAtFirstSessionStart_RunsInFirstSession()
     {
         var timetable = CreateTestTimetable();
-        var general = timetable.Layout.Settings.General;
+        var general = timetable.Settings.General;
         general.RunsOverMidnight = true;
         general.FirstSessionStartTime = TimeSpan.FromHours(8);
         var provider = await LoadAllAsync(timetable);
@@ -218,7 +218,7 @@ public class TimetableBrokerDataProviderTests
     public async Task GetTrainsAsync_NotRunningOverMidnight_IgnoresFirstSessionStartTime()
     {
         var timetable = CreateTestTimetable();
-        timetable.Layout.Settings.General.FirstSessionStartTime = TimeSpan.FromHours(9);
+        timetable.Settings.General.FirstSessionStartTime = TimeSpan.FromHours(9);
         var provider = await LoadAllAsync(timetable);
 
         var trains = (await provider.GetTrainsAsync()).ToList();
@@ -242,8 +242,6 @@ public class TimetableBrokerDataProviderTests
             Id = 1,
             Name = "Test Layout"
         };
-        layout.Settings.General.MaxSessions = 1;
-
         // Create stations (manned)
         var stationA = new ModelStation(1, "Station A", "A") { IsManned = true };
         stationA.Add(new ModelStationTrack(1, "1"));
@@ -270,10 +268,11 @@ public class TimetableBrokerDataProviderTests
 
         // Create dispatch stretch between manned stations A and C
         var dispatchStretch = new ModelDispatchStretch(1, stationA, stationC);
-        layout.DispatchStretches.Add(dispatchStretch);
 
         // Create timetable
         var timetable = new ModelTimetable("Test Timetable", layout) { Id = 1 };
+        timetable.Settings.General.MaxSessions = 1;
+        timetable.DispatchStretches.Add(dispatchStretch);
 
         // Create train category
         var category = new TrainCategory

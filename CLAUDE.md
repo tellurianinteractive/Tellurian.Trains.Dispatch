@@ -94,3 +94,7 @@ Test projects should use MSTest.Sdk, the Microsoft Testing Platform and NOT VS T
 
 ## Documentation
 There is a README in the project, outlining the details and intended use.
+
+## Code Review
+
+Reviews and the definition of done follow the user-level `tellurian-review` skill, the strict baseline common to all Tellurian.Trains repos. Rules in this file add to it; where they contradict it, raise the conflict.
