@@ -11,12 +11,10 @@ namespace Tellurian.Trains.Dispatch.Server.Services;
 /// </summary>
 public sealed class XplnTimetableLoader(
     OdsDataSetProvider dataSetProvider,
-    CompaniesFromJsonService companiesService,
     TrainCategoriesFromCsvService trainCategoriesService,
     ILogger<XplnDataImporter> importerLogger)
 {
     private readonly OdsDataSetProvider _dataSetProvider = dataSetProvider;
-    private readonly CompaniesFromJsonService _companiesService = companiesService;
     private readonly TrainCategoriesFromCsvService _trainCategoriesService = trainCategoriesService;
     private readonly ILogger<XplnDataImporter> _importerLogger = importerLogger;
 
@@ -37,7 +35,6 @@ public sealed class XplnTimetableLoader(
         using var importer = new XplnDataImporter(
             fileInfo,
             _dataSetProvider,
-            _companiesService,
             _trainCategoriesService,
             _importerLogger);
 

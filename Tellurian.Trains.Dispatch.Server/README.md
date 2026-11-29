@@ -273,6 +273,8 @@ All data providers use the `Tellurian.Trains.Models` packages.
 }
 ```
 
+XPLN files have no operating companies, so trains imported from them have none and are shown with `??` as company signature.
+
 #### JSON Provider
 ```json
 "DataProvider": {

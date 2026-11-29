@@ -23,8 +23,7 @@ public static class DataProviderServiceExtensions
         /// "DataProvider": {
         ///   "Source": "Xpln",  // or "Json" or "Database"
         ///   "Xpln": {
-        ///     "FilePath": "path/to/file.ods",
-        ///     "OperatingCompaniesFilePath": "path/to/OperatingCompanies.json"  // optional
+        ///     "FilePath": "path/to/file.ods"  // XPLN has no companies, so its trains have none
         ///   },
         ///   "Json": { "FilePath": "path/to/schedule.json" },
         ///   "Database": {
@@ -53,7 +52,6 @@ public static class DataProviderServiceExtensions
         {
             var xplnSection = section.GetSection("Xpln");
             var filePath = xplnSection["FilePath"];
-            var operatingCompaniesFilePath = xplnSection["OperatingCompaniesFilePath"];
 
             if (string.IsNullOrWhiteSpace(filePath))
             {
@@ -64,17 +62,6 @@ public static class DataProviderServiceExtensions
             // Register XPLN import services
             services.AddSingleton<OdsDataSetProvider>();
             services.AddSingleton<TrainCategoriesFromCsvService>();
-            services.AddSingleton(sp =>
-            {
-                if (string.IsNullOrWhiteSpace(operatingCompaniesFilePath))
-                    return new CompaniesFromJsonService();
-
-                var env = sp.GetRequiredService<IWebHostEnvironment>();
-                var fullPath = Path.IsPathRooted(operatingCompaniesFilePath)
-                    ? operatingCompaniesFilePath
-                    : Path.Combine(env.ContentRootPath, operatingCompaniesFilePath);
-                return new CompaniesFromJsonService(fullPath);
-            });
             services.AddSingleton<XplnTimetableLoader>();
 
             services.AddSingleton<IBrokerDataProvider>(sp =>
