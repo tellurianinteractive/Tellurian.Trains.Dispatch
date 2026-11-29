@@ -1,25 +1,22 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Trains;
-using Tellurian.Trains.Schedules.Model.Dispatching;
-using Tellurian.Trains.Schedules.Model.Layouts;
-using Tellurian.Trains.Schedules.Model.Schedules;
-using Tellurian.Trains.Schedules.Model.Settings;
-using Tellurian.Trains.Schedules.Model.Timetables;
+using Tellurian.Trains.Models.Layouts;
+using Tellurian.Trains.Models.Timetables;
 using DispatchStation = Tellurian.Trains.Dispatch.Trains.Station;
 using DispatchStretch = Tellurian.Trains.Dispatch.Layout.DispatchStretch;
 using DispatchTrackStretch = Tellurian.Trains.Dispatch.Layout.TrackStretch;
 using DispatchTrain = Tellurian.Trains.Dispatch.Trains.Train;
-using ModelStation = Tellurian.Trains.Schedules.Model.Layouts.Station;
-using ModelStationCall = Tellurian.Trains.Schedules.Model.Timetables.StationCall;
-using ModelTimetable = Tellurian.Trains.Schedules.Model.Timetables.Timetable;
-using ModelTrain = Tellurian.Trains.Schedules.Model.Timetables.Train;
+using ModelStation = Tellurian.Trains.Models.Layouts.Station;
+using ModelStationCall = Tellurian.Trains.Models.Timetables.StationCall;
+using ModelTimetable = Tellurian.Trains.Models.Timetables.Timetable;
+using ModelTrain = Tellurian.Trains.Models.Timetables.Train;
 
 namespace Tellurian.Trains.Dispatch.Data.Timetable;
 
 /// <summary>
 /// Implementation of <see cref="IBrokerDataProvider"/> that converts a plan of the timetable model
-/// (<c>Tellurian.Trains.Schedules.Model</c>) to Dispatch domain types.
+/// (<c>Tellurian.Trains.Models.Timetables</c>) to Dispatch domain types.
 /// </summary>
 /// <remarks>
 /// <para>

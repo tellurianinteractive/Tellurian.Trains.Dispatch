@@ -1,8 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Tellurian.Trains.Dispatch.Data.Database;
-using Tellurian.Trains.Schedules.Model.Databases;
-using Tellurian.Trains.Schedules.Model.Schedules;
+using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Models.Timetables.Database;
 
 namespace Tellurian.Trains.Dispatch.Server.Services;
 
@@ -37,7 +37,7 @@ public sealed class DatabaseScheduleLoader(DatabaseScheduleSettings settings, IL
     public static ScheduleDatabase CreateDatabase(string databasePath)
     {
         var connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString();
-        var options = new DbContextOptionsBuilder<ScheduleDbContext>().UseSqlite(connectionString).Options;
+        var options = new DbContextOptionsBuilder<PlanDbContext>().UseSqlite(connectionString).Options;
         return new ScheduleDatabase(options);
     }
 

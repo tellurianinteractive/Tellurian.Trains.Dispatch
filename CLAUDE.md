@@ -40,7 +40,7 @@ Block occupancy determines capacity:
 The dispatcher who controls a block signal (`BlockSignal.ControlledBy`) is presented with the action to mark the passage.
 
 ### Rules come from the timetable model
-Plan rules belong in `Tellurian.Trains.Schedules` (Model / Model.Layouts), as extension blocks on the existing types,
+Plan rules belong in the `Tellurian.Trains.Models` packages (Timetables / Layouts, in the `Tellurian.Trains.Schedules` repository), as extension blocks on the existing types,
 and are only *consumed* here. Dispatch adds only rules that are solely about dispatching. Rules taken from the model:
 - who has a dispatcher (`HasDispatcher`), who works a place from afar (`Dispatcher`, `IsDispatchEndpoint`);
 - which sessions/days a train runs on, including the first session's start (`plan.SessionNumbersOf(train)`):

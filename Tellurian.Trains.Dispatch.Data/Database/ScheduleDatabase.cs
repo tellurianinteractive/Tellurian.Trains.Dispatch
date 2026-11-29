@@ -1,12 +1,12 @@
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
 using Tellurian.Trains.Dispatch.Utilities;
-using Tellurian.Trains.Schedules.Model.Schedules;
-using Tellurian.Trains.Schedules.Model.Databases;
-using Tellurian.Trains.Schedules.Model.PlanFiles;
-using ModelTimetable = Tellurian.Trains.Schedules.Model.Timetables.Timetable;
+using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Models.Timetables.Database;
+using Tellurian.Trains.Models.Timetables.Json;
+using ModelTimetable = Tellurian.Trains.Models.Timetables.Timetable;
 
 namespace Tellurian.Trains.Dispatch.Data.Database;
 
@@ -17,10 +17,10 @@ namespace Tellurian.Trains.Dispatch.Data.Database;
 /// The database is provider agnostic: pass options for SQLite, SQL Server or any other EF Core provider.
 /// The database holds one plan; importing replaces whatever it held.
 /// </remarks>
-/// <param name="options">Options for the <see cref="ScheduleDbContext"/>.</param>
-public sealed class ScheduleDatabase(DbContextOptions<ScheduleDbContext> options)
+/// <param name="options">Options for the <see cref="PlanDbContext"/>.</param>
+public sealed class ScheduleDatabase(DbContextOptions<PlanDbContext> options)
 {
-    private readonly DbContextOptions<ScheduleDbContext> _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly DbContextOptions<PlanDbContext> _options = options ?? throw new ArgumentNullException(nameof(options));
 
     /// <summary>
     /// Imports a plan file (the JSON file saved by the Timetable Planner) into the database,
@@ -44,18 +44,19 @@ public sealed class ScheduleDatabase(DbContextOptions<ScheduleDbContext> options
         {
             return Option<Plan>.Fail($"Cannot read plan file '{planFilePath}': {ex.Message}");
         }
-        return await ImportPlanAsync(plan).ConfigureAwait(false);
+        return await ImportPlanAsync(plan, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Imports a plan into the database, replacing any plan it held.
     /// </summary>
     /// <param name="plan">The plan to import.</param>
+    /// <param name="cancellationToken"></param>
     /// <returns>The imported plan, or the errors.</returns>
-    public async Task<Option<Plan>> ImportPlanAsync(Plan plan)
+    public async Task<Option<Plan>> ImportPlanAsync(Plan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        var result = await new DatabaseExportService(_options).ExportScheduleAsync(plan).ConfigureAwait(false);
+        var result = await new DatabaseExportService(_options).ExportPlanAsync(plan, cancellationToken).ConfigureAwait(false);
         return result.IsSuccess && result.Item is not null
             ? Option<Plan>.Success(result.Item)
             : Option<Plan>.Fail([.. result.Messages.Select(m => m.Text)]);
@@ -67,7 +68,7 @@ public sealed class ScheduleDatabase(DbContextOptions<ScheduleDbContext> options
     /// <returns>The plan names; empty if the database does not exist or has no schema.</returns>
     public async Task<IReadOnlyList<string>> GetPlanNamesAsync(CancellationToken cancellationToken = default)
     {
-        await using var context = new ScheduleDbContext(_options);
+        await using var context = new PlanDbContext(_options);
         try
         {
             return await context.Plans.Select(p => p.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -98,7 +99,7 @@ public sealed class ScheduleDatabase(DbContextOptions<ScheduleDbContext> options
             planName = names[0];
         }
 
-        await using var context = new ScheduleDbContext(_options);
+        await using var context = new PlanDbContext(_options);
         var plan = await context.ReadPlanAsync(planName, cancellationToken).ConfigureAwait(false);
         return plan is null
             ? Option<Plan>.Fail($"There is no plan named '{planName}' in the database.")

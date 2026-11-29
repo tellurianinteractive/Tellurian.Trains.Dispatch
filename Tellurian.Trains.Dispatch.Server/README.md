@@ -263,7 +263,7 @@ Configure the API in `appsettings.json`:
 - `Json` - Load from JSON schedule files
 - `Database` - Run from a SQLite database holding a complete schedule imported from the Timetable Planner
 
-All data providers use the `Tellurian.Trains.Schedules.Model` ecosystem.
+All data providers use the `Tellurian.Trains.Models` packages.
 
 #### XPLN Provider
 ```json

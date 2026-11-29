@@ -62,7 +62,7 @@ This separation allows the same timetable to be used across multiple sessions wh
 
 ### Data Provider
 
-**`TimetableBrokerDataProvider`** - Converts data from `Tellurian.Trains.Schedules.Model.Timetable` to Dispatch domain types.
+**`TimetableBrokerDataProvider`** - Converts data from `Tellurian.Trains.Models.Timetables.Timetable` to Dispatch domain types.
 
 This provider supports lazy loading via a loader function, enabling deferred data loading until actually needed:
 
@@ -79,10 +79,10 @@ var timetable = await LoadTimetableAsync();
 var provider = new TimetableBrokerDataProvider(timetable);
 ```
 
-The `Tellurian.Trains.Schedules.Model` ecosystem supports loading timetables from:
-- **XPLN spreadsheets** (.ods) via `Tellurian.Trains.Schedules.Importers.Xpln`
-- **Plan files** (JSON, as saved by the Timetable Planner) via `Tellurian.Trains.Schedules.Importers.Services`
-- **Relational databases** via `Tellurian.Trains.Schedules.Model.Databases`
+The `Tellurian.Trains.Models` packages support loading timetables from:
+- **XPLN spreadsheets** (.ods) via `Tellurian.Trains.Models.Timetables.Xpln`
+- **Plan files** (JSON, as saved by the Timetable Planner) via `Tellurian.Trains.Models.Timetables` (namespace `Tellurian.Trains.Models.Timetables.Json`)
+- **Relational databases** via `Tellurian.Trains.Models.Timetables.Database`
 
 How the plan is used for dispatching. The rules of the plan are the timetable model's, and are taken from it:
 - **Dispatchers.** Stations with a dispatcher on duty (the model's `HasDispatcher`: manned or shadow stations)
@@ -106,7 +106,7 @@ imported from a Timetable Planner plan file, and serves it to the broker. It wor
 provider; add the provider package yourself, e.g. `Microsoft.EntityFrameworkCore.Sqlite`.
 
 ```csharp
-var options = new DbContextOptionsBuilder<ScheduleDbContext>()
+var options = new DbContextOptionsBuilder<PlanDbContext>()
     .UseSqlite("Data Source=schedule.db")
     .Options;
 var database = new ScheduleDatabase(options);
@@ -136,7 +136,7 @@ var dataProvider = new TimetableBrokerDataProvider(async () =>
 {
     // Example: Load from XPLN file
     var importer = new XplnDataImporter(fileInfo, ...);
-    var result = await importer.ImportScheduleAsync(name);
+    var result = await importer.ImportPlanAsync(name, cancellationToken);
     return result.Item.Timetable;
 });
 

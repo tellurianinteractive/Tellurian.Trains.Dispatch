@@ -1,8 +1,8 @@
-using Tellurian.Trains.Schedules.Importers.Services;
-using Tellurian.Trains.Schedules.Importers.Xpln;
-using Tellurian.Trains.Schedules.Importers.Xpln.DataSetProviders;
-using Tellurian.Trains.Schedules.Model;
-using Tellurian.Trains.Schedules.Model.Schedules;
+using Tellurian.Trains.Models.Layouts;
+using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Models.Timetables.Json;
+using Tellurian.Trains.Models.Timetables.Xpln;
+using Tellurian.Trains.Models.Timetables.Xpln.DataSetProviders;
 
 namespace Tellurian.Trains.Dispatch.Server.Services;
 
@@ -41,7 +41,7 @@ public sealed class XplnTimetableLoader(
             _trainCategoriesService,
             _importerLogger);
 
-        var result = await importer.ImportScheduleAsync(Path.GetFileNameWithoutExtension(filePath));
+        var result = await importer.ImportPlanAsync(Path.GetFileNameWithoutExtension(filePath));
 
         if (!result.IsSuccess)
         {

@@ -1,20 +1,20 @@
 using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Trains;
-using DispatchDispatchStretch = Tellurian.Trains.Dispatch.Layout.DispatchStretch;
+using Tellurian.Trains.Models.Layouts;
+using Tellurian.Trains.Models.Timetables;
 using DispatchCompany = Tellurian.Trains.Dispatch.Trains.Company;
+using DispatchDispatchStretch = Tellurian.Trains.Dispatch.Layout.DispatchStretch;
 using DispatchStation = Tellurian.Trains.Dispatch.Trains.Station;
 using DispatchStationTrack = Tellurian.Trains.Dispatch.Trains.StationTrack;
 using DispatchTrackStretch = Tellurian.Trains.Dispatch.Layout.TrackStretch;
 using DispatchTrain = Tellurian.Trains.Dispatch.Trains.Train;
-using ModelDispatchStretch = Tellurian.Trains.Schedules.Model.Layouts.DispatchStretch;
-using ModelOperationLocation = Tellurian.Trains.Schedules.Model.Layouts.OperationLocation;
-using ModelSignalControlledLocation = Tellurian.Trains.Schedules.Model.Layouts.SignalControlledLocation;
-using ModelStationCall = Tellurian.Trains.Schedules.Model.Timetables.StationCall;
-using ModelStationTrack = Tellurian.Trains.Schedules.Model.Layouts.StationTrack;
-using ModelTrackStretch = Tellurian.Trains.Schedules.Model.Layouts.TrackStretch;
-using ModelTrain = Tellurian.Trains.Schedules.Model.Timetables.Train;
-using Tellurian.Trains.Schedules.Model.Layouts;
-using Tellurian.Trains.Schedules.Model.Timetables;
+using ModelDispatchStretch = Tellurian.Trains.Models.Timetables.DispatchStretch;
+using ModelOperationLocation = Tellurian.Trains.Models.Layouts.OperationLocation;
+using ModelSignalControlledLocation = Tellurian.Trains.Models.Layouts.SignalControlledLocation;
+using ModelStationCall = Tellurian.Trains.Models.Timetables.StationCall;
+using ModelStationTrack = Tellurian.Trains.Models.Layouts.StationTrack;
+using ModelTrackStretch = Tellurian.Trains.Models.Layouts.TrackStretch;
+using ModelTrain = Tellurian.Trains.Models.Timetables.Train;
 
 namespace Tellurian.Trains.Dispatch.Data.Timetable;
 

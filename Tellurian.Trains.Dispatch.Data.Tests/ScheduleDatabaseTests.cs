@@ -1,16 +1,13 @@
-using Tellurian.Trains.Schedules.Model.Settings;
-using Tellurian.Trains.Schedules.Model.Timetables;
-using Tellurian.Trains.Schedules.Model.Dispatching;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Database;
 using Tellurian.Trains.Dispatch.Data.Timetable;
-using Tellurian.Trains.Schedules.Model.Databases;
-using Tellurian.Trains.Schedules.Model.PlanFiles;
-using Tellurian.Trains.Schedules.Model.Schedules;
-using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Utilities;
+using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Models.Timetables.Database;
+using Tellurian.Trains.Models.Timetables.Json;
 
 namespace Tellurian.Trains.Dispatch.Data.Tests;
 
@@ -228,7 +225,7 @@ public sealed class ScheduleDatabaseTests
     private ScheduleDatabase CreateDatabase()
     {
         var connectionString = new SqliteConnectionStringBuilder { DataSource = Path.Combine(_directory, "schedule.db") }.ToString();
-        return new(new DbContextOptionsBuilder<ScheduleDbContext>().UseSqlite(connectionString).Options);
+        return new(new DbContextOptionsBuilder<PlanDbContext>().UseSqlite(connectionString).Options);
     }
 
     private string WritePlanFile(Plan plan)

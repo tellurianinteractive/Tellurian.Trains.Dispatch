@@ -1,9 +1,9 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
-using Tellurian.Trains.Schedules.Importers.Services;
-using Tellurian.Trains.Schedules.Importers.Xpln.DataSetProviders;
-using Tellurian.Trains.Schedules.Model;
-using Tellurian.Trains.Schedules.Model.Schedules;
+using Tellurian.Trains.Models.Layouts;
+using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Models.Timetables.Json;
+using Tellurian.Trains.Models.Timetables.Xpln.DataSetProviders;
 
 namespace Tellurian.Trains.Dispatch.Server.Services;
 
@@ -133,7 +133,7 @@ public static class DataProviderServiceExtensions
             }
 
             var importer = new JsonImportService(fileInfo);
-            var result = await importer.ImportScheduleAsync(Path.GetFileNameWithoutExtension(filePath));
+            var result = await importer.ImportPlanAsync(Path.GetFileNameWithoutExtension(filePath));
 
             if (!result.IsSuccess)
             {

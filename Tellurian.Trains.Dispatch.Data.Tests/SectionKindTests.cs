@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
-using Tellurian.Trains.Schedules.Model.PlanFiles;
+using Tellurian.Trains.Models.Timetables.Json;
 
 namespace Tellurian.Trains.Dispatch.Data.Tests;
 
