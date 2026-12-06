@@ -1,6 +1,55 @@
-# Tellurian.Trains.Dispatch.Api
+# Tellurian.Trains.Dispatch.Server
 
-A .NET 11 Minimal API for train dispatching on model railways. Provides REST endpoints for dispatcher operations and Server-Sent Events (SSE) for real-time updates.
+A .NET 11 Minimal API for train dispatching on model railways. Provides REST endpoints for dispatcher operations and Server-Sent Events (SSE) for real-time updates,
+and serves the dispatcher GUI.
+
+## Dispatcher GUI
+
+The server serves the dispatcher GUI (`Tellurian.Trains.Dispatch.Client`, Blazor WebAssembly) at its root, by default on port 80:
+open `http://<the server's address>/` in a browser on any tablet or computer on the layout's network.
+
+- The start page lists the stations that have a dispatcher. Select the station you work.
+- When there is no timetable, the start page asks for it instead: upload the plan file saved by the Timetable Planner,
+  and give the clock's server address and name. The plan is converted to a database and loaded at once, without a
+  restart, and the page then lists the stations (see [Setup](#setup)). There is no timetable when no data source is
+  configured, or when the configured database is missing or cannot be read.
+- The pages are in the station's language, or in the browser's default language when the station has none (and on
+  pages without a station); English otherwise. The server words every page and sends the texts in that language only.
+- The station page shows the station's arrivals (↓) and departures (↑) with the actions the dispatcher can take, in one of three views:
+  - **Combined list**: the arrivals and departures shown, together in one list.
+  - **By direction**: one list per line out of the station. Trains to different dispatchers over a shared stretch, such as from A to B and to C
+    through a junction, are in the same direction; the heading names the place next to the station and the stations the line leads to.
+  - **By neighbouring station**: one list per dispatcher at the other end (or the place itself, where that end has no dispatcher, such as a branch).
+- The clock shows the day (session) and time: on a green background while it runs, on a red background when it does not.
+- Each list (pane) shows the delayed trains, marked, and the trains ahead, as the API decides from the clock's day and
+  time: 10 by default, or 20, 30 or all, chosen in **Trains ahead** on the station page (kept in the address,
+  `?trains=20`). Arrivals and departures are counted together, in each pane: Combined list shows 10 ahead in total,
+  By direction 10 in each direction, By neighbouring station 10 for each neighbour.
+- The panes per direction or neighbour are laid out as the layout is seen, from the sides of the station the lines
+  leave from (the track stretches' exit sides in the plan): left lines first, then up and down, then right lines; on
+  a side the nearest neighbour is next to the station. A drop-down flips the order for a dispatcher who sees the
+  layout from the other side, e.g. "Nättelund – Sura by/Rise" or "Rise/Sura by – Nättelund" (kept in the address,
+  `?order=flipped`). Where the plan has no sides, the panes are ordered by name.
+  When the clock has no weekday but trains run on different days, the page shows that as an error instead of trains.
+- The page updates by itself when any dispatcher acts: the GUI is a client of this API and its events, like any external system.
+- Each station is shown in its own language: the first language of the country the station lies in, as the plan
+  states it (for Värnamo: Danish, Swedish and Norwegian stations), or the plan's default language. The supported
+  languages are en, de, nb, sv and da; the start page uses the browser's.
+- A departure shows the train's final destination, an arrival where the train started, with the station it runs to
+  or comes from next in small text under it ("till Nättelund, via Rotebro"; "från Göransberg, via Gårdsjö"). Where it
+  is cleared with a dispatcher other than the next station, that is shown too ("till Tremetsrud, klareras med
+  Spiten"), and a train that does not come to or leave the station itself shows where it ends or starts there
+  ("från Rise, till Tremetsrud"). A train the station's dispatcher clears alone at both ends, such as Fullerup to
+  Industri syd, is shown as cleared internally ("klareras internt").
+- The action buttons are icons (Font Awesome Free 5, copied from the Module Registry), with the action's text as
+  tooltip and for screen readers. The button for manning a train also shows the train's driver duty, the duty to call
+  when the driver is missing ("Bemannat: förartjänst 48").
+- The GUI is made for tablets and laptops in landscape. Up to three lists fit side by side down to an iPad mini
+  (1133 px); a narrow list shows each train in three short lines, with the buttons at the right. The state and the
+  buttons have fixed widths, so that the buttons stay in place when a train changes state.
+
+The GUI follows the API's hrefs and uses no reflection: it is trimmed and AOT-compiled when published (Release),
+which requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
 ## Design Philosophy
 
@@ -37,12 +86,12 @@ Real-time updates are delivered via SSE rather than WebSockets or polling. SSE p
 
 ### Dispatchers
 
-#### List all dispatchers
+#### List the stations that have a dispatcher
 ```
 GET /api/v1/dispatchers
 ```
 
-Returns a list of all station dispatchers with links to their detailed views.
+Returns the stations that have a dispatcher, by name, with links to their detailed views.
 
 **Response:** `200 OK`
 ```json
@@ -59,9 +108,43 @@ Returns a list of all station dispatchers with links to their detailed views.
 #### Get dispatcher details
 ```
 GET /api/v1/dispatchers/{id}
+GET /api/v1/dispatchers/{id}?max={count|all}&per={station|direction|neighbour}
 ```
 
-Returns a dispatcher with arrivals, departures, and available actions for each train section.
+Returns a dispatcher with its arrivals and departures at the current moment of operation, in time order, and the
+actions the dispatcher can take on each train section. The moment is the clock's operating day (session) and time:
+- each list has **every delayed train** (scheduled before now and still to be dispatched, whatever its day) and the
+  **trains ahead**: `max` of them, a number (1 or more) or `all`, by default 10, in each pane, arrivals and departures
+  counted together in the order of their time at the station. `per` says what a pane is: the whole `station`
+  (default), each `direction`, or each `neighbour`, as the lists of the GUI's views (`400 Bad Request` for other values).
+  The trains ahead continue into the next operating day, so
+  operation can go on around the clock;
+- the clock's day changes at midnight and the operating day at the schedule's start time, so 02:00 on the clock's
+  day 2 is the night of operating day 1 when days start at 05:00;
+- `sides` (with `per` direction or neighbour) gives the panes laid out from left to right by the side of the station
+  their lines leave from (`Left`, `Up`, `Down`, `Right`, last `Unknown`), each side's panes nearest to the station
+  first on the right and last on the left;
+- `clock` gives the clock the lists are for: its `operatingDay` (session, 0 without days), `time` (HH:mm, null when
+  not known), `state` (NotStarted, Running, Stopped, Paused, Break or Completed) and `isRunning`;
+- `problem` is set when the lists could not be decided from the clock:
+  - `OperatingDayUnknown` - the clock has no weekday (days are not used), but not all trains run every session or
+    day. The lists are empty; set the clock's start weekday. When every train runs every session, no day is needed.
+  - `ClockTimeUnknown` - the clock's time is not known. The lists hold the first trains (`max` in each pane) and none is delayed.
+
+A train section is listed also when the dispatcher has no action for it yet.
+
+A running train that has not yet departed in a section has `departedFrom`, the place it last departed from; the GUI
+shows it instead of the train state ("Afgået fra Skovborg").
+
+In a dispatcher's lists, each train section also has, seen from the dispatcher's station:
+- `neighbour` - the station of the dispatcher at the other end, who the train is cleared with, or the place the train runs
+  to or comes from where that end has no dispatcher. A train from Rise to Tremetsrud, along the line to Spiten, has
+  `toPlace` Tremetsrud and `neighbour` Spiten;
+- `direction` - the place next to the station on the line out of it; trains to different dispatchers over a shared stretch have the same direction;
+- `isDelayed` - true when the train is delayed;
+- `sequence` - the order among all the dispatcher's arrivals and departures, by scheduled time at the station.
+
+A pass action also has a `target`: the name of the signal-controlled place the train passes.
 
 **Response:** `200 OK`
 ```json
@@ -72,6 +155,7 @@ Returns a dispatcher with arrivals, departures, and available actions for each t
   "preferredLanguage": "sv",
   "self": "/api/v1/dispatchers/1",
   "events": "/api/v1/events?dispatcherId=1",
+  "clock": { "operatingDay": 2, "time": "07:43", "state": "Running", "isRunning": true },
   "arrivals": [...],
   "departures": [
     {
@@ -83,12 +167,20 @@ Returns a dispatcher with arrivals, departures, and available actions for each t
       "state": "Accepted",
       "from": "A",
       "to": "B",
+      "driverDuty": "21",
+      "trainOrigin": { "signature": "A", "name": "Ahlby", "hasDispatcher": true },
+      "trainDestination": { "signature": "C", "name": "Cedertorp", "hasDispatcher": true },
+      "fromPlace": { "signature": "A", "name": "Ahlby", "hasDispatcher": true },
+      "toPlace": { "signature": "B", "name": "Bergby", "hasDispatcher": true },
       "departureTrack": "2",
       "arrivalTrack": "1",
       "scheduledDeparture": "08:15",
       "scheduledArrival": "08:32",
       "currentTrackStretch": 0,
       "totalTrackStretches": 3,
+      "neighbour": { "signature": "B", "name": "Bergby", "hasDispatcher": true },
+      "direction": { "signature": "J", "name": "Junction J", "hasDispatcher": false },
+      "sequence": 3,
       "actions": [
         { "name": "depart", "displayName": "Depart", "href": "/api/v1/train-sections/42/actions/depart" }
       ]
@@ -98,6 +190,28 @@ Returns a dispatcher with arrivals, departures, and available actions for each t
 ```
 
 **Response:** `404 Not Found` if dispatcher does not exist.
+
+#### Get a station's page
+```
+GET /api/v1/dispatchers/{id}/display?view=neighbour&max=10&order=flipped
+```
+The station's page as the dispatcher GUI shows it (`StationDisplayData`), laid out and worded by the server in the
+station's language, or the browser's (`Accept-Language`) when the station has none: the lists of the view (`all`,
+`direction` or `neighbour`) with their headings, and for each train its time, train, where it comes from or runs to
+with the small texts under it ("via Rise", "klareras med Spiten", "klareras internt"), track, state in words ("Ej
+bemannad", "Afgået fra Skovborg") and buttons with their texts and the action to take. Each row also carries whether it
+is an arrival or departure, whether it is delayed and the raw states, for the GUI's own styling; icons and styling are
+the GUI's. `order=flipped` lays the lists out from the other side; `paneOrders` gives the choices.
+
+**Response:** `400 Bad Request` for an unknown view or max; `404 Not Found` if the dispatcher does not exist.
+
+### Texts
+```
+GET /api/v1/texts
+GET /api/v1/dispatchers/{id}/texts
+```
+The GUI's texts by their keys (`TextsData`), in one language: the browser's (`Accept-Language`), or for a station its
+language, and the browser's when it has none. British English when none of them has texts.
 
 ### Train Section Actions
 
@@ -120,7 +234,7 @@ Executes a dispatch or train action. Available actions depend on current state.
 | `assigndriver` | Assign driver/crew to train |
 | `start` | Start train journey |
 | `cancel` | Cancel train before running |
-| `abort` | Abort train while running |
+| `abort` | Cancel the train from here, while it runs |
 | `complete` | Complete train journey |
 
 **Response:** `200 OK`
@@ -149,6 +263,41 @@ Marks a train as having passed a signal-controlled place (block signal) along th
 }
 ```
 
+### Setup
+
+#### Get the setup
+```
+GET /api/v1/setup
+```
+
+```json
+{ "isPlanLoaded": false, "canLoadPlan": true, "planName": null, "clockServerUrl": null, "clockName": null }
+```
+
+`canLoadPlan` is true only when there is no timetable: no data source is configured, or the configured database
+(Database or Json source) is missing, without a plan file to import, or cannot be read.
+
+#### Load a plan file
+```
+POST /api/v1/setup
+Content-Type: multipart/form-data
+```
+
+| Form field | Description |
+|------------|-------------|
+| `planFile` | A plan file saved by the Timetable Planner. |
+| `clockServerUrl` | The web address of the clock's server, e.g. `https://fastclock.azurewebsites.net`. |
+| `clockName` | The name of the clock on its server. |
+
+The plan is imported into a SQLite database and dispatched from at once: the configured database (the Database
+source's `FilePath`, or the Json source's database; without a source, `DataProvider:Database:FilePath` when it is set),
+or else one named after the plan in the setup folder. The next start loads it from there. A database that could not be read is kept under
+another name (`<database>.unreadable-<time>`), not overwritten. The clock (and, without a data source, the plan) is
+kept in `setup.json` in the setup folder, so the next start uses it.
+
+**Response:** `200 OK` with `{ "success": true, "setup": {...} }`; `400 Bad Request` with the reason in `error` when
+the file is not a plan file or a field is missing or wrong; `409 Conflict` when a timetable is already loaded.
+
 ### Events (SSE)
 
 #### Subscribe to events
@@ -172,6 +321,23 @@ events.onmessage = (e) => {
 ```
 
 ## SSE Event Types
+
+### ClockChanged
+Sent to every dispatcher when the clock's time or state changes, since which trains are delayed and ahead follows the time.
+
+```json
+{
+  "eventType": "ClockChanged",
+  "clock": { "operatingDay": 2, "time": "07:43", "state": "Running", "isRunning": true },
+  "affectedDispatcherIds": []
+}
+```
+
+An event with no affected dispatchers is for all of them.
+
+### connected
+Sent as soon as a client subscribes, with no data, so that the client knows the stream is open:
+the response is not sent before the first event. A browser's `EventSource` does not raise `onmessage` for it.
 
 ### DispatchStateChanged
 Fired when dispatch state changes (request, accept, depart, arrive, etc.).
@@ -227,20 +393,13 @@ Configure the API in `appsettings.json`:
 
 ```json
 {
-  "TimeProvider": {
-    "Type": "Fastclock",
-    "Fastclock": {
-      "ServerUrl": "https://fastclock.azurewebsites.net",
-      "ClockName": "Demo"
-    }
-  },
   "DataProvider": {
     "Source": "Xpln",
     "Xpln": {
       "FilePath": "Data/schedule.ods"
     },
     "Json": {
-      "FilePath": "Data/schedule.json"
+      "FilePath": "C:/Schedules/Värnamo Moduldagar.json"
     },
     "Database": {
       "ConnectionString": "Data Source=schedule.db",
@@ -250,17 +409,58 @@ Configure the API in `appsettings.json`:
 }
 ```
 
-### Time Provider
+### Clock
 
-**Supported types:**
-- `Default` (or empty) - Uses system wall clock time
-- `Fastclock` - Fetches time from a Tellurian Fastclock server
+Train Dispatch does not fetch the time, and has no HTTP endpoint for it: the time is pushed in the server to the
+injected `ITime` service, which `IClock` reads. Any source of time can push to it: the Tellurian Fastclock, the
+manual clock, or a test driving dispatching. `Clock:Source` chooses the source; without one, time comes only from
+what is pushed to `ITime`. Each new time or state is published to the dispatchers as a `ClockChanged` event, so their
+lists follow the time. Until a time is pushed, the time is not known.
+
+#### Tellurian Fastclock
+
+```json
+"Clock": { "Source": "Fastclock", "ServerUrl": "https://fastclock.azurewebsites.net", "Name": "Demo" }
+```
+
+The server follows the clock's event stream (`GET /api/clocks/{name}/events`, read with the
+`Tellurian.Trains.MeetingApp.Contracts` package) and pushes its game time and state. The clock's session is the
+operating day (`Days` of the time); a clock without weekdays gives session 0, days not used. A realtime clock gives
+the real time, without days; the real time a paused clock shows leaves the game time as it was.
+`ServerUrl` and `Name` are optional: without them, the clock given on the start page (kept in `setup.json`) is
+followed, and a plan loaded there switches to its clock. When the clock cannot be reached, or misses its heartbeats,
+the time becomes unknown and the server connects again after ten seconds. `Fastclock` is the source in
+`appsettings.json`.
+
+#### Manual clock
+
+For trying out the GUI without a real clock, a clock stepped by hand is turned on with:
+
+```json
+"Clock": { "Source": "Manual" }
+```
+
+It is on in `appsettings.Development.json`, so `dotnet run` uses it. It starts, stopped, at the plan's first session
+and start time (again after a plan is uploaded), and is stepped with keys in the console the server runs in:
+
+| Key | Step |
+|-----|------|
+| → / ← (or + / −) | One minute forward / back |
+| ↑ / ↓ | Ten minutes forward / back |
+| PageUp / PageDown | One hour forward / back |
+| N | The start of the next session |
+| Space | Start / stop (green / red clock in the GUI) |
+| R | Back to the start of the first session |
+| H | Show the keys |
+
+Each step is logged in the console (`Manual clock: day 1 05:10 Running`) and shown in the GUI at once. Like a real
+clock, its session changes at midnight.
 
 ### Data Provider
 
 **Supported sources:**
 - `Xpln` - Load from XPLN spreadsheet files (.ods)
-- `Json` - Load from JSON schedule files
+- `Json` - A plan file saved by the Timetable Planner, imported into a SQLite database the server runs from
 - `Database` - Run from a SQLite database holding a complete schedule imported from the Timetable Planner
 
 All data providers use the `Tellurian.Trains.Models` packages.
@@ -279,9 +479,21 @@ XPLN files have no operating companies, so trains imported from them have none a
 ```json
 "DataProvider": {
   "Source": "Json",
-  "Json": { "FilePath": "Data/schedule.json" }
+  "Json": {
+    "FilePath": "C:/Schedules/Värnamo Moduldagar.json",
+    "DatabaseFilePath": ""
+  }
 }
 ```
+
+| Setting | Description |
+|---------|-------------|
+| `FilePath` | A plan file saved by the Timetable Planner. |
+| `DatabaseFilePath` | Optional. The SQLite database the plan file is imported into and the server runs from; defaults to `Data/<plan file name>.db`. |
+
+At startup the plan file is imported into the database when the database does not exist or the plan file is newer,
+replacing the plan in the database; otherwise the server runs from the database as it is. Relative paths are
+relative to the content root.
 
 #### Database Provider
 ```json
@@ -309,15 +521,34 @@ dotnet run --project Tellurian.Trains.Dispatch.Server -- import "Värnamo Moduld
 
 The database file defaults to `DataProvider:Database:FilePath`.
 
-If no `Source` is configured, an empty provider is used (for testing).
+If no `Source` is configured, the timetable is loaded on the start page (see [Setup](#setup)). It is kept in the
+database `DataProvider:Database:FilePath` when that is set, otherwise in one named after the plan in the setup folder,
+`Setup:Folder` (default `Data`, relative to the content root), where `setup.json` is kept too.
 
-## Running the API
+## Running the Server
 
 ```bash
 dotnet run --project Tellurian.Trains.Dispatch.Server
 ```
 
-The API starts on `http://localhost:5000` by default.
+The server listens on port 80 on all network interfaces, set in `appsettings.json`:
+
+```json
+"Kestrel": {
+  "Endpoints": {
+    "Http": { "Url": "http://0.0.0.0:80" }
+  }
+}
+```
+
+Port 80 must be free: on Windows, IIS (the World Wide Web Publishing Service) or another HTTP.sys user may hold it.
+To use another port, change the setting or override it, e.g. `Kestrel__Endpoints__Http__Url=http://0.0.0.0:5080`.
+
+To publish the server with the AOT-compiled GUI:
+
+```bash
+dotnet publish Tellurian.Trains.Dispatch.Server -c Release -o publish
+```
 
 ### Health Check
 ```

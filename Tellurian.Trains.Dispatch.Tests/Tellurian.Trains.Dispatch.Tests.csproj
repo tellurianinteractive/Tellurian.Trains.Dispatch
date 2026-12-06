@@ -6,9 +6,6 @@
 	  <TestingExtensionsProfile>AllMicrosoft</TestingExtensionsProfile>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Tellurian.Trains.MeetingApp.Contracts" Version="3.9.0" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Tellurian.Trains.Dispatch\Tellurian.Trains.Dispatch.csproj" />

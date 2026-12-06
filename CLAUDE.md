@@ -21,6 +21,10 @@ This is a .NET library for dispatching trains between stations on a model railwa
 
 ### State Machines
 - **TrainState**: Planned → Manned → Running → [Completed | Canceled | Aborted]
+  A train starting at a place without a dispatcher, after an earlier train of its driver duty that day, is never manned
+  by itself: it is regarded as manned once the duty is (`Train.EarlierInDuty`, `EffectiveState`); at a station with a dispatcher the manning is checked again, in case
+  the driver has not turned the pages of the duty. Canceling a train to a place without a dispatcher also cancels the
+  duty's return trains from there (`Train.ReturnTrain`), for that session only; undoing the cancel brings them back.
 - **DispatchState**: None → Requested → [Accepted | Rejected] → Departed → [PassBlockSignal*] → Arrived (or Accepted → Revoked)
 - **BlockPassageState**: Expected → Passed (or Canceled)
 
@@ -54,6 +58,24 @@ Dispatchers' arrivals and departures are ordered by scheduled time within that d
 times before the start count as after midnight, so with a 05:00 start, 00:30 sorts after 23:30.
 A train running on several sessions/days is one `Train` per session (`Train.OperatingDay`), each with its own
 train and dispatch state; scheduled times are within the whole period, so day 2 at 05:20 is `1.05:20`.
+Times are compared in the whole period (`InPeriod`, `ScheduledDepartureInPeriod`), so a day-2 time after midnight
+belongs to the end of day 2.
+
+Time is input, independent of any particular clock, and **pushed** to Train Dispatch, never fetched, and not through
+HTTP: a source of time in the server pushes to the injected `ITime` service each new time, a `TimeSpan` whose `Days` is
+the operating day (session, 0 when the clock does not use days), and the clock's state (`ClockState`, the Fastclock's
+names). `IClock` reads the latest (`ClockReading`); `DispatchTime` is both, registered as one singleton. Tests drive
+dispatching by pushing time to it (`Tellurian.Trains.Dispatch.Server.Tests`). `Clock:Source` chooses the source: `Fastclock`
+follows the Tellurian Fastclock's SSE events (`FastclockSource`, with the `Tellurian.Trains.MeetingApp.Contracts`
+events client; `FastclockEventPusher` maps them: session = days, game time, state), the clock from `Clock:ServerUrl`/
+`Clock:Name` or else the one set on the start page. `ManualClock` is a source stepped by hand, from keys in the server's console when
+`"Clock": { "Source": "Manual" }` (on in Development), for trying out the GUI.
+Which trains a dispatcher is shown is decided from the **clock's operating day and time** (`OperatingTime`,
+`IBroker.OperatingTimeFrom`): every delayed train (scheduled before now and still to be dispatched, any day) and the
+trains ahead (`max`: 10 by default, or 20, 30 or all as chosen on the station page) in each pane, arrivals and
+departures counted together (`IBroker.GetCurrentTrainsFor`; panes per station, direction or neighbour), continuing into the next day for 24-hour operation. The Fastclock's weekday is the operating day.
+The clock's day changes at midnight, the operating day at the schedule's start. A clock without weekdays has no day: that is an error (`OperatingDayUnknown`) when not all trains run every
+day (`IBroker.DependsOnOperatingDay`); otherwise the clock time decides alone.
 
 ### Train Section Kinds
 A data provider may give the broker `TrainSectionDefinition`s (`GetTrainSectionsAsync`); otherwise the broker creates
@@ -76,7 +98,7 @@ junction they work from afar together with the leg beyond it (e.g. Gårdsjö →
 
 - **Extension Methods** - Behavior is organized into extension method classes for separation of concerns.
 - **Option<T>** - Generic error handling for operations that can fail with messages.
-- **Dependency Injection Ready** - Core interfaces (IBrokerConfiguration, IBrokerStateProvider, ITimeProvider) allow flexible integration.
+- **Dependency Injection Ready** - Core interfaces (IBrokerDataProvider, ICompositeStateProvider, ITime) allow flexible integration.
 - **Thread-Safe ID Generation** - Auto-incrementing IDs use Interlocked for safety.
 
 ## Component Relationships
@@ -87,6 +109,26 @@ Broker (singleton) manages:
 - TrainSection instances representing active dispatching
 
 StationDispatcher exposes arrivals and departures for its station by querying the Broker.
+
+### Dispatcher GUI
+`Tellurian.Trains.Dispatch.Client` (Blazor WebAssembly) is served by the Server at its root (port 80). It is a client of the
+HATEOAS API and SSE events like any external system, and reloads a station when an event arrives.
+**All display logic is on the server**: a station's page comes laid out and worded from
+`/api/v1/dispatchers/{id}/display` (`StationDisplayData`, made in `Server/Display` from `DispatcherData`); the client
+shows the texts as given and decides nothing from the state of trains. Icons and styling are the client's own
+(`ActionIcons`, `ActionStyles`, CSS from the raw states the rows carry).
+All texts are on the server too, in `Tellurian.Trains.Dispatch.Texts` (GuiTexts.<language>.resx, `Translations`), in one
+language per page: the station's, or the browser's (Accept-Language) when the station has none; British English
+otherwise (`GuiLanguages`). The client gets its fixed texts from `/api/v1/dispatchers/{id}/texts` or `/api/v1/texts`.
+The client is trimmed and AOT-compiled when published, so nothing in it or Shared may depend on reflection:
+JSON goes through the source-generated `DispatchJsonContext`, and the trim and AOT analyzers make any reflection a build error.
+Without a timetable (no data source configured, or its database missing or unreadable), the start page loads it: the
+plan file is uploaded with the clock's server address and name (`/api/v1/setup`), imported into SQLite (the configured
+database, also `DataProvider:Database:FilePath` without a source; otherwise one named after the plan in the setup folder), dispatched from at once without a restart (`SwitchableDataProvider`,
+`PlanSetupService.StartAsync`), and kept for the next start.
+Panes per direction or neighbour are laid out left to right from the track stretches' exit sides (`TrackStretch.StartSide`
+/`EndSide`, from the plan; `StationDirections.SidesOf`), nearest neighbour next to the station; the GUI can flip them.
+A station's views group its trains by `StationDirections` (the line out of the station) and `TrainSection.NeighbourOf`.
 
 ## .NET Version
 This project targets .NET 11.0 and the .NET 11 SDK. This is only defined globally in Directory.Build.props.

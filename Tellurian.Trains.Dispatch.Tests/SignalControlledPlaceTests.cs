@@ -10,7 +10,6 @@ public class SignalControlledPlaceTests
     private Broker _broker = null!;
     private SignalControlledPlaceTestDataProvider _dataProvider = null!;
     private InMemoryCompositeStateProvider _stateProvider = null!;
-    private TestTimeProvider _timeProvider = null!;
     private static readonly string[] expected = ["A", "C"];
 
     [TestInitialize]
@@ -18,8 +17,7 @@ public class SignalControlledPlaceTests
     {
         _dataProvider = new SignalControlledPlaceTestDataProvider();
         _stateProvider = new InMemoryCompositeStateProvider();
-        _timeProvider = new TestTimeProvider { CurrentTime = TimeSpan.FromHours(10) };
-        _broker = new Broker(_dataProvider, _stateProvider, _timeProvider, NullLogger<Broker>.Instance);
+        _broker = new Broker(_dataProvider, _stateProvider, NullLogger<Broker>.Instance);
         await _broker.InitAsync(isRestart: false);
     }
 

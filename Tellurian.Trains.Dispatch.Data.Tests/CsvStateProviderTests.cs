@@ -13,14 +13,12 @@ namespace Tellurian.Trains.Dispatch.Data.Tests;
 public class CsvStateProviderTests
 {
     private string _testDirectory = null!;
-    private TestTimeProvider _timeProvider = null!;
 
     [TestInitialize]
     public void Setup()
     {
         _testDirectory = Path.Combine(Path.GetTempPath(), "CsvStateProviderTests", Guid.NewGuid().ToString());
         Directory.CreateDirectory(_testDirectory);
-        _timeProvider = new TestTimeProvider { CurrentTime = TimeSpan.FromHours(10) };
     }
 
     [TestCleanup]
@@ -269,7 +267,7 @@ public class CsvStateProviderTests
     private async Task<Broker> CreateBrokerWithStateProviderAsync(ICompositeStateProvider stateProvider, bool isRestart = false)
     {
         var dataProvider = new CsvTestDataProvider();
-        var broker = new Broker(dataProvider, stateProvider, _timeProvider, NullLogger<Broker>.Instance);
+        var broker = new Broker(dataProvider, stateProvider, NullLogger<Broker>.Instance);
         await broker.InitAsync(isRestart);
         return broker;
     }

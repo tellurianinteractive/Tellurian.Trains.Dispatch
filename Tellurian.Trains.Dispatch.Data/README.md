@@ -124,9 +124,9 @@ var dataProvider = database.CreateBrokerDataProvider(); // or CreateBrokerDataPr
 - **`CsvCompositeStateProvider`** - CSV-based event sourcing (file per provider)
 - **`InMemoryCompositeStateProvider`** - In-memory storage for testing
 
-### Time Provider
+### Clock
 
-- **`TellurianFastClockTimeProvider`** - Fetches time from the Tellurian Fastclock service
+None: Train Dispatch does not fetch the time. A source of time in the server pushes it to the injected `ITime` service.
 
 ## Usage
 

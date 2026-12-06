@@ -50,7 +50,9 @@ Ett tåg går från planerat (Planned) när tåget bemannats (Manned), och efter
 
 **Notera:**
 - Åtgärderna Manned och Canceled är endast tillgängliga på den första tågsektionen av ett tågs resa
-- På efterföljande sektioner är endast Aborted-åtgärden tillgänglig (när Running)
+- Ett tåg som börjar på en plats utan tågklarerare, efter ett tidigare tåg i samma förartjänst samma dag, bemannas inte för sig utan räknas som bemannat (Manned) när tjänsten är bemannad; på en station med tågklarerare kontrolleras bemanningen igen, ifall föraren glömt att vända blad i tjänsten
+- Om ett tåg till en plats utan tågklarerare ställs in, ställs också tjänstens returtåg därifrån in, bara för det passet; ångras inställelsen kommer returtåget tillbaka, och returtåget kan också återställas för sig
+- På efterföljande sektioner är endast Aborted-åtgärden tillgänglig (när Running), för tågklareraren där tåget avgår i sektionen ("ställ in tåget härifrån"), alltså aldrig på dess slutstation
 - Ett tåg blir automatisk **Running** när ett tåg avgår från första stationen - det finns ingen explicit "Running"-åtgärd
 
 #### Ångra tågtillstånd
@@ -125,14 +127,14 @@ Tillhandahåller initialdata i en specifik ordning:
 Hanterar persistens av tågledningstillstånd för spara/återställ-funktionalitet
 i den händelse av att applikationen behöver startas om.
 
-### ITimeProvider
-Tillhandahåller aktuell från en snabbklocka.
+### ITime
+Tiden som indata, oberoende av en viss klocka: klockan rapporterar varje ny tid som en `TimeSpan` där `Days` är driftdagen (passet, 0 när klockan inte använder dagar) och resten tiden på dygnet. `DispatchTime` håller den senaste, och `broker.OperatingTimeFrom(time.Current)` avgör vilka tåg som är försenade och vilka som kommer.
 
 ## Kom igång
 
 ```csharp
 // Skapa broker med dina implementationer
-var broker = new Broker(dataProvider, stateProvider, timeProvider);
+var broker = new Broker(dataProvider, stateProvider, logger);
 await broker.InitAsync();
 
 // Hämta en stationstågklarerare (Station Dispatcher)
@@ -145,6 +147,8 @@ var arrivalActions = dispatcher.ArrivalActions;
 ```
 
 Broker är den centrala koordinatorn. Varje stationstågklarerare presenterar ankomster och avgångar relevanta för den stationen, med åtgärder filtrerade till vad tågklareraren kan utföra.
+
+`dispatcher.GetArrivals()` och `GetDepartures()` ger själva tågsektionerna i tidsordning, även de som tågklareraren ännu inte har någon åtgärd för. `StationDirections` grupperar en stations tåg per riktning: linjen ut från stationen, så att tåg till olika tågklarerare över en gemensam sträcka går i samma riktning. `section.NeighbourOf(station)` ger den andra änden.
 
 ## Krav
 

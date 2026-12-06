@@ -1,0 +1,23 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+
+	<PropertyGroup>
+		<AssemblyName>Tellurian.Trains.Dispatch.Server.Tests</AssemblyName>
+		<RootNamespace>Tellurian.Trains.Dispatch.Server.Tests</RootNamespace>
+		<IsPackable>false</IsPackable>
+		<IsPublishable>false</IsPublishable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Server\Tellurian.Trains.Dispatch.Server.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The Värnamo plan, a real Timetable Planner plan file, shared with the data tests. -->
+		<None Include="..\Tellurian.Trains.Dispatch.Data.Tests\TestData\Varnamo-Moduldagar.json" Link="TestData\Varnamo-Moduldagar.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

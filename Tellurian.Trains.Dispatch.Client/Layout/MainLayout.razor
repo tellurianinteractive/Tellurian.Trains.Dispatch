@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Texts T
+
+<header class="top-bar">
+    <a class="app-title" href="">@T["AppTitle"]</a>
+</header>
+<main lang="@T.Language">
+    @Body
+</main>
+
+@code {
+    protected override void OnInitialized() => T.Changed += OnTextsChanged;
+
+    private void OnTextsChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => T.Changed -= OnTextsChanged;
+}

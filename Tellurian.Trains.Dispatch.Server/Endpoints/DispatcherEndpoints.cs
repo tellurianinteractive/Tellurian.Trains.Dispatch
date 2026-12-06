@@ -1,6 +1,8 @@
 using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Server.Mapping;
 using Tellurian.Trains.Dispatch.Shared;
+using Tellurian.Trains.Dispatch.Texts;
 
 namespace Tellurian.Trains.Dispatch.Server.Endpoints;
 
@@ -9,6 +11,10 @@ namespace Tellurian.Trains.Dispatch.Server.Endpoints;
 /// </summary>
 public static class DispatcherEndpoints
 {
+    // Trains ahead in each list, besides the delayed ones, unless the request says otherwise (max: a number, or all).
+    private const int DefaultAhead = 10;
+    private const string AllAhead = "all";
+
     /// <summary>
     /// Maps dispatcher endpoints to the application.
     /// </summary>
@@ -19,13 +25,21 @@ public static class DispatcherEndpoints
 
         group.MapGet("", GetDispatchers)
             .WithName("GetDispatchers")
-            .WithSummary("List all station dispatchers")
+            .WithSummary("List the stations that have a dispatcher")
             .Produces<IEnumerable<DispatcherSummaryData>>();
 
         group.MapGet("/{id:int}", GetDispatcher)
             .WithName("GetDispatcher")
-            .WithSummary("Get a dispatcher with arrivals and departures")
+            .WithSummary("Get a dispatcher with its delayed arrivals and departures and the next ones: max ahead (a number or all, by default 10) in each pane, per station (default), direction or neighbour")
             .Produces<DispatcherData>()
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id:int}/display", GetStationDisplay)
+            .WithName("GetStationDisplay")
+            .WithSummary("Get a station's page as the dispatcher GUI shows it, in the station's language: view all (default), direction or neighbour; max ahead in each list; order flipped to lay the lists out from the other side")
+            .Produces<StationDisplayData>()
+            .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
 
         return app;
@@ -35,14 +49,25 @@ public static class DispatcherEndpoints
     {
         var dispatchers = broker.GetDispatchers()
             .OfType<StationDispatcher>()
+            .Where(d => d.Station.IsManned)
+            .OrderBy(d => d.Name, StringComparer.CurrentCulture)
             .Select(d => d.ToSummaryData())
             .ToList();
 
         return Results.Ok(dispatchers);
     }
 
-    private static IResult GetDispatcher(int id, IBroker broker)
+    private static IResult GetDispatcher(int id, string? max, string? per, IBroker broker, IClock clock)
     {
+        if (TrainsAheadOf(max) is not { } maxAhead)
+        {
+            return Results.BadRequest(new { error = $"max must be a number of trains, 1 or more, or {AllAhead}." });
+        }
+        if (PanesOf(per) is not { } panes)
+        {
+            return Results.BadRequest(new { error = "per must be station, direction or neighbour." });
+        }
+
         var dispatcher = broker.GetDispatchers()
             .OfType<StationDispatcher>()
             .FirstOrDefault(d => d.Id == id);
@@ -52,6 +77,46 @@ public static class DispatcherEndpoints
             return Results.NotFound(new { error = $"Dispatcher with id {id} not found" });
         }
 
-        return Results.Ok(dispatcher.ToData());
+        var reading = clock.Reading;
+        var now = broker.OperatingTimeFrom(reading.Time);
+        return Results.Ok(dispatcher.ToData(reading, now, maxAhead, panes));
     }
+
+    private static IResult GetStationDisplay(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IClock clock)
+    {
+        if (TrainsAheadOf(max) is not { } maxAhead)
+        {
+            return Results.BadRequest(new { error = $"max must be a number of trains, 1 or more, or {AllAhead}." });
+        }
+        if (StationView.FromQueryValue(view) is not { } stationView)
+        {
+            return Results.BadRequest(new { error = "view must be all, direction or neighbour." });
+        }
+
+        var dispatcher = broker.GetDispatchers()
+            .OfType<StationDispatcher>()
+            .FirstOrDefault(d => d.Id == id);
+
+        if (dispatcher is null)
+        {
+            return Results.NotFound(new { error = $"Dispatcher with id {id} not found" });
+        }
+
+        var reading = clock.Reading;
+        var now = broker.OperatingTimeFrom(reading.Time);
+        var data = dispatcher.ToData(reading, now, maxAhead, stationView.Panes);
+        var flipped = string.Equals(order, StationDisplayExtensions.Flipped, StringComparison.OrdinalIgnoreCase);
+        return Results.Ok(data.ToDisplayData(stationView, flipped, Translations.For(data.PreferredLanguage, request.BrowserLanguages)));
+    }
+
+    private static Panes? PanesOf(string? per) =>
+        string.IsNullOrWhiteSpace(per) ? Panes.Station :
+        Enum.TryParse<Panes>(per, ignoreCase: true, out var panes) && Enum.IsDefined(panes) ? panes :
+        null;
+
+    private static int? TrainsAheadOf(string? max) =>
+        string.IsNullOrWhiteSpace(max) ? DefaultAhead :
+        max.Equals(AllAhead, StringComparison.OrdinalIgnoreCase) ? int.MaxValue :
+        int.TryParse(max, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count > 0 ? count :
+        null;
 }

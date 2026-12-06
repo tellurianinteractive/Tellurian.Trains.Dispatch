@@ -1,0 +1,84 @@
+@inject Texts T
+
+@* One list of a station's trains, shown as the server lays it out and words it, with the GUI's own icons and styling. *@
+
+<section class="train-list">
+    @if (List.Heading is not null)
+    {
+        <h2>
+            @List.Heading
+            @if (List.SubHeading is not null)
+            {
+                <small>@List.SubHeading</small>
+            }
+        </h2>
+    }
+    @if (List.Rows.Count == 0)
+    {
+        <p class="message">@T["NoTrains"]</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th class="time">@T["Time"]</th>
+                    <th class="train">@T["Train"]</th>
+                    <th class="other-end">@T["FromOrTo"]</th>
+                    <th class="track">@T["Track"]</th>
+                    <th class="state">@T["State"]</th>
+                    <th class="actions">@T["Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in List.Rows)
+                {
+                    <tr @key="row.Key" class="@(row.IsArrival ? "arrival" : "departure") state-@row.DispatchState.ToLowerInvariant() train-@row.TrainState.ToLowerInvariant() @(row.IsDelayed ? "delayed" : null)">
+                        <td class="time">
+                            <span class="direction-mark" title="@row.ArrivalOrDeparture">@(row.IsArrival ? "↓" : "↑")</span>
+                            @row.Time
+                            <Notes Texts="row.TimeNotes" />
+                        </td>
+                        <td class="train">
+                            @row.Train
+                            <Notes Texts="row.TrainNotes" />
+                        </td>
+                        <td class="other-end">
+                            @row.OtherEnd
+                            <Notes Texts="row.OtherEndNotes" />
+                        </td>
+                        <td class="track">@row.Track</td>
+                        <td class="state">
+                            <div class="state-content">
+                                <span class="dispatch-state">@row.State</span>
+                                <Notes Texts="row.StateNotes" />
+                            </div>
+                        </td>
+                        <td class="actions">
+                            <div class="action-buttons">
+                                @foreach (var button in row.Buttons)
+                                {
+                                    <button type="button" class="action @ActionStyles.Of(button.Action.Name)" disabled="@Busy" title="@button.Text" aria-label="@button.Text" @onclick="() => OnAction.InvokeAsync(button.Action)">
+                                        <i class="@ActionIcons.Of(button.Action.Name)" aria-hidden="true"></i>
+                                        @button.Label
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public TrainListDisplayData List { get; set; } = null!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<ActionData> OnAction { get; set; }
+}

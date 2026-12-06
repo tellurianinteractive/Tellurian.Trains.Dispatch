@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
+using Tellurian.Trains.Dispatch.Trains;
 using Tellurian.Trains.Models.Timetables.Json;
 
 namespace Tellurian.Trains.Dispatch.Data.Tests;
@@ -23,7 +24,7 @@ public sealed class SectionKindTests
     public async Task TestInitialize()
     {
         var plan = PlanFile.Read(await File.ReadAllTextAsync(VarnamoPlanFile, TestContext.CancellationToken));
-        _broker = new Broker(new TimetableBrokerDataProvider(plan), new InMemoryCompositeStateProvider(), new TestTimeProvider(), NullLogger<Broker>.Instance);
+        _broker = new Broker(new TimetableBrokerDataProvider(plan), new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
         await _broker.InitAsync(isRestart: false, TestContext.CancellationToken);
     }
 
@@ -57,7 +58,7 @@ public sealed class SectionKindTests
         Assert.AreEqual("Tre", section.From.Signature);
         Assert.AreEqual("Spn", section.DepartureDispatcher!.Signature, "Spiten sees the train among its departures.");
 
-        Do(section, "Rse", DispatchAction.AssignDriver);
+        ManDutyOf(section);
         Do(section, "Rse", DispatchAction.Request);
         Do(section, "Spn", DispatchAction.Accept);
         Do(section, "Rse", DispatchAction.Depart);
@@ -132,7 +133,7 @@ public sealed class SectionKindTests
         Assert.AreEqual("Tri", section.From.Signature);
         Assert.AreEqual("Ste", section.To.Signature);
 
-        Do(section, "Ste", DispatchAction.AssignDriver);
+        ManDutyOf(section);
         Do(section, "Ste", DispatchAction.Accept);
         Assert.AreEqual("Stv", section.NextControlPoint?.Signature, "Steinsnes works the signals at Steinsnes vest.");
         Do(section, "Ste", DispatchAction.Pass);
@@ -176,6 +177,21 @@ public sealed class SectionKindTests
         Assert.AreEqual(DispatchState.Arrived, section.State);
     }
 
+    [TestMethod]
+    public void OnlyTheDispatcherAtTheTrainsStart_MansIt()
+    {
+        // VY RE2512 starts at Mohult; Rise, where its first section ends, must not man it.
+        var first = SectionsOf(2512)[0];
+
+        Assert.AreEqual("Mot", first.StartDispatcher!.Signature);
+        Assert.Contains(d => d.Signature == "Rse", first.Dispatchers, "Rise has the train's first section among its arrivals.");
+        Assert.IsTrue(Can(first, "Mot", DispatchAction.AssignDriver));
+        foreach (var other in first.Dispatchers.Where(d => d.Signature != "Mot"))
+        {
+            Assert.IsFalse(Can(first, other.Signature, DispatchAction.AssignDriver), $"{other.Signature} must not man the train.");
+        }
+    }
+
     private List<TrainSection> SectionsOf(int trainNumber) =>
         [.. _broker.TrainSections
             .Where(s => s.Departure.Train.Identity.Number == trainNumber && s.Departure.Train.OperatingDay == Day)
@@ -193,6 +209,15 @@ public sealed class SectionKindTests
 
     private bool Can(TrainSection section, string signature, DispatchAction action) =>
         ActionsFor(section, signature).Any(a => a.Action == action);
+
+    // A train following an earlier train of its duty from where no dispatcher is, is manned with the duty's first train.
+    private void ManDutyOf(TrainSection section)
+    {
+        var train = section.Departure.Train.EarlierInDuty is [var first, ..] ? first : section.Departure.Train;
+        var start = _broker.TrainSections.Single(s => s.Previous is null && s.Departure.Train.Id == train.Id);
+        Do(start, start.StartDispatcher!.Signature, DispatchAction.AssignDriver);
+        Assert.AreEqual(TrainState.Manned, section.Departure.Train.EffectiveState);
+    }
 
     private void Do(TrainSection section, string signature, DispatchAction action)
     {

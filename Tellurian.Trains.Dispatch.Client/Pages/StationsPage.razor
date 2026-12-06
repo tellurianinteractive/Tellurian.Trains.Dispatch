@@ -1,0 +1,75 @@
+@page "/"
+@implements IDisposable
+@inject IDispatchApi Api
+@inject Texts T
+
+@* The stations that have a dispatcher; the user selects the station they work. When the server has no timetable yet,
+   it is loaded here first. *@
+
+<PageTitle>@T["AppTitle"]</PageTitle>
+<h1>@T["Stations"]</h1>
+
+@if (_failed)
+{
+    <p class="message error" role="alert">@T["LoadFailed"]</p>
+}
+else if (_stations is null || _setup is null)
+{
+    <p class="message">@T["Loading"]</p>
+}
+else if (_setup.CanLoadPlan)
+{
+    <PlanSetupForm Setup="_setup" OnLoaded="LoadAsync" />
+}
+else if (_stations.Count == 0)
+{
+    <p class="message">@T["NoStations"]</p>
+}
+else
+{
+    <p>@T["SelectStation"]</p>
+    <ul class="stations">
+        @foreach (var station in _stations)
+        {
+            <li>
+                <a href="stations/@station.Id">
+                    <span class="signature">@station.Signature</span>
+                    <span class="name">@station.StationName</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private readonly CancellationTokenSource _cancellation = new();
+    private IReadOnlyList<DispatcherSummaryData>? _stations;
+    private SetupData? _setup;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            await T.LoadAsync(_cancellation.Token);
+            _setup = await Api.GetSetupAsync(_cancellation.Token);
+            _stations = await Api.GetDispatchersAsync(_cancellation.Token);
+        }
+        catch (HttpRequestException)
+        {
+            _failed = true;
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            // The page is closed.
+        }
+    }
+
+    public void Dispose()
+    {
+        _cancellation.Cancel();
+        _cancellation.Dispose();
+    }
+}

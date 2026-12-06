@@ -42,9 +42,9 @@ public static class DispatchStretchExtensions
         /// Creates the <see cref="TrainSectionKind.Normal"/> <see cref="TrainSection"/> between two consecutive calls
         /// of a train at the stations of a dispatch stretch. Used when the data provider gives no section definitions.
         /// </summary>
-        internal Option<TrainSection> CreateSection(TrainStationCall departure, TrainStationCall arrival, ITimeProvider timeProvider) =>
+        internal Option<TrainSection> CreateSection(TrainStationCall departure, TrainStationCall arrival) =>
             stretches.FirstOrDefault(s => s.Forward.CanHave(departure, arrival) || s.Reverse.CanHave(departure, arrival)) is { } stretch
-                ? TrainSection.Create(stretch, departure, arrival, timeProvider)
+                ? TrainSection.Create(stretch, departure, arrival)
                 : Option<TrainSection>.Fail($"No dispatch stretch between {departure.At} and {arrival.At}.");
     }
 

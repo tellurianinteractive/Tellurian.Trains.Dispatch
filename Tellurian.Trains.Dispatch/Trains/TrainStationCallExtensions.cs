@@ -24,11 +24,11 @@ public static class TrainStationCallExtensions
     }
     extension(IEnumerable<TrainSectionDefinition> definitions)
     {
-        internal IEnumerable<TrainSection> ToTrainSections(ITimeProvider timeProvider, ILogger logger)
+        internal IEnumerable<TrainSection> ToTrainSections(ILogger logger)
         {
             foreach (var definition in definitions)
             {
-                var section = TrainSection.Create(definition, timeProvider);
+                var section = TrainSection.Create(definition);
                 if (section.HasValue)
                 {
                     yield return section.Value!;
@@ -44,7 +44,7 @@ public static class TrainStationCallExtensions
     extension(IEnumerable<TrainStationCall> calls)
     {
 
-        internal IEnumerable<TrainSection> ToTrainSections(IEnumerable<DispatchStretch> dispatchStretches, ITimeProvider timeProvider, ILogger logger)
+        internal IEnumerable<TrainSection> ToTrainSections(IEnumerable<DispatchStretch> dispatchStretches, ILogger logger)
         {
             var stretches = dispatchStretches.ToList();
             var trains = calls.GroupBy(x => x.Train.Id);
@@ -53,7 +53,7 @@ public static class TrainStationCallExtensions
                 var trainCalls = train.OrderBy(c => c.SequenceNumber).ToArray();
                 for (int i = 0; i < trainCalls.Length - 1; i++)
                 {
-                    var section = stretches.CreateSection(trainCalls[i], trainCalls[i + 1], timeProvider);
+                    var section = stretches.CreateSection(trainCalls[i], trainCalls[i + 1]);
                     if (section.HasValue)
                     {
                         yield return section.Value!;

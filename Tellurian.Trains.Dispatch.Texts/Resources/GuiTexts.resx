@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Train dispatch</value><comment>Title of the application, in the top bar.</comment></data>
+  <data name="Stations" xml:space="preserve"><value>Stations</value><comment>Heading of the page listing the stations.</comment></data>
+  <data name="SelectStation" xml:space="preserve"><value>Select your station.</value><comment>Instruction on the page listing the stations.</comment></data>
+  <data name="NoStations" xml:space="preserve"><value>There are no stations with a dispatcher.</value><comment>When no station has a dispatcher.</comment></data>
+  <data name="StationNotFound" xml:space="preserve"><value>There is no such station.</value><comment>When the station in the address does not exist.</comment></data>
+  <data name="Loading" xml:space="preserve"><value>Loading…</value><comment>While data is loaded from the server.</comment></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Could not reach the server.</value><comment>When the server cannot be reached.</comment></data>
+  <data name="ChangeStation" xml:space="preserve"><value>Change station</value><comment>Link back to the list of stations.</comment></data>
+  <data name="ViewAll" xml:space="preserve"><value>Combined list</value><comment>View: the shown arrivals and departures together in one list.</comment></data>
+  <data name="ViewByDirection" xml:space="preserve"><value>By direction</value><comment>View: one list per direction (line out of the station).</comment></data>
+  <data name="ViewByNeighbour" xml:space="preserve"><value>By neighbouring station</value><comment>View: one list per neighbouring station.</comment></data>
+  <data name="Towards" xml:space="preserve"><value>Towards {0}</value><comment>Heading of a direction list; {0} is the place next to the station on that line.</comment></data>
+  <data name="Arrival" xml:space="preserve"><value>Arrival</value><comment>Marks a row as an arriving train.</comment></data>
+  <data name="Departure" xml:space="preserve"><value>Departure</value><comment>Marks a row as a departing train.</comment></data>
+  <data name="FromPlace" xml:space="preserve"><value>from {0}</value><comment>Where an arriving train comes from; {0} is a station or place.</comment></data>
+  <data name="ToPlace" xml:space="preserve"><value>to {0}</value><comment>Where a departing train goes to; {0} is a station or place.</comment></data>
+  <data name="Time" xml:space="preserve"><value>Time</value><comment>Column heading: scheduled time at the station.</comment></data>
+  <data name="Train" xml:space="preserve"><value>Train</value><comment>Column heading: the train.</comment></data>
+  <data name="FromOrTo" xml:space="preserve"><value>From / to</value><comment>Column heading: where the train comes from or goes to.</comment></data>
+  <data name="Track" xml:space="preserve"><value>Track</value><comment>Column heading: track at the station.</comment></data>
+  <data name="State" xml:space="preserve"><value>State</value><comment>Column heading: dispatch and train state.</comment></data>
+  <data name="Actions" xml:space="preserve"><value>Actions</value><comment>Column heading: action buttons.</comment></data>
+  <data name="NoTrains" xml:space="preserve"><value>No trains.</value><comment>When a list has no trains.</comment></data>
+  <data name="Day" xml:space="preserve"><value>Day {0}</value><comment>Operating day or session of a train; {0} is its number.</comment></data>
+  <data name="Block" xml:space="preserve"><value>Block {0} of {1}</value><comment>Train's progress on the line; {0} is the block it is in, {1} the number of blocks.</comment></data>
+  <data name="Delayed" xml:space="preserve"><value>Delayed</value><comment>Marks a train whose scheduled time at the station has passed.</comment></data>
+  <data name="OperatingDayUnknown" xml:space="preserve"><value>The clock has no weekday, but not all trains run every session or day, so the trains to show cannot be decided. Set the clock's start weekday.</value><comment>When the clock has no weekday but trains run on different days, so no trains can be shown.</comment></data>
+  <data name="ClockTimeUnknown" xml:space="preserve"><value>The clock's time is not known, so the first trains are shown.</value><comment>When the clock's time is not known; the first trains are shown and none as delayed.</comment></data>
+  <data name="ClockState_NotStarted" xml:space="preserve"><value>Not started</value><comment>Clock state, as a tooltip on the clock.</comment></data>
+  <data name="ClockState_Running" xml:space="preserve"><value>Running</value><comment>Clock state, as a tooltip on the clock.</comment></data>
+  <data name="ClockState_Stopped" xml:space="preserve"><value>Stopped</value><comment>Clock state, as a tooltip on the clock.</comment></data>
+  <data name="ClockState_Paused" xml:space="preserve"><value>Paused</value><comment>Clock state, as a tooltip on the clock: a scheduled pause.</comment></data>
+  <data name="ClockState_Break" xml:space="preserve"><value>Break</value><comment>Clock state, as a tooltip on the clock: a break at a preset time.</comment></data>
+  <data name="ClockState_Completed" xml:space="preserve"><value>Completed</value><comment>Clock state, as a tooltip on the clock: the session has ended.</comment></data>
+  <data name="SetupHeading" xml:space="preserve"><value>Load the timetable</value><comment>Heading of the form for loading the timetable.</comment></data>
+  <data name="SetupInstruction" xml:space="preserve"><value>No timetable is loaded. Upload the plan file saved by the Timetable Planner, and give the clock to follow.</value><comment>Instruction in the form for loading the timetable.</comment></data>
+  <data name="PlanFile" xml:space="preserve"><value>Plan file</value><comment>Label: the plan file to upload.</comment></data>
+  <data name="ClockServerUrl" xml:space="preserve"><value>Clock server address</value><comment>Label: the web address of the clock's server.</comment></data>
+  <data name="ClockName" xml:space="preserve"><value>Clock name</value><comment>Label: the name of the clock on its server.</comment></data>
+  <data name="LoadPlan" xml:space="preserve"><value>Load</value><comment>Button: load the timetable.</comment></data>
+  <data name="LoadingPlan" xml:space="preserve"><value>Loading the timetable…</value><comment>While the timetable is loaded.</comment></data>
+  <data name="LoadPlanFailed" xml:space="preserve"><value>The timetable could not be loaded: {0}</value><comment>When the timetable cannot be loaded; {0} is the reason.</comment></data>
+  <data name="TrainsAhead" xml:space="preserve"><value>Trains ahead</value><comment>Label of the choice of how many trains ahead the lists show.</comment></data>
+  <data name="AllTrainsAhead" xml:space="preserve"><value>All</value><comment>Choice: show all trains ahead.</comment></data>
+  <data name="ClearedInternally" xml:space="preserve"><value>cleared internally</value><comment>Under where a train runs to or comes from: the station's dispatcher clears it alone, at both ends.</comment></data>
+  <data name="ClearedWith" xml:space="preserve"><value>cleared with {0}</value><comment>Under where a train runs to or comes from: the dispatcher it is cleared with, when another; {0} is that station.</comment></data>
+  <data name="MannedByDuty" xml:space="preserve"><value>Manned: driver duty {0}</value><comment>Tooltip of the button that marks a train as manned; {0} is the driver duty, whose driver is called when missing.</comment></data>
+  <data name="Via" xml:space="preserve"><value>via {0}</value><comment>Under a train's final destination or origin: the station it runs to or comes from next; {0} is that station.</comment></data>
+  <data name="PaneOrder" xml:space="preserve"><value>Order of the lists</value><comment>Tooltip of the choice of the order of the lists per direction or neighbour, as the layout is seen.</comment></data>
+  <data name="Live" xml:space="preserve"><value>Live</value><comment>Connection indicator: live updates are received.</comment></data>
+  <data name="Reconnecting" xml:space="preserve"><value>Reconnecting…</value><comment>Connection indicator: live updates are lost and being restored.</comment></data>
+  <data name="ActionFailed" xml:space="preserve"><value>The action could not be done: {0}</value><comment>When an action fails; {0} is the server's reason.</comment></data>
+  <data name="Action_request" xml:space="preserve"><value>Request</value><comment>Button: ask the next dispatcher to accept the train.</comment></data>
+  <data name="Action_accept" xml:space="preserve"><value>Accept</value><comment>Button: accept the train.</comment></data>
+  <data name="Action_reject" xml:space="preserve"><value>Reject</value><comment>Button: reject the train.</comment></data>
+  <data name="Action_revoke" xml:space="preserve"><value>Revoke</value><comment>Button: take back a request or an acceptance.</comment></data>
+  <data name="Action_depart" xml:space="preserve"><value>Departed</value><comment>Button: the train has departed.</comment></data>
+  <data name="Action_pass" xml:space="preserve"><value>Passed {0}</value><comment>Button: the train has passed a signal; {0} is the signal-controlled place.</comment></data>
+  <data name="Action_arrive" xml:space="preserve"><value>Arrived</value><comment>Button: the train has arrived.</comment></data>
+  <data name="Action_clear" xml:space="preserve"><value>Clear</value><comment>Button: clear a canceled or aborted train from the line.</comment></data>
+  <data name="Action_assigndriver" xml:space="preserve"><value>Manned</value><comment>Button: the train has a driver.</comment></data>
+  <data name="Action_start" xml:space="preserve"><value>Start</value><comment>Button: start the train.</comment></data>
+  <data name="Action_cancel" xml:space="preserve"><value>Cancel train</value><comment>Button: cancel the train before it runs.</comment></data>
+  <data name="Action_abort" xml:space="preserve"><value>Cancel the train from here</value><comment>Button: cancel the rest of the train's run, from this station, while it runs.</comment></data>
+  <data name="Action_complete" xml:space="preserve"><value>Complete</value><comment>Button: the train has completed its run.</comment></data>
+  <data name="Action_undotrainstate" xml:space="preserve"><value>Undo</value><comment>Button: undo the last change of the train's state.</comment></data>
+  <data name="DispatchState_None" xml:space="preserve"><value>Not requested</value><comment>Dispatch state: nothing done yet.</comment></data>
+  <data name="DispatchState_Requested" xml:space="preserve"><value>Requested</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Accepted" xml:space="preserve"><value>Accepted</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Rejected" xml:space="preserve"><value>Rejected</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Revoked" xml:space="preserve"><value>Revoked</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Departed" xml:space="preserve"><value>Departed</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Arrived" xml:space="preserve"><value>Arrived</value><comment>Dispatch state.</comment></data>
+  <data name="DispatchState_Canceled" xml:space="preserve"><value>Canceled</value><comment>Dispatch state.</comment></data>
+  <data name="NotManned" xml:space="preserve"><value>Not manned</value><comment>State of a train not manned yet, before anything is done in the section.</comment></data>
+  <data name="TrainState_Planned" xml:space="preserve"><value>Planned</value><comment>Train state.</comment></data>
+  <data name="TrainState_Manned" xml:space="preserve"><value>Manned</value><comment>Train state.</comment></data>
+  <data name="TrainState_Running" xml:space="preserve"><value>Running</value><comment>Train state.</comment></data>
+  <data name="TrainState_Canceled" xml:space="preserve"><value>Canceled</value><comment>Train state.</comment></data>
+  <data name="TrainState_Aborted" xml:space="preserve"><value>Aborted</value><comment>Train state.</comment></data>
+  <data name="DepartedFrom" xml:space="preserve"><value>Departed from {0}</value><comment>Train state of a running train not yet departed in this section; {0} is where it last departed from.</comment></data>
+  <data name="TrainState_Completed" xml:space="preserve"><value>Completed</value><comment>Train state.</comment></data>
+</root>

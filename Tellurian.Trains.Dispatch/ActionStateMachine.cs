@@ -121,23 +121,29 @@ internal sealed class ActionStateMachine : IActionProvider
 
     /// <summary>
     /// Gets train state actions.
-    /// First section only: Manned (when Planned), Canceled (when Planned).
-    /// Non-first sections: Aborted (when Running) only.
+    /// First section only, for the dispatcher at the train's start (<see cref="TrainSectionExtensions"/>, StartDispatcher):
+    /// Manned (when Planned), Canceled (when Planned or Manned), and undoing them. A train that follows an earlier
+    /// train of its duty from a place without a dispatcher (<see cref="Train.EarlierInDuty"/>) is never manned by itself:
+    /// it is manned when the duty is.
+    /// Non-first sections: Aborted (when Running) only, by the dispatcher the train departs from in the section.
     /// UndoTrainState is available when the train has a previous state to revert to.
     /// Note: Completed is NOT an action - it's automatically triggered when the last section arrives.
     /// </summary>
     private static IEnumerable<ActionContext> GetTrainActions(TrainSection section, IDispatcher dispatcher)
     {
         var trainState = section.Train.State;
+        var effectiveState = section.Train.EffectiveState;
+        var isStartDispatcher = Is(section.StartDispatcher, dispatcher);
 
-        if (section.IsFirst)
+        if (isStartDispatcher)
         {
             // First section: Manned (when Planned), Canceled (when Planned or Manned)
             // Note: Running is set implicitly when the train departs
-            switch (trainState)
+            switch (effectiveState)
             {
                 case TrainState.Planned:
-                    yield return new ActionContext(section, DispatchAction.AssignDriver, dispatcher);
+                    if (section.Train.EarlierInDuty.Count == 0)
+                        yield return new ActionContext(section, DispatchAction.AssignDriver, dispatcher);
                     yield return new ActionContext(section, DispatchAction.Cancel, dispatcher);
                     break;
 
@@ -146,18 +152,19 @@ internal sealed class ActionStateMachine : IActionProvider
                     break;
             }
         }
-        else
+        else if (!section.IsFirst)
         {
-            // Non-first sections: Only Aborted is available when running
-            if (trainState == TrainState.Running)
+            // Non-first sections: Aborted when running, canceling the train from the station it departs from in the
+            // section; so never at the train's final station.
+            if (trainState == TrainState.Running && Is(section.DepartureDispatcher, dispatcher))
             {
                 yield return new ActionContext(section, DispatchAction.Abort, dispatcher);
             }
         }
 
-        // UndoTrainState is available only for Manned, Canceled, and Aborted states
-        if (section.Train.State is TrainState.Manned or TrainState.Canceled or TrainState.Aborted
-            && section.Train.PreviousState is not null)
+        // UndoTrainState is available only for Manned and Canceled, by the dispatcher at the train's start, and for Aborted.
+        if (section.Train.PreviousState is not null &&
+            (trainState == TrainState.Aborted || trainState is TrainState.Manned or TrainState.Canceled && isStartDispatcher))
         {
             yield return new ActionContext(section, DispatchAction.UndoTrainState, dispatcher);
         }

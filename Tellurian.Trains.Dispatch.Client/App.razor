@@ -1,0 +1,12 @@
+@using System.Diagnostics.CodeAnalysis
+@* The trim analyzer reports IL2111 on opening the framework's Router, whose NotFoundPage setter is annotated with
+   DynamicallyAccessedMembers. The framework annotates and keeps that member itself, and the publish's trimmer
+   (ILLink) still checks the app as a whole. *@
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "Opening the framework's Router; its annotated members are kept by the framework.")]
+
+<Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFoundPage)">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

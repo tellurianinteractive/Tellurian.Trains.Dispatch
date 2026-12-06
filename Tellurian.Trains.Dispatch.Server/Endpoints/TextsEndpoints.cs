@@ -1,0 +1,42 @@
+using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Server.Display;
+using Tellurian.Trains.Dispatch.Shared;
+using Tellurian.Trains.Dispatch.Texts;
+
+namespace Tellurian.Trains.Dispatch.Server.Endpoints;
+
+// The dispatcher GUI's texts, in one language: a station's, or the browser's when the station has none or for pages
+// without a station. Any client of the API can word its pages with them.
+public static class TextsEndpoints
+{
+    public static IEndpointRouteBuilder MapTextsEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/v1/texts", GetTexts)
+            .WithTags("Texts")
+            .WithName("GetTexts")
+            .WithSummary("Get the GUI's texts in the browser's language (Accept-Language)")
+            .Produces<TextsData>();
+
+        app.MapGet("/api/v1/dispatchers/{id:int}/texts", GetStationTexts)
+            .WithTags("Texts")
+            .WithName("GetStationTexts")
+            .WithSummary("Get the GUI's texts in the station's language, or the browser's when the station has none")
+            .Produces<TextsData>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        return app;
+    }
+
+    private static IResult GetTexts(HttpRequest request) =>
+        Results.Ok(Translations.For(null, request.BrowserLanguages).ToData());
+
+    private static IResult GetStationTexts(int id, HttpRequest request, IBroker broker) =>
+        broker.GetDispatchers().OfType<StationDispatcher>().FirstOrDefault(d => d.Id == id) is { } dispatcher
+            ? Results.Ok(Translations.For(dispatcher.Station.PreferredLanguage, request.BrowserLanguages).ToData())
+            : Results.NotFound(new { error = $"Dispatcher with id {id} not found" });
+
+    extension(Translations texts)
+    {
+        private TextsData ToData() => new() { Language = texts.Language, Texts = texts.All() };
+    }
+}

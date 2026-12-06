@@ -451,18 +451,18 @@ The user interface must be built for localization from the start. This ensures a
 
 #### Separate Resources Project
 
-All translated resources must be placed in a separate project within the GUI solution:
+All translated resources are in a separate project, used by the server, which words the GUI's pages and gives every
+client the texts in one language:
 
 ```
-Tellurian.Trains.Dispatch.Client/           # Blazor WebAssembly
-Tellurian.Trains.Dispatch.Client.Resources/ # Localization resources
+Tellurian.Trains.Dispatch.Texts/   # The GUI's texts, on the server
     ├── Resources/
-    │   ├── Strings.resx              # Neutral (en-GB)
-    │   ├── Strings.de.resx           # German
-    │   ├── Strings.nb.resx           # Norwegian
-    │   ├── Strings.sv.resx           # Swedish
-    │   └── Strings.da.resx           # Danish
-    └── Tellurian.Trains.Dispatch.Client.Resources.csproj
+    │   ├── GuiTexts.resx          # Neutral (en-GB)
+    │   ├── GuiTexts.de.resx       # German
+    │   ├── GuiTexts.nb.resx       # Norwegian
+    │   ├── GuiTexts.sv.resx       # Swedish
+    │   └── GuiTexts.da.resx       # Danish
+    └── Tellurian.Trains.Dispatch.Texts.csproj
 ```
 
 **Why a separate project?**
@@ -471,17 +471,18 @@ Tellurian.Trains.Dispatch.Client.Resources/ # Localization resources
 - Easier for translators to work with
 - Supports future addition of languages without modifying the main client
 
-#### Translation Library
+#### Texts from the server
 
-Use the **Tellurian.Languages** NuGet package to retrieve translations:
+The server reads the texts (`Translations`) and sends them in one language only, so the client downloads no other
+languages: a station's page (`/api/v1/dispatchers/{id}/display`) comes worded, and the client's fixed texts come from
+`/api/v1/dispatchers/{id}/texts`, or `/api/v1/texts` on pages without a station.
 
-```xml
-<PackageReference Include="Tellurian.Languages" Version="*" />
-```
+### Trimming and AOT
 
-This library provides:
-- Consistent translation management from different resource types (e.g. RESX, MD and more)
-- Integration with .NET localization infrastructure
+The client is trimmed and AOT-compiled when published, so its own code must not depend on reflection:
+JSON goes through the source-generated `DispatchJsonContext` in the Shared project only, and the trim and AOT
+analyzers turn any reflection dependency into a build error. The app's own assemblies are kept whole (Blazor's
+default partial trimming), since Blazor finds pages and creates components by reflection over them.
 
 ### Implementation Guidelines
 
@@ -507,10 +508,11 @@ Valid values: `en`, `de`, `nb`, `sv`, `da`, or `null` (fallback to en if other l
 
 #### Selection Logic
 
-1. When a dispatcher logs in or selects a station, the UI uses the station's `PreferredLanguage`
-2. If `PreferredLanguage` is null or not supported, fall back to en-GB
-3. The language setting is included in the dispatcher API response
-4. The Blazor client applies the language when rendering the dispatcher's view
+1. A station's page is in the station's `PreferredLanguage`
+2. If `PreferredLanguage` is null or not supported, the browser's default language is used (the `Accept-Language`
+   header the browser sends), its first language with texts; otherwise en-GB
+3. Pages without a station are in the browser's language
+4. There is no language parameter: the server chooses by these rules
 
 #### API Response
 
@@ -558,13 +560,13 @@ Tellurian.Trains.Dispatch.sln
 │   ├── Components/
 │   └── Services/
 │
-├── Tellurian.Trains.Dispatch.Client.Resources/  # Localization resources
+├── Tellurian.Trains.Dispatch.Texts/        # The GUI's texts, on the server
 │   └── Resources/
-│       ├── Strings.resx                    # Neutral (en-GB)
-│       ├── Strings.de.resx                 # German
-│       ├── Strings.nb.resx                 # Norwegian
-│       ├── Strings.sv.resx                 # Swedish
-│       └── Strings.da.resx                 # Danish
+│       ├── GuiTexts.resx                   # Neutral (en-GB)
+│       ├── GuiTexts.de.resx                # German
+│       ├── GuiTexts.nb.resx                # Norwegian
+│       ├── GuiTexts.sv.resx                # Swedish
+│       └── GuiTexts.da.resx                # Danish
 │
 ├── Tellurian.Trains.Dispatch.Shared/       # DTOs
 │   ├── DispatcherDto.cs

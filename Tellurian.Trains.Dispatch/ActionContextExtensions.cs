@@ -31,7 +31,7 @@ public static class ActionContextExtensions
                 // Train actions - change Train.State
                 DispatchAction.AssignDriver => context.ExecuteTrainAction(TrainState.Manned),
                 DispatchAction.Start => context.ExecuteTrainAction(TrainState.Running),
-                DispatchAction.Cancel => context.ExecuteTrainAction(TrainState.Canceled),
+                DispatchAction.Cancel => context.ExecuteCancel(),
                 DispatchAction.Abort => context.ExecuteTrainAction(TrainState.Aborted),
                 DispatchAction.Complete => context.ExecuteTrainAction(TrainState.Completed),
                 DispatchAction.UndoTrainState => context.ExecuteUndoTrainState(),
@@ -77,7 +77,7 @@ public static class ActionContextExtensions
                 case DispatchAction.Accept when section.Kind == TrainSectionKind.OneDispatcherInbound:
                     await stateProvider.DispatchStateProvider.RecordDispatchStateChangeAsync(
                         section.Id, DispatchState.Departed, trackStretchIndex: section.CurrentTrackStretchIndex, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    if (train.State == TrainState.Running && train.PreviousState == TrainState.Manned)
+                    if (train.State == TrainState.Running && train.PreviousState is (TrainState.Manned or TrainState.Planned))
                     {
                         await stateProvider.TrainStateProvider.RecordTrainStateChangeAsync(
                             train.Id, TrainState.Running, cancellationToken).ConfigureAwait(false);
@@ -103,7 +103,7 @@ public static class ActionContextExtensions
                     await stateProvider.DispatchStateProvider.RecordDispatchStateChangeAsync(
                         section.Id, section.State, trackStretchIndex: section.CurrentTrackStretchIndex, cancellationToken: cancellationToken).ConfigureAwait(false);
                     // Also record implicit train state change to Running if it changed
-                    if (train.State == TrainState.Running && train.PreviousState == TrainState.Manned)
+                    if (train.State == TrainState.Running && train.PreviousState is (TrainState.Manned or TrainState.Planned))
                     {
                         await stateProvider.TrainStateProvider.RecordTrainStateChangeAsync(
                             train.Id, TrainState.Running, cancellationToken).ConfigureAwait(false);
@@ -139,6 +139,7 @@ public static class ActionContextExtensions
                 case DispatchAction.Cancel:
                     await stateProvider.TrainStateProvider.RecordTrainStateChangeAsync(
                         train.Id, TrainState.Canceled, cancellationToken).ConfigureAwait(false);
+                    await RecordReturnTrainsAsync(stateProvider, train, cancellationToken).ConfigureAwait(false);
                     break;
 
                 case DispatchAction.Abort:
@@ -155,8 +156,19 @@ public static class ActionContextExtensions
                     // Record the resulting state after undo
                     await stateProvider.TrainStateProvider.RecordTrainStateChangeAsync(
                         train.Id, train.State, cancellationToken).ConfigureAwait(false);
+                    await RecordReturnTrainsAsync(stateProvider, train, cancellationToken).ConfigureAwait(false);
                     break;
             }
+        }
+
+        // Canceling a train to a place without a dispatcher also cancels the planned return trains from there.
+        private Option<ActionContext> ExecuteCancel()
+        {
+            var train = context.Section.Departure.Train;
+            train.State = TrainState.Canceled;
+            foreach (var returnTrain in train.ReturnTrains.TakeWhile(t => t.State == TrainState.Planned))
+                returnTrain.State = TrainState.Canceled;
+            return Option<ActionContext>.Success(context);
         }
 
         private Option<ActionContext> ExecuteDispatchAction(DispatchState newState)
@@ -174,9 +186,9 @@ public static class ActionContextExtensions
             context.Section.CurrentTrackStretchIndex = 0;
             context.Section.AdvancePastUncontrolledPlaces();
 
-            // Implicitly set train to Running when departing from Manned state
+            // Implicitly set train to Running when departing manned, also when manned by its duty
             var train = context.Section.Departure.Train;
-            if (train.State == TrainState.Manned)
+            if (train.EffectiveState == TrainState.Manned)
             {
                 train.State = TrainState.Running;
             }
@@ -207,8 +219,24 @@ public static class ActionContextExtensions
             if (train.PreviousState is null)
                 return Option<ActionContext>.Fail("No previous state to revert to");
 
+            var wasCanceled = train.State == TrainState.Canceled;
             train.RevokeLastStateChange();
+            // Undoing a cancel also brings back the return trains it canceled.
+            if (wasCanceled)
+            {
+                foreach (var returnTrain in train.ReturnTrains.TakeWhile(t => t.State == TrainState.Canceled && t.PreviousState == TrainState.Planned))
+                    returnTrain.RevokeLastStateChange();
+            }
             return Option<ActionContext>.Success(context);
+        }
+    }
+
+    private static async Task RecordReturnTrainsAsync(ICompositeStateProvider stateProvider, Train train, CancellationToken cancellationToken)
+    {
+        foreach (var returnTrain in train.ReturnTrains)
+        {
+            await stateProvider.TrainStateProvider.RecordTrainStateChangeAsync(
+                returnTrain.Id, returnTrain.State, cancellationToken).ConfigureAwait(false);
         }
     }
 }

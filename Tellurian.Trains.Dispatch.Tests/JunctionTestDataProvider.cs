@@ -97,9 +97,10 @@ internal sealed class JunctionTestDataProvider : IBrokerDataProvider
         // Dispatch stretch from A to C (passing through B)
         var dispatchAC = new DispatchStretch(_stationA, _stationC, [_stretchAB, _stretchBC]) { Id = 0 };
 
-        // Dispatch stretch from D to A (passing through B)
-        // Note: Train travels D -> B -> A, using stretches BD and AB in reverse direction
-        var dispatchDA = new DispatchStretch(_stationD, _stationA, [_stretchBD, _stretchAB]) { Id = 0 };
+        // Dispatch stretch from A to D (passing through B), defined in the direction of its track stretches,
+        // since the path between the stations only follows them from Start to End.
+        // Train 202 travels D -> B -> A in the reverse direction of this stretch.
+        var dispatchDA = new DispatchStretch(_stationA, _stationD, [_stretchAB, _stretchBD]) { Id = 0 };
 
         IEnumerable<DispatchStretch> dispatches = [dispatchAC, dispatchDA];
         return Task.FromResult(dispatches);

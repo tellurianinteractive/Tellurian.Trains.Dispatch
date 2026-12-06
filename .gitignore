@@ -370,3 +370,8 @@ tmpclaude-*
 *.db
 *.db-shm
 *.db-wal
+# Databases the server could not read, set aside rather than overwritten.
+*.db.unreadable-*
+
+# Setup made on the start page of the dispatch server (its plan databases are *.db).
+Tellurian.Trains.Dispatch.Server/Data/setup.json

@@ -14,6 +14,8 @@ using ModelSignalControlledLocation = Tellurian.Trains.Models.Layouts.SignalCont
 using ModelStationCall = Tellurian.Trains.Models.Timetables.StationCall;
 using ModelStationTrack = Tellurian.Trains.Models.Layouts.StationTrack;
 using ModelTrackStretch = Tellurian.Trains.Models.Layouts.TrackStretch;
+using ModelExitSide = Tellurian.Trains.Models.Layouts.ExitSide;
+using DispatchExitSide = Tellurian.Trains.Dispatch.Layout.ExitSide;
 using ModelTrain = Tellurian.Trains.Models.Timetables.Train;
 
 namespace Tellurian.Trains.Dispatch.Data.Timetable;
@@ -32,7 +34,8 @@ public static class TimetableConversionExtensions
         /// A Station where a dispatcher is on duty (the model's <c>HasDispatcher</c>); a SignalControlledPlace for a
         /// signal-controlled location, controlled by the station that works it or by the driver; otherwise an OtherPlace.
         /// </returns>
-        public OperationPlace ToOperationPlace()
+        /// <param name="language">The two-letter language of a station's dispatcher, or null when not known.</param>
+        public OperationPlace ToOperationPlace(string? language = null)
         {
             var tracks = location.Tracks
                 .Where(t => t.IsScheduled)
@@ -42,7 +45,7 @@ public static class TimetableConversionExtensions
             return location switch
             {
                 _ when location.HasDispatcher =>
-                    new DispatchStation(location.Name, location.Signature) { Id = location.Id, IsManned = true, Tracks = tracks },
+                    new DispatchStation(location.Name, location.Signature) { Id = location.Id, IsManned = true, Tracks = tracks, PreferredLanguage = language },
                 ModelSignalControlledLocation signal =>
                     new SignalControlledPlace(signal.Name, signal.Signature, signal.ControlledBy is { HasDispatcher: true } controller ? controller.Id : 0)
                     {
@@ -69,6 +72,21 @@ public static class TimetableConversionExtensions
             };
     }
 
+    extension(ModelExitSide side)
+    {
+        /// <summary>
+        /// Converts a model exit side to a Dispatch exit side.
+        /// </summary>
+        public DispatchExitSide ToDispatchExitSide() => side switch
+        {
+            ModelExitSide.Left => DispatchExitSide.Left,
+            ModelExitSide.Right => DispatchExitSide.Right,
+            ModelExitSide.Up => DispatchExitSide.Up,
+            ModelExitSide.Down => DispatchExitSide.Down,
+            _ => DispatchExitSide.Unknown,
+        };
+    }
+
     extension(ModelTrackStretch modelStretch)
     {
         /// <summary>
@@ -88,7 +106,9 @@ public static class TimetableConversionExtensions
             return new DispatchTrackStretch(start, end, tracks)
             {
                 Id = 0, // Auto-generate
-                Length = modelStretch.Distance > 0 ? (int)(modelStretch.Distance * 1000) : null // km to meters
+                Length = modelStretch.Distance > 0 ? (int)(modelStretch.Distance * 1000) : null, // km to meters
+                StartSide = modelStretch.StartSide.ToDispatchExitSide(),
+                EndSide = modelStretch.EndSide.ToDispatchExitSide()
             };
         }
     }

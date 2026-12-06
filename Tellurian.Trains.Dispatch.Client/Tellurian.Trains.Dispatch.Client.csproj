@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+	<!-- The dispatcher GUI. A client of the server's HATEOAS API and SSE events, like any external system;
+	     hosted by Tellurian.Trains.Dispatch.Server. -->
+
+	<PropertyGroup>
+		<AssemblyName>Tellurian.Trains.Dispatch.Client</AssemblyName>
+		<RootNamespace>Tellurian.Trains.Dispatch.Client</RootNamespace>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!-- Trimmed and AOT-compiled when published. The framework is trimmed; the app's own assemblies are kept whole
+	     (Blazor's default partial trimming), since Blazor finds pages and creates components by reflection over them.
+	     Our own code may not depend on reflection: JSON goes through the source-generated DispatchJsonContext only,
+	     and the trim and AOT analyzers turn any such dependency, such as a reflection-based JsonSerializer or
+	     HttpClient JSON call, into a build error. JsonSerializerIsReflectionEnabledByDefault=false is not set,
+	     as Blazor's own start-up depends on it being on. -->
+	<PropertyGroup>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+	</PropertyGroup>
+
+	<!-- AOT only in Release: Debug builds use the interpreter for a fast inner loop. Requires the wasm-tools workload. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<RunAOTCompilation>true</RunAOTCompilation>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Tellurian.Trains.Dispatch.Client.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Shared\Tellurian.Trains.Dispatch.Shared.csproj" />
+	</ItemGroup>
+
+</Project>

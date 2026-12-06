@@ -3,6 +3,9 @@
 	<PropertyGroup>
 		<AssemblyName>Tellurian.Trains.Dispatch.Shared</AssemblyName>
 		<RootNamespace>Tellurian.Trains.Dispatch.Shared</RootNamespace>
+		<!-- Used by the trimmed, AOT-compiled client: nothing here may depend on reflection. -->
+		<IsTrimmable>true</IsTrimmable>
+		<IsAotCompatible>true</IsAotCompatible>
 	</PropertyGroup>
 
 </Project>

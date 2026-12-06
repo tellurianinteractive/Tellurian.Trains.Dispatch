@@ -26,6 +26,37 @@ namespace Tellurian.Trains.Dispatch.Trains
         /// </summary>
         public int OperatingDay { get; init; } = 1;
 
+        /// <summary>
+        /// The identity of the driver duty that works the train from its start, so that its driver can be called when
+        /// missing; null when not known.
+        /// </summary>
+        public string? DriverDuty { get; init; }
+
+        /// <summary>
+        /// Where the train starts its run, also beyond the places it is dispatched at; null when not known.
+        /// </summary>
+        public Layout.OperationPlace? Origin { get; init; }
+
+        /// <summary>
+        /// Where the train ends its run, its final destination, also beyond the places it is dispatched at; null when
+        /// not known.
+        /// </summary>
+        public Layout.OperationPlace? Destination { get; init; }
+
+        /// <summary>
+        /// The earlier trains of the same driver duty on the same operating day, when this train starts at a place
+        /// without a dispatcher: no dispatcher checks its manning where it starts, so it is not manned by itself, but
+        /// regarded as manned once the duty is manned on one of them. Empty when it starts at a station with a dispatcher, where the
+        /// manning is checked again, in case the driver has not turned the pages of the duty.
+        /// </summary>
+        public IReadOnlyList<Train> EarlierInDuty { get; internal set; } = [];
+
+        /// <summary>
+        /// The next train of the same driver duty that day, when this train ends at a place without a dispatcher and the
+        /// next train starts from there: it is usually canceled when this train is. Null otherwise.
+        /// </summary>
+        public Train? ReturnTrain { get; internal set; }
+
         public void RevokeLastStateChange()
         {
             if (PreviousState is null) return;
@@ -45,7 +76,31 @@ namespace Tellurian.Trains.Dispatch.Trains
             public bool IsAborted => train.State == TrainState.Aborted;
             public bool IsCanceledOrAborted => train.IsCanceled || train.IsAborted;
             public bool IsNotCancelledOrAborted => train.State.IsNot([TrainState.Canceled, TrainState.Aborted]);
-            public bool IsDispatchable => train.State.IsIn([TrainState.Manned, TrainState.Running]);
+            public bool IsDispatchable => train.EffectiveState.IsIn([TrainState.Manned, TrainState.Running]);
+
+            /// <summary>
+            /// True when the train is planned but regarded as manned, because its duty is already manned on an earlier
+            /// train (see <see cref="Train.EarlierInDuty"/>).
+            /// </summary>
+            public bool IsMannedByDuty =>
+                train.State == TrainState.Planned &&
+                train.EarlierInDuty.Any(t => t.State is TrainState.Manned or TrainState.Running or TrainState.Completed);
+
+            /// <summary>
+            /// The train's state as dispatchers see it: <see cref="TrainState.Manned"/> when it is manned by its duty.
+            /// </summary>
+            public TrainState EffectiveState => train.IsMannedByDuty ? TrainState.Manned : train.State;
+
+            /// <summary>
+            /// The return trains following the train from places without a dispatcher, the return train's own included.
+            /// </summary>
+            public IEnumerable<Train> ReturnTrains
+            {
+                get
+                {
+                    for (var next = train.ReturnTrain; next is not null; next = next.ReturnTrain) yield return next;
+                }
+            }
 
             public IList<TrainStationCall> Calls(IEnumerable<TrainStationCall> allCalls) =>
                 [.. allCalls

@@ -50,7 +50,9 @@ Ein Zug schreitet von geplant (Planned) über Personalbesetzung (Manned) zum akt
 
 **Hinweis:**
 - Die Aktionen Manned und Canceled sind nur im ersten Zugabschnitt der Zugreise verfügbar
-- In nachfolgenden Abschnitten ist nur die Aborted-Aktion verfügbar (wenn Running)
+- Ein Zug, der an einem Ort ohne Fahrdienstleiter nach einem früheren Zug desselben Triebfahrzeugführerdienstes am selben Tag beginnt, wird nicht für sich besetzt, sondern gilt als besetzt (Manned), sobald der Dienst besetzt ist; an einem Bahnhof mit Fahrdienstleiter wird die Besetzung erneut geprüft, falls der Triebfahrzeugführer vergessen hat, im Dienst umzublättern
+- Wird ein Zug zu einem Ort ohne Fahrdienstleiter storniert, wird auch der Rückzug des Dienstes von dort storniert, nur für diese Sitzung; wird die Stornierung rückgängig gemacht, kommt der Rückzug zurück, und er kann auch für sich zurückgeholt werden
+- In nachfolgenden Abschnitten ist nur die Aborted-Aktion verfügbar (wenn Running), für den Fahrdienstleiter, von dem der Zug im Abschnitt abfährt ("Zug ab hier ausfallen lassen"), also nie an seinem Zielbahnhof
 - **Der Running-Zustand wird implizit gesetzt**, wenn ein Zug abfährt - es gibt keine explizite "Running"-Aktion
 
 #### Zugzustand rückgängig machen
@@ -125,14 +127,14 @@ Liefert Initialdaten in einer bestimmten Reihenfolge:
 Gewährleistet die Persistenz des Dispatch-Status für die Speicher-/Wiederherstellungsfunktion
 im Falle eines Neustarts oder Absturzes der Anwendung.
 
-### ITimeProvider
-Liefert die aktuelle Zeit, typischerweise von einer Schnelluhr für beschleunigten Betrieb.
+### ITime
+Die Zeit als Eingabe, unabhängig von einer bestimmten Uhr: Die Uhr meldet jede neue Zeit als `TimeSpan`, dessen `Days` der Betriebstag ist (die Sitzung, 0 wenn die Uhr keine Tage verwendet) und dessen Rest die Tageszeit. `DispatchTime` hält die letzte, und `broker.OperatingTimeFrom(time.Current)` entscheidet, welche Züge verspätet sind und welche kommen.
 
 ## Erste Schritte
 
 ```csharp
 // Erstellen Sie den Broker mit Ihren Implementierungen
-var broker = new Broker(dataProvider, stateProvider, timeProvider);
+var broker = new Broker(dataProvider, stateProvider, logger);
 await broker.InitAsync();
 
 // Holen Sie einen Bahnhofs-Fahrdienstleiter (Station Dispatcher)
@@ -145,6 +147,8 @@ var arrivalActions = dispatcher.ArrivalActions;
 ```
 
 Der Broker ist der zentrale Koordinator. Jeder Bahnhofs-Fahrdienstleiter präsentiert die für diesen Bahnhof relevanten Ankünfte und Abfahrten, mit Aktionen gefiltert auf das, was der Fahrdienstleiter ausführen kann.
+
+`dispatcher.GetArrivals()` und `GetDepartures()` liefern die Zugabschnitte selbst in zeitlicher Reihenfolge, auch solche, für die der Fahrdienstleiter noch keine Aktion hat. `StationDirections` gruppiert die Züge eines Bahnhofs nach Richtung: der Strecke aus dem Bahnhof hinaus, sodass Züge zu verschiedenen Fahrdienstleitern über einen gemeinsamen Abschnitt in derselben Richtung fahren. `section.NeighbourOf(station)` liefert das andere Ende.
 
 ## Anforderungen
 

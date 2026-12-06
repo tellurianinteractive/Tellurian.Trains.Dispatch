@@ -64,8 +64,8 @@ public sealed class DispatchEventService : IDisposable
         {
             await foreach (var evt in subscriberChannel.Reader.ReadAllAsync(cancellationToken))
             {
-                // Filter by dispatcher ID if specified
-                if (dispatcherId is null || evt.AffectedDispatcherIds.Contains(dispatcherId.Value))
+                // Filter by dispatcher ID if specified; an event for no dispatcher in particular, such as the clock's, is for all.
+                if (dispatcherId is null || evt.AffectedDispatcherIds.Count == 0 || evt.AffectedDispatcherIds.Contains(dispatcherId.Value))
                 {
                     yield return evt;
                 }

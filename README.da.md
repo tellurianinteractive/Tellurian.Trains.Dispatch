@@ -50,7 +50,9 @@ Et tog går fra planlagt (Planned) når toget er bemandet (Manned), og efter afg
 
 **Bemærk:**
 - Handlingerne Manned og Canceled er kun tilgængelige på den første togsektion af et togs rejse
-- På efterfølgende sektioner er kun Aborted-handlingen tilgængelig (når Running)
+- Et tog, der starter et sted uden togekspedient efter et tidligere tog i samme lokomotivførertur samme dag, bemandes ikke for sig, men regnes som bemandet (Manned), når turen er bemandet; på en station med togekspedient kontrolleres bemandingen igen, hvis føreren har glemt at vende blad i turen
+- Aflyses et tog til et sted uden togekspedient, aflyses også turens returtog derfra, kun for den session; fortrydes aflysningen, kommer returtoget tilbage, og returtoget kan også genoprettes for sig
+- På efterfølgende sektioner er kun Aborted-handlingen tilgængelig (når Running), for togekspedienten hvor toget afgår i sektionen ("aflys toget her fra"), altså aldrig på dets endestation
 - Et tog bliver automatisk **Running**, når et tog afgår fra første station - der er ingen eksplicit "Running"-handling
 
 #### Fortryd togtilstand
@@ -125,14 +127,14 @@ Leverer initialdata i en specifik rækkefølge:
 Håndterer persistens af togledningstilstand for gem/gendan-funktionalitet
 i tilfælde af, at applikationen skal genstartes.
 
-### ITimeProvider
-Leverer aktuel tid fra et hurtigur.
+### ITime
+Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny tid som et `TimeSpan`, hvor `Days` er driftsdagen (sessionen, 0 når uret ikke bruger dage) og resten tiden på døgnet. `DispatchTime` holder den seneste, og `broker.OperatingTimeFrom(time.Current)` afgør, hvilke tog der er forsinkede, og hvilke der kommer.
 
 ## Kom i gang
 
 ```csharp
 // Opret broker med dine implementeringer
-var broker = new Broker(dataProvider, stateProvider, timeProvider);
+var broker = new Broker(dataProvider, stateProvider, logger);
 await broker.InitAsync();
 
 // Hent en stationstogleder (Station Dispatcher)
@@ -145,6 +147,8 @@ var arrivalActions = dispatcher.ArrivalActions;
 ```
 
 Broker er den centrale koordinator. Hver stationstogleder præsenterer ankomster og afgange relevante for den station, med handlinger filtreret til, hvad toglederen kan udføre.
+
+`dispatcher.GetArrivals()` og `GetDepartures()` giver selve togsektionerne i tidsorden, også dem toglederen endnu ikke har nogen handling for. `StationDirections` grupperer en stations tog efter retning: strækningen ud fra stationen, så tog til forskellige togledere over en fælles strækning kører i samme retning. `section.NeighbourOf(station)` giver den anden ende.
 
 ## Krav
 

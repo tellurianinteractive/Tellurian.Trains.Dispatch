@@ -1,0 +1,11 @@
+@* Small texts under a value, each on its own line. *@
+
+@foreach (var text in Texts)
+{
+    <small>@text</small>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Texts { get; set; } = [];
+}

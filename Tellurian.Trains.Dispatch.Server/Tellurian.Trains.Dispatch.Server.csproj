@@ -9,10 +9,15 @@
 		<ProjectReference Include="..\Tellurian.Trains.Dispatch\Tellurian.Trains.Dispatch.csproj" />
 		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Data\Tellurian.Trains.Dispatch.Data.csproj" />
 		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Shared\Tellurian.Trains.Dispatch.Shared.csproj" />
+		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Texts\Tellurian.Trains.Dispatch.Texts.csproj" />
+		<!-- The dispatcher GUI, served by this server. -->
+		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Client\Tellurian.Trains.Dispatch.Client.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+	  <!-- The Fastclock's event stream, the source of time. -->
+	  <PackageReference Include="Tellurian.Trains.MeetingApp.Contracts" Version="4.0.2" />
 	</ItemGroup>
 
 </Project>

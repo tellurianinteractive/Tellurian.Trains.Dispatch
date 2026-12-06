@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- All the dispatcher GUI's texts in one place: Resources/GuiTexts.<language>.resx, British English in
+	     GuiTexts.resx as the neutral language. The server words the GUI's pages with them and gives a page's
+	     texts in one language, so every client of the API has them. -->
+
+	<PropertyGroup>
+		<AssemblyName>Tellurian.Trains.Dispatch.Texts</AssemblyName>
+		<RootNamespace>Tellurian.Trains.Dispatch.Texts</RootNamespace>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+</Project>

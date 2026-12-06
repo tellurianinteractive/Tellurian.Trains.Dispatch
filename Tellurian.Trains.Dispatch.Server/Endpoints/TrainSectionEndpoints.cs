@@ -1,7 +1,7 @@
-using Tellurian.Trains.Dispatch.Server.Mapping;
-using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Server.Mapping;
+using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Shared;
 using Tellurian.Trains.Dispatch.Utilities;
 
@@ -174,14 +174,10 @@ public static class TrainSectionEndpoints
         });
     }
 
-    private static IEnumerable<ActionContext> GetAllAvailableActions(IBroker broker, TrainSection section)
-    {
-        // Get actions from all dispatchers that have actions for this section
-        return broker.GetDispatchers()
-            .SelectMany(d => broker.GetDepartureActionsFor(d, 100).Concat(broker.GetArrivalActionsFor(d, 100)))
-            .Where(a => a.Section.Id == section.Id)
+    private static IEnumerable<ActionContext> GetAllAvailableActions(IBroker broker, TrainSection section) =>
+        broker.GetDispatchers()
+            .SelectMany(d => broker.GetActionsFor(section, d))
             .DistinctBy(a => (a.Action, a.PassTarget?.Id));
-    }
 
     private static async Task PublishEventAsync(
         DispatchEventService eventService,

@@ -1,0 +1,73 @@
+@inject IDispatchApi Api
+@inject Texts T
+
+@* Loading the timetable when the server has no data source: the plan file saved by the Timetable Planner, and the
+   clock to follow. *@
+
+<section class="setup">
+    <h2>@T["SetupHeading"]</h2>
+    <p>@T["SetupInstruction"]</p>
+    <form @onsubmit="LoadAsync">
+        <label for="plan-file">@T["PlanFile"]</label>
+        <InputFile id="plan-file" accept=".json" OnChange="OnPlanFileChosen" disabled="@_loading" />
+
+        <label for="clock-server">@T["ClockServerUrl"]</label>
+        <input id="clock-server" type="url" required placeholder="https://fastclock.azurewebsites.net" @bind="_clockServerUrl" disabled="@_loading" />
+
+        <label for="clock-name">@T["ClockName"]</label>
+        <input id="clock-name" type="text" required @bind="_clockName" disabled="@_loading" />
+
+        <button type="submit" class="action primary" disabled="@(_loading || _planFile is null)">@T["LoadPlan"]</button>
+    </form>
+    @if (_loading)
+    {
+        <p class="message">@T["LoadingPlan"]</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="message error" role="alert">@T.Format("LoadPlanFailed", _error)</p>
+    }
+</section>
+
+@code {
+    private IBrowserFile? _planFile;
+    private string? _clockServerUrl;
+    private string? _clockName;
+    private bool _loading;
+    private string? _error;
+
+    [Parameter, EditorRequired]
+    public SetupData Setup { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnLoaded { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _clockServerUrl = Setup.ClockServerUrl;
+        _clockName = Setup.ClockName;
+    }
+
+    private void OnPlanFileChosen(InputFileChangeEventArgs e) => _planFile = e.File;
+
+    private async Task LoadAsync()
+    {
+        if (_planFile is null || string.IsNullOrWhiteSpace(_clockServerUrl) || string.IsNullOrWhiteSpace(_clockName)) return;
+        _loading = true;
+        _error = null;
+        try
+        {
+            var result = await Api.LoadPlanAsync(_planFile, _clockServerUrl, _clockName);
+            if (result.Success) await OnLoaded.InvokeAsync();
+            else _error = result.Error;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

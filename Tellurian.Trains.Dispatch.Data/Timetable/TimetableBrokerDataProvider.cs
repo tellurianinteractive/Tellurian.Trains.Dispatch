@@ -7,6 +7,7 @@ using DispatchStation = Tellurian.Trains.Dispatch.Trains.Station;
 using DispatchStretch = Tellurian.Trains.Dispatch.Layout.DispatchStretch;
 using DispatchTrackStretch = Tellurian.Trains.Dispatch.Layout.TrackStretch;
 using DispatchTrain = Tellurian.Trains.Dispatch.Trains.Train;
+using ModelOperationLocation = Tellurian.Trains.Models.Layouts.OperationLocation;
 using ModelStation = Tellurian.Trains.Models.Layouts.Station;
 using ModelStationCall = Tellurian.Trains.Models.Timetables.StationCall;
 using ModelTimetable = Tellurian.Trains.Models.Timetables.Timetable;
@@ -130,13 +131,21 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
 
     private static Plan PlanOf(ModelTimetable timetable) => new(timetable.Name, timetable);
 
+    /// <summary>
+    /// The language of a location's dispatcher: the first language of the country it lies in, as the plan states it,
+    /// or the plan's default language when the location has no country.
+    /// </summary>
+    private static string LanguageOf(ModelOperationLocation location, ModelTimetable timetable) =>
+        timetable.Layout.CountryById(location.CountryId)?.PrimaryLanguage is { Length: > 0 } language ? language : timetable.DefaultLanguage;
+
     private async Task EnsureLoadedAsync()
     {
         _plan ??= await _planLoader().ConfigureAwait(false);
         if (_sections is not null) return;
 
-        var layout = _plan.Timetable.Layout;
-        _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace());
+        var timetable = _plan.Timetable;
+        var layout = timetable.Layout;
+        _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace(LanguageOf(l, timetable)));
         _trackStretches = [.. layout.TrackStretches.Select(s => s.ToDispatchTrackStretch(_placesByModelId)).OfType<DispatchTrackStretch>()];
         var stations = _placesByModelId.Values.OfType<DispatchStation>().ToDictionary(s => s.Id);
         _dispatchStretches = [.. _plan.Timetable.DispatchStretches.Select(s => s.ToDispatchStretch(stations, _trackStretches)).OfType<DispatchStretch>()];
@@ -163,11 +172,31 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
             {
                 var legs = legsByTrain.TryGetValue(modelTrain, out var cached) ? cached : legsByTrain[modelTrain] = MergedLegs(modelTrain);
                 if (legs.Count == 0) continue;
-                var train = modelTrain.ToDispatchTrain() with { OperatingDay = session };
+                var run = modelTrain.CallsInRunOrder;
+                var train = modelTrain.ToDispatchTrain() with
+                {
+                    OperatingDay = session,
+                    DriverDuty = DriverDutyOf(plan, modelTrain, session),
+                    Origin = run is [var first, ..] ? _placesByModelId!.GetValueOrDefault(first.OperationLocation.Id) : null,
+                    Destination = run is [.., var last] ? _placesByModelId!.GetValueOrDefault(last.OperationLocation.Id) : null,
+                };
                 _trains.Add(train);
                 AddCallsAndSections(modelTrain, train, legs, TimeSpan.FromDays(session - 1));
             }
         }
+    }
+
+    /// <summary>
+    /// The identity of the driver duty that works the train from its start on a session: of the plan's duties working
+    /// the train in that session, the one whose part begins at the train's first call, or else the first of them.
+    /// </summary>
+    private static string? DriverDutyOf(Plan plan, ModelTrain train, int session)
+    {
+        var sessions = Sessions.FromSessionNumbers(session);
+        var duties = plan.DriverDutiesWorking(train).Where(d => d.Sessions.Overlaps(sessions)).ToList();
+        var start = train.CallsInRunOrder is [var first, ..] ? first : null;
+        var fromStart = duties.FirstOrDefault(d => d.Parts.Any(p => p.Train.Equals(train) && p.From.Equals(start)));
+        return (fromStart ?? duties.FirstOrDefault())?.Identity;
     }
 
     /// <summary>

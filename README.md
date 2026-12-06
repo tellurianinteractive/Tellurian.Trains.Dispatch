@@ -54,7 +54,9 @@ A train progresses from scheduled (Planned) through crew assignment (Manned) to 
 
 **Note:**
 - The Manned and Canceled actions are only available on the first TrainSection of a train's journey
-- On subsequent sections, only the Aborted action is available (when Running)
+- A train starting at a place without a dispatcher, after an earlier train of its driver duty that day, is not manned by itself but regarded as Manned once the duty is; at a station with a dispatcher the manning is checked again, in case the driver has not turned the page of the duty
+- Canceling a train to a place without a dispatcher also cancels the return train of its duty from there, for that session only; undoing the cancel brings it back, and the return train can also be brought back by itself
+- On subsequent sections, only the Aborted action is available (when Running), to the dispatcher the train departs from in the section ("cancel the train from here"), so never at its final station
 - **Running state is set implicitly** when a train departs - there is no explicit "Running" action
 
 #### Undo Train State
@@ -129,14 +131,14 @@ Supplies initial data in a specific order:
 Handles persistence of dispatch state for save/restore functionality
 in case of application restart or crash.
 
-### ITimeProvider
-Supplies current time, typically from a fast clock for accelerated operation.
+### ITime
+The time as input, independent of any particular clock: a clock reports each new time as a `TimeSpan` whose `Days` is the operating day (session, 0 when the clock does not use days) and whose rest is the time of day. `DispatchTime` keeps the latest, and `broker.OperatingTimeFrom(time.Current)` decides which trains are delayed and which are ahead.
 
 ## Getting Started
 
 ```csharp
 // Create the broker with your implementations
-var broker = new Broker(dataProvider, stateProvider, timeProvider);
+var broker = new Broker(dataProvider, stateProvider, logger);
 await broker.InitAsync();
 
 // Get a station dispatcher
@@ -149,6 +151,8 @@ var arrivalActions = dispatcher.ArrivalActions;
 ```
 
 The Broker is the central coordinator. Each StationDispatcher presents the arrivals and departures relevant to that station, with actions filtered to what the dispatcher can perform.
+
+`dispatcher.GetArrivals()` and `GetDepartures()` give the train sections themselves, in time order, also those the dispatcher has no action for yet. `StationDirections` groups a station's trains by direction: the line out of the station, so that trains to different dispatchers over a shared stretch run in the same direction. `section.NeighbourOf(station)` gives the other end.
 
 ## Requirements
 

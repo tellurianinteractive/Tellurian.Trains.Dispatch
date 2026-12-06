@@ -1,0 +1,14 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+
+	<PropertyGroup>
+		<AssemblyName>Tellurian.Trains.Dispatch.Client.Tests</AssemblyName>
+		<RootNamespace>Tellurian.Trains.Dispatch.Client.Tests</RootNamespace>
+		<IsPackable>false</IsPackable>
+		<IsPublishable>false</IsPublishable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Client\Tellurian.Trains.Dispatch.Client.csproj" />
+	</ItemGroup>
+
+</Project>

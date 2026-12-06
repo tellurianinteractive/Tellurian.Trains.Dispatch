@@ -1,0 +1,86 @@
+namespace Tellurian.Trains.Dispatch.Tests;
+
+// The clock stepped by hand, pushing to the time for dispatching.
+[TestClass]
+public sealed class ManualClockTests
+{
+    private static readonly TimeSpan DayStart = TimeSpan.FromHours(5);
+
+    private DispatchTime _time = null!;
+    private ManualClock _clock = null!;
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _time = new DispatchTime();
+        _clock = new ManualClock(_time);
+        _clock.StartAt(DayStart);
+    }
+
+    [TestMethod]
+    public void TheClock_StartsStoppedAtTheFirstSession() =>
+        Assert.AreEqual(new ClockReading(new TimeSpan(1, 5, 0, 0), ClockState.Stopped), _time.Reading);
+
+    [TestMethod]
+    public void ASteppedClock_PushesItsNewTime()
+    {
+        _clock.Step(TimeSpan.FromMinutes(10));
+        _clock.Step(TimeSpan.FromMinutes(-1));
+
+        Assert.AreEqual(new TimeSpan(1, 5, 9, 0), _time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void AtMidnight_TheSessionChanges()
+    {
+        _clock.Step(TimeSpan.FromHours(19));
+
+        Assert.AreEqual(new TimeSpan(2, 0, 0, 0), _time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void TheClock_DoesNotGoBeforeTheFirstDay()
+    {
+        _clock.Step(TimeSpan.FromHours(-10));
+
+        Assert.AreEqual(TimeSpan.FromDays(1), _time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void TheNextSession_StartsTheNextDayAtTheDayStart()
+    {
+        _clock.NextSession();
+
+        Assert.AreEqual(new TimeSpan(2, 5, 0, 0), _time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void AfterMidnight_TheNextSessionStartsTheSameDay()
+    {
+        _clock.Step(TimeSpan.FromHours(21));
+        _clock.NextSession();
+
+        Assert.AreEqual(new TimeSpan(2, 5, 0, 0), _time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void TheClock_IsStartedAndStopped()
+    {
+        _clock.StartOrStop();
+        Assert.AreEqual(ClockState.Running, _time.Reading.State);
+
+        _clock.StartOrStop();
+        Assert.AreEqual(ClockState.Stopped, _time.Reading.State);
+    }
+
+    [TestMethod]
+    public void AReset_GoesBackToTheFirstSession()
+    {
+        _clock.Step(TimeSpan.FromHours(30));
+        _clock.StartOrStop();
+
+        _clock.Reset();
+
+        Assert.AreEqual(new ClockReading(new TimeSpan(1, 5, 0, 0), ClockState.Stopped), _time.Reading);
+    }
+}

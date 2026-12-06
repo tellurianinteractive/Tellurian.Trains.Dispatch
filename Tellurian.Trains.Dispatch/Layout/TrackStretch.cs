@@ -27,6 +27,23 @@ public class TrackStretch(OperationPlace start, OperationPlace end, IList<Track>
     public int? Length { get; init; }
 
     /// <summary>
+    /// The side of <see cref="Start"/> the stretch leaves from.
+    /// </summary>
+    public ExitSide StartSide { get; init; }
+
+    /// <summary>
+    /// The side of <see cref="End"/> the stretch leaves from.
+    /// </summary>
+    public ExitSide EndSide { get; init; }
+
+    /// <summary>
+    /// The side of <paramref name="place"/> the stretch leaves from, or <see cref="ExitSide.Unknown"/> when the
+    /// stretch does not start or end there.
+    /// </summary>
+    public ExitSide SideAt(OperationPlace place) =>
+        Start.Equals(place) ? StartSide : End.Equals(place) ? EndSide : ExitSide.Unknown;
+
+    /// <summary>
     /// CSS class name for styling this track stretch in the UI.
     /// Expected to handle both light and dark themes.
     /// </summary>

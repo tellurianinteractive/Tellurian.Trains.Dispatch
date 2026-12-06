@@ -23,15 +23,13 @@ public class JunctionTests
     private Broker _broker = null!;
     private JunctionTestDataProvider _dataProvider = null!;
     private InMemoryCompositeStateProvider _stateProvider = null!;
-    private TestTimeProvider _timeProvider = null!;
 
     [TestInitialize]
     public async Task Setup()
     {
         _dataProvider = new JunctionTestDataProvider();
         _stateProvider = new InMemoryCompositeStateProvider();
-        _timeProvider = new TestTimeProvider { CurrentTime = TimeSpan.FromHours(10) };
-        _broker = new Broker(_dataProvider, _stateProvider, _timeProvider, NullLogger<Broker>.Instance);
+        _broker = new Broker(_dataProvider, _stateProvider, NullLogger<Broker>.Instance);
         await _broker.InitAsync(isRestart: false);
     }
 
@@ -265,35 +263,18 @@ public class JunctionTests
         Assert.AreEqual(DispatchState.Arrived, arrive201.Section.State, "Train 201 should have arrived at C");
 
         // === Train 202: Pass Signal B (now safe since Train 201 has passed) ===
-        // Note: Signal B is controlled by Station A, so Pass action should be available there
-        // But Train 202 is coming from D, so the controlling dispatcher might be different
-        var passActionsA = _broker.GetDepartureActionsFor(dispatcherA, 10)
-            .Where(a => a.Action == DispatchAction.Pass).ToList();
-        var passActionsD = _broker.GetDepartureActionsFor(dispatcherD, 10)
-            .Where(a => a.Action == DispatchAction.Pass).ToList();
+        // Signal B is controlled by Station A, where Train 202 arrives, so A has the Pass action among its arrivals.
+        var pass202 = _broker.GetArrivalActionsFor(dispatcherA, 10)
+            .Single(a => a.Action == DispatchAction.Pass);
+        Assert.IsTrue(pass202.Execute().HasValue, "Train 202 should pass B");
 
-        // Find Pass action for Train 202
-        var pass202 = passActionsA.FirstOrDefault() ?? passActionsD.FirstOrDefault();
+        // === Train 202: Arrive at A ===
+        var arrive202 = _broker.GetArrivalActionsFor(dispatcherA, 10)
+            .First(a => a.Action == DispatchAction.Arrive);
+        var result = arrive202.Execute();
 
-        if (pass202 is not null)
-        {
-            pass202.Execute();
-
-            // === Train 202: Arrive at A ===
-            var arrive202 = _broker.GetArrivalActionsFor(dispatcherA, 10)
-                .First(a => a.Action == DispatchAction.Arrive);
-            var result = arrive202.Execute();
-
-            Assert.IsTrue(result.HasValue, "Train 202 should complete journey to A");
-            Assert.AreEqual(DispatchState.Arrived, arrive202.Section.State, "Train 202 should have arrived at A");
-        }
-        else
-        {
-            // If Pass is not available, check if Arrive is directly available
-            var arrive202 = _broker.GetArrivalActionsFor(dispatcherA, 10)
-                .FirstOrDefault(a => a.Action == DispatchAction.Arrive);
-            Assert.IsNotNull(arrive202, "Either Pass or Arrive should be available for Train 202");
-        }
+        Assert.IsTrue(result.HasValue, "Train 202 should complete journey to A");
+        Assert.AreEqual(DispatchState.Arrived, arrive202.Section.State, "Train 202 should have arrived at A");
     }
 
     #endregion

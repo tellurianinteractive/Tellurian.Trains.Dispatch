@@ -9,6 +9,7 @@ public static class DispatchEventTypes
     public const string TrainStateChanged = "TrainStateChanged";
     public const string ControlPointPassed = "ControlPointPassed";
     public const string TrainSectionCleared = "TrainSectionCleared";
+    public const string ClockChanged = "ClockChanged";
 }
 
 /// <summary>
@@ -78,6 +79,18 @@ public record TrainStateChangedEvent : DispatchEvent
     /// The new train state.
     /// </summary>
     public required string NewState { get; init; }
+}
+
+/// <summary>
+/// Event for a new clock time or state, for every dispatcher (<see cref="DispatchEvent.AffectedDispatcherIds"/> is
+/// empty): which trains are delayed or ahead follows the time. It concerns no train section: TrainSectionId is 0.
+/// </summary>
+public record ClockChangedEvent : DispatchEvent
+{
+    /// <summary>
+    /// The clock's operating day (session), time and state.
+    /// </summary>
+    public required ClockData Clock { get; init; }
 }
 
 /// <summary>

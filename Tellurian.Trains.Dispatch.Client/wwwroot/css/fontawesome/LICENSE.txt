@@ -1,0 +1,7 @@
+Font Awesome Free 5.15.4 by @fontawesome - https://fontawesome.com
+License - https://fontawesome.com/license/free
+- Icons: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Fonts: SIL OFL 1.1 (https://scripts.sil.org/OFL)
+- Code: MIT License (https://opensource.org/licenses/MIT)
+
+Copied from the Module Registry (css/all.min.css and the woff2 webfonts only).

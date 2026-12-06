@@ -64,7 +64,25 @@ public record DispatcherData
     public required string Events { get; init; }
 
     /// <summary>
-    /// Train sections arriving at this station.
+    /// The clock the lists are for: its operating day (session), time and state.
+    /// </summary>
+    public ClockData Clock { get; init; } = new();
+
+    /// <summary>
+    /// Why the lists could not be decided from the clock, or null. <c>OperatingDayUnknown</c>: the clock does not use
+    /// days but not all trains run every day or session, so the lists are empty. <c>ClockTimeUnknown</c>: the clock's
+    /// time is not known, so the lists hold the first trains and none is delayed.
+    /// </summary>
+    public string? Problem { get; init; }
+
+    /// <summary>
+    /// For panes per direction or neighbour, the panes laid out as a viewer sees them from left to right, by the sides
+    /// of the station the lines leave from: left, up, down, right, and last unknown. Empty for one pane.
+    /// </summary>
+    public IReadOnlyList<PaneSideData> Sides { get; init; } = [];
+
+    /// <summary>
+    /// Train sections arriving at this station: every delayed one, and the next ones up to the limit.
     /// </summary>
     public required IReadOnlyList<TrainSectionData> Arrivals { get; init; }
 

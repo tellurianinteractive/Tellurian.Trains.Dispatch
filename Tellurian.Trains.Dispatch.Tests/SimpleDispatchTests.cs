@@ -10,7 +10,6 @@ public class SimpleDispatchTests
     private Broker _broker = null!;
     private SimpleTestDataProvider _dataProvider = null!;
     private InMemoryCompositeStateProvider _stateProvider = null!;
-    private TestTimeProvider _timeProvider = null!;
     private static readonly string[] expected = ["A", "B", "C"];
 
     [TestInitialize]
@@ -18,8 +17,7 @@ public class SimpleDispatchTests
     {
         _dataProvider = new SimpleTestDataProvider();
         _stateProvider = new InMemoryCompositeStateProvider();
-        _timeProvider = new TestTimeProvider { CurrentTime = TimeSpan.FromHours(10) };
-        _broker = new Broker(_dataProvider, _stateProvider, _timeProvider, NullLogger<Broker>.Instance);
+        _broker = new Broker(_dataProvider, _stateProvider, NullLogger<Broker>.Instance);
         await _broker.InitAsync(isRestart: false);
     }
 
@@ -381,6 +379,38 @@ public class SimpleDispatchTests
         Assert.IsTrue(result.HasValue, "Full journey should complete successfully");
         Assert.AreEqual(DispatchState.Arrived, arriveAction.Section.State);
         Assert.IsTrue(arriveAction.Section.IsLast, "Final section should be marked as last");
+    }
+
+    [TestMethod]
+    public void ARunningTrain_ShowsWhereItLastDepartedFrom()
+    {
+        var dispatcherA = _broker.GetDispatchers().First(d => d.Signature == "A");
+        var dispatcherB = _broker.GetDispatchers().First(d => d.Signature == "B");
+        SetTrainToManned(dispatcherA);
+        RequestAndAccept(dispatcherA, dispatcherB);
+        var departAB = _broker.GetDepartureActionsFor(dispatcherA, 10).First(a => a.Action == DispatchAction.Depart);
+        var sectionBC = _broker.TrainSections.Single(s => s.Previous == departAB.Section);
+        Assert.IsNull(sectionBC.LastDepartedFrom, "Not yet departed.");
+
+        departAB.Execute();
+
+        Assert.AreEqual("A", sectionBC.LastDepartedFrom?.Signature);
+        Assert.IsNull(departAB.Section.LastDepartedFrom, "In the section it departed in, its dispatch state tells.");
+    }
+
+    [TestMethod]
+    public void ATrain_CannotBeCanceledFromItsFinalStation()
+    {
+        var dispatcherA = _broker.GetDispatchers().First(d => d.Signature == "A");
+        var dispatcherB = _broker.GetDispatchers().First(d => d.Signature == "B");
+        var dispatcherC = _broker.GetDispatchers().First(d => d.Signature == "C");
+        SetTrainToManned(dispatcherA);
+        RequestAndAccept(dispatcherA, dispatcherB);
+        _broker.GetDepartureActionsFor(dispatcherA, 10).First(a => a.Action == DispatchAction.Depart).Execute();
+        _broker.GetArrivalActionsFor(dispatcherB, 10).First(a => a.Action == DispatchAction.Arrive).Execute();
+
+        Assert.Contains(a => a.Action == DispatchAction.Abort, _broker.GetDepartureActionsFor(dispatcherB, 10), "B cancels it from B.");
+        Assert.DoesNotContain(a => a.Action == DispatchAction.Abort, _broker.GetArrivalActionsFor(dispatcherC, 10), "C is where it ends.");
     }
 
     [TestMethod]

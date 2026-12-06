@@ -171,9 +171,6 @@ public class TrainSection
 
     public override string ToString() => $"{this.Train.Identity} {this.From.Signature}→{this.To.Signature}";
 
-    [JsonIgnore]
-    public ITimeProvider TimeProvider { get; private set; }
-
     private TrainSection(
         TrainSectionKind kind,
         DispatchStretchDirection? direction,
@@ -181,8 +178,7 @@ public class TrainSection
         Station? toStation,
         IReadOnlyList<TrackStretch> trackStretches,
         TrainStationCall departure,
-        TrainStationCall arrival,
-        ITimeProvider timeProvider)
+        TrainStationCall arrival)
     {
         Id = 0; // Trigger auto-increment
         Kind = kind;
@@ -193,7 +189,6 @@ public class TrainSection
         Places = trackStretches.PlacesFrom(departure.At, arrival.At);
         Departure = departure;
         Arrival = arrival;
-        TimeProvider = timeProvider;
     }
 
     /// <summary>
@@ -213,13 +208,7 @@ public class TrainSection
         Arrival = arrival;
         State = state;
         CurrentTrackStretchIndex = currentTrackStretchIndex;
-        TimeProvider = DefaultTimeProvider.Instance;
     }
-
-    /// <summary>
-    /// Sets the time provider after JSON deserialization.
-    /// </summary>
-    public void SetTimeProvider(ITimeProvider timeProvider) => TimeProvider = timeProvider;
 
     /// <summary>
     /// Applies saved state from persistence.
@@ -233,14 +222,14 @@ public class TrainSection
     /// <summary>
     /// Creates a <see cref="TrainSectionKind.Normal"/> <see cref="TrainSection"/> between the stations of a dispatch stretch.
     /// </summary>
-    public static Option<TrainSection> Create(DispatchStretch dispatchStretch, TrainStationCall departure, TrainStationCall arrival, ITimeProvider timeProvider)
+    public static Option<TrainSection> Create(DispatchStretch dispatchStretch, TrainStationCall departure, TrainStationCall arrival)
     {
         foreach (var direction in new[] { dispatchStretch.Forward, dispatchStretch.Reverse })
         {
             if (direction.CanHave(departure, arrival))
             {
                 return Option<TrainSection>.Success(new TrainSection(
-                    TrainSectionKind.Normal, direction, direction.From, direction.To, [.. direction.TrackStretchesInOrder], departure, arrival, timeProvider));
+                    TrainSectionKind.Normal, direction, direction.From, direction.To, [.. direction.TrackStretchesInOrder], departure, arrival));
             }
         }
         return Option<TrainSection>.Fail("Departure or arrival not on track stretch or they are not on the same train.");
@@ -249,7 +238,7 @@ public class TrainSection
     /// <summary>
     /// Creates a <see cref="TrainSection"/> from what a data provider says about it.
     /// </summary>
-    public static Option<TrainSection> Create(TrainSectionDefinition definition, ITimeProvider timeProvider)
+    public static Option<TrainSection> Create(TrainSectionDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
         var hasRequiredStations = definition.Kind switch
@@ -264,7 +253,7 @@ public class TrainSection
             return Option<TrainSection>.Fail("Departure and arrival are not on the same train.");
         return Option<TrainSection>.Success(new TrainSection(
             definition.Kind, null, definition.FromStation, definition.ToStation, definition.TrackStretches,
-            definition.Departure, definition.Arrival, timeProvider));
+            definition.Departure, definition.Arrival));
     }
 
     /// <summary>

@@ -1,0 +1,257 @@
+@page "/stations/{Id:int}"
+@implements IAsyncDisposable
+@inject IDispatchApi Api
+@inject IJSRuntime JS
+@inject ILogger<DispatchEvents> EventsLogger
+@inject NavigationManager Navigation
+@inject Texts T
+
+@* A station's arrivals and departures, in one of the views. Server-sent events tell when something has changed;
+   the page then reloads the station from the server, the source of truth. *@
+
+<PageTitle>@(_dispatcher?.StationName ?? T["AppTitle"])</PageTitle>
+
+@if (_notFound)
+{
+    <h1>@T["StationNotFound"]</h1>
+    <p><a href="">@T["ChangeStation"]</a></p>
+}
+else if (_dispatcher is null)
+{
+    <p class="message @(_failed ? "error" : null)" role="@(_failed ? "alert" : null)">@(_failed ? T["LoadFailed"] : T["Loading"])</p>
+}
+else
+{
+    <header class="station-header">
+        <h1><span class="signature">@_dispatcher.Signature</span> @_dispatcher.StationName</h1>
+        <label class="trains-ahead">
+            @T["TrainsAhead"]
+            <select value="@TrainsAheadChoice" @onchange="ChangeTrainsAhead">
+                @foreach (var choice in TrainsAhead.Choices)
+                {
+                    <option value="@choice">@(choice == TrainsAhead.All ? T["AllTrainsAhead"] : choice)</option>
+                }
+            </select>
+        </label>
+        @if (_dispatcher.PaneOrders.Count > 0)
+        {
+            <select class="pane-order" title="@T["PaneOrder"]" aria-label="@T["PaneOrder"]" @onchange="ChangePaneOrder">
+                @foreach (var choice in _dispatcher.PaneOrders)
+                {
+                    <option value="@choice.Value" selected="@choice.IsSelected">@choice.Text</option>
+                }
+            </select>
+        }
+        <nav class="views">
+            @foreach (var view in Enum.GetValues<StationView>())
+            {
+                <a class="@(view == View ? "active" : null)" href="@HrefFor(view)" aria-current="@(view == View ? "page" : null)">@T[$"View{view}"]</a>
+            }
+        </nav>
+        @if (_live is { } live)
+        {
+            @if (_dispatcher.Clock is { } clock)
+            {
+                <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
+                    @if (clock.Day is not null)
+                    {
+                        <span>@clock.Day</span>
+                    }
+                    <strong>@clock.Time</strong>
+                    <span class="visually-hidden">@clock.State</span>
+                </span>
+            }
+        <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
+        }
+        <a class="change-station" href="">@T["ChangeStation"]</a>
+    </header>
+
+    @if (_error is not null)
+    {
+        <p class="message error" role="alert">@_error</p>
+    }
+    @if (_dispatcher.Problem is { } problem)
+    {
+        <p class="message @problem.Severity" role="alert">@problem.Text</p>
+    }
+
+    <div class="train-lists @View.ToString().ToLowerInvariant()">
+        @foreach (var list in _dispatcher.Lists)
+        {
+            <TrainListView List="list" Busy="_busy" OnAction="ExecuteAsync" />
+        }
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource _cancellation = new();
+    private DispatchEvents _events = null!;
+    private StationDisplayData? _dispatcher;
+    private int? _loadedId;
+    private bool _notFound;
+    private bool _failed;
+    private bool? _live; // Null until the stream of events has been opened or lost.
+    private bool _busy;
+    private bool _refreshing;
+    private bool _refreshPending;
+    private string? _error;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = StationViewExtensions.QueryName)]
+    public string? ViewName { get; set; }
+
+    [SupplyParameterFromQuery(Name = TrainsAhead.QueryName)]
+    public string? TrainsAheadName { get; set; }
+
+    private string TrainsAheadChoice => TrainsAhead.FromQueryValue(TrainsAheadName);
+
+    [SupplyParameterFromQuery(Name = PaneOrder.QueryName)]
+    public string? PaneOrderName { get; set; }
+
+    private string? _loadedTrainsAhead;
+    private string? _loadedOrder;
+    private StationView? _loadedView;
+
+    private StationView View => StationView.FromQueryValue(ViewName);
+
+    protected override void OnInitialized()
+    {
+        _events = new DispatchEvents(JS, EventsLogger);
+        _events.Changed += OnChangedAsync;
+        _events.ConnectionChanged += OnConnectionChangedAsync;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id)
+        {
+            if (_loadedTrainsAhead != TrainsAheadChoice || _loadedView != View || _loadedOrder != PaneOrderName) await RefreshAsync();
+            return;
+        }
+        _loadedId = Id;
+        _dispatcher = null;
+        _notFound = _failed = false;
+        await LoadTextsAsync();
+        await RefreshAsync();
+        if (_dispatcher is null) return;
+        await _events.OpenAsync(_dispatcher.Events, _cancellation.Token);
+    }
+
+    // The texts in the station's language; in the browser's, when the station is not found.
+    private async Task LoadTextsAsync()
+    {
+        try
+        {
+            await T.LoadForStationAsync(Id, _cancellation.Token);
+        }
+        catch (HttpRequestException)
+        {
+            try
+            {
+                await T.LoadAsync(_cancellation.Token);
+            }
+            catch (HttpRequestException)
+            {
+                // The server cannot be reached; the page says so when it loads the station.
+            }
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            // The page is closed.
+        }
+    }
+
+    private void ChangePaneOrder(ChangeEventArgs e) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(PaneOrder.QueryName, e.Value is string { Length: > 0 } order ? order : null));
+
+    private void ChangeTrainsAhead(ChangeEventArgs e) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(TrainsAhead.QueryName, TrainsAhead.QueryValueOf(TrainsAhead.FromQueryValue(e.Value as string))));
+
+    private string HrefFor(StationView view) =>
+        Navigation.GetUriWithQueryParameter(StationViewExtensions.QueryName, view.QueryValue);
+
+    private async Task ExecuteAsync(ActionData action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Api.ExecuteAsync(action, _cancellation.Token);
+            if (!result.Success) _error = T.Format("ActionFailed", result.Error);
+        }
+        catch (HttpRequestException)
+        {
+            _error = T["LoadFailed"];
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            return; // The page is closed.
+        }
+        finally
+        {
+            _busy = false;
+        }
+        await RefreshAsync();
+    }
+
+    // Reloads the station. Changes that come while it is loading are taken in one more load afterwards.
+    private async Task RefreshAsync()
+    {
+        if (_refreshing)
+        {
+            _refreshPending = true;
+            return;
+        }
+        _refreshing = true;
+        try
+        {
+            do
+            {
+                _refreshPending = false;
+                try
+                {
+                    _loadedTrainsAhead = TrainsAheadChoice;
+                    _loadedView = View;
+                    _loadedOrder = PaneOrderName;
+                    var dispatcher = await Api.GetStationAsync(Id, _loadedTrainsAhead, View.QueryValue, _loadedOrder, _cancellation.Token);
+                    _notFound = dispatcher is null;
+                    _dispatcher = dispatcher;
+                    _failed = false;
+                }
+                catch (HttpRequestException)
+                {
+                    _failed = _dispatcher is null;
+                }
+                catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+                {
+                    return; // The page is closed.
+                }
+            }
+            while (_refreshPending);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+        StateHasChanged();
+    }
+
+    private Task OnChangedAsync() => InvokeAsync(RefreshAsync);
+
+    private Task OnConnectionChangedAsync(bool isLive) => InvokeAsync(() =>
+    {
+        _live = isLive;
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _events.Changed -= OnChangedAsync;
+        _events.ConnectionChanged -= OnConnectionChangedAsync;
+        await _cancellation.CancelAsync();
+        await _events.DisposeAsync();
+        _cancellation.Dispose();
+    }
+}

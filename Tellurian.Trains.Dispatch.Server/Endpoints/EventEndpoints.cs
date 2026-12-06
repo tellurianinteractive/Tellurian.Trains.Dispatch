@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using System.Net.ServerSentEvents;
 using System.Text.Json;
 using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Shared;
@@ -10,10 +11,9 @@ namespace Tellurian.Trains.Dispatch.Server.Endpoints;
 /// </summary>
 public static class EventEndpoints
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
+    // Sent as soon as a client subscribes. The response, headers included, is not sent before the first event,
+    // and a client such as the browser's EventSource only knows the stream is open when it is.
+    public const string ConnectedEventType = "connected";
 
     /// <summary>
     /// Maps event endpoints to the application.
@@ -35,15 +35,17 @@ public static class EventEndpoints
         CancellationToken cancellationToken)
     {
         return TypedResults.ServerSentEvents(
-            ToSseStrings(eventService.GetEventsAsync(dispatcherId, cancellationToken)));
+            ToSseItems(eventService.GetEventsAsync(dispatcherId, cancellationToken)));
     }
 
-    private static async IAsyncEnumerable<string> ToSseStrings(
+    private static async IAsyncEnumerable<SseItem<string>> ToSseItems(
         IAsyncEnumerable<DispatchEvent> events)
     {
+        yield return new SseItem<string>(string.Empty, ConnectedEventType);
         await foreach (var evt in events)
         {
-            yield return JsonSerializer.Serialize(evt, JsonOptions);
+            // Serialized as its own type, so that the properties of each kind of event are included.
+            yield return new SseItem<string>(JsonSerializer.Serialize(evt, evt.GetType(), DispatchJsonContext.Default));
         }
     }
 }

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Tågklarering</value></data>
+  <data name="Stations" xml:space="preserve"><value>Stationer</value></data>
+  <data name="SelectStation" xml:space="preserve"><value>Välj din station.</value></data>
+  <data name="NoStations" xml:space="preserve"><value>Det finns inga stationer med tågklarerare.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>Stationen finns inte.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Laddar…</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Kunde inte nå servern.</value></data>
+  <data name="ChangeStation" xml:space="preserve"><value>Byt station</value></data>
+  <data name="ViewAll" xml:space="preserve"><value>Samlad lista</value></data>
+  <data name="ViewByDirection" xml:space="preserve"><value>Per riktning</value></data>
+  <data name="ViewByNeighbour" xml:space="preserve"><value>Per grannstation</value></data>
+  <data name="Towards" xml:space="preserve"><value>Mot {0}</value></data>
+  <data name="Arrival" xml:space="preserve"><value>Ankomst</value></data>
+  <data name="Departure" xml:space="preserve"><value>Avgång</value></data>
+  <data name="FromPlace" xml:space="preserve"><value>från {0}</value></data>
+  <data name="ToPlace" xml:space="preserve"><value>till {0}</value></data>
+  <data name="Time" xml:space="preserve"><value>Tid</value></data>
+  <data name="Train" xml:space="preserve"><value>Tåg</value></data>
+  <data name="FromOrTo" xml:space="preserve"><value>Från / till</value></data>
+  <data name="Track" xml:space="preserve"><value>Spår</value></data>
+  <data name="State" xml:space="preserve"><value>Status</value></data>
+  <data name="Actions" xml:space="preserve"><value>Åtgärder</value></data>
+  <data name="NoTrains" xml:space="preserve"><value>Inga tåg.</value></data>
+  <data name="Day" xml:space="preserve"><value>Dag {0}</value></data>
+  <data name="Block" xml:space="preserve"><value>Block {0} av {1}</value></data>
+  <data name="Delayed" xml:space="preserve"><value>Försenat</value></data>
+  <data name="OperatingDayUnknown" xml:space="preserve"><value>Klockan har ingen veckodag, men alla tåg går inte varje pass eller dag, så det går inte att avgöra vilka tåg som ska visas. Ställ in klockans startveckodag.</value></data>
+  <data name="ClockTimeUnknown" xml:space="preserve"><value>Klockans tid är okänd, så de första tågen visas.</value></data>
+  <data name="ClockState_NotStarted" xml:space="preserve"><value>Ej startad</value></data>
+  <data name="ClockState_Running" xml:space="preserve"><value>Går</value></data>
+  <data name="ClockState_Stopped" xml:space="preserve"><value>Stoppad</value></data>
+  <data name="ClockState_Paused" xml:space="preserve"><value>Pausad</value></data>
+  <data name="ClockState_Break" xml:space="preserve"><value>Uppehåll</value></data>
+  <data name="ClockState_Completed" xml:space="preserve"><value>Avslutad</value></data>
+  <data name="SetupHeading" xml:space="preserve"><value>Läs in tidtabellen</value></data>
+  <data name="SetupInstruction" xml:space="preserve"><value>Ingen tidtabell är inläst. Ladda upp planfilen som Timetable Planner har sparat, och ange klockan att följa.</value></data>
+  <data name="PlanFile" xml:space="preserve"><value>Planfil</value></data>
+  <data name="ClockServerUrl" xml:space="preserve"><value>Klockans serveradress</value></data>
+  <data name="ClockName" xml:space="preserve"><value>Klockans namn</value></data>
+  <data name="LoadPlan" xml:space="preserve"><value>Läs in</value></data>
+  <data name="LoadingPlan" xml:space="preserve"><value>Läser in tidtabellen…</value></data>
+  <data name="LoadPlanFailed" xml:space="preserve"><value>Tidtabellen kunde inte läsas in: {0}</value></data>
+  <data name="TrainsAhead" xml:space="preserve"><value>Kommande tåg</value></data>
+  <data name="AllTrainsAhead" xml:space="preserve"><value>Alla</value></data>
+  <data name="ClearedInternally" xml:space="preserve"><value>klareras internt</value></data>
+  <data name="ClearedWith" xml:space="preserve"><value>klareras med {0}</value></data>
+  <data name="MannedByDuty" xml:space="preserve"><value>Bemannat: förartjänst {0}</value></data>
+  <data name="Via" xml:space="preserve"><value>via {0}</value></data>
+  <data name="PaneOrder" xml:space="preserve"><value>Listornas ordning</value></data>
+  <data name="Live" xml:space="preserve"><value>Uppkopplad</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>Återansluter…</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>Åtgärden kunde inte utföras: {0}</value></data>
+  <data name="Action_request" xml:space="preserve"><value>Begär</value></data>
+  <data name="Action_accept" xml:space="preserve"><value>Godkänn</value></data>
+  <data name="Action_reject" xml:space="preserve"><value>Avslå</value></data>
+  <data name="Action_revoke" xml:space="preserve"><value>Återkalla</value></data>
+  <data name="Action_depart" xml:space="preserve"><value>Avgått</value></data>
+  <data name="Action_pass" xml:space="preserve"><value>Passerat {0}</value></data>
+  <data name="Action_arrive" xml:space="preserve"><value>Ankommit</value></data>
+  <data name="Action_clear" xml:space="preserve"><value>Rensa</value></data>
+  <data name="Action_assigndriver" xml:space="preserve"><value>Bemannat</value></data>
+  <data name="Action_start" xml:space="preserve"><value>Starta</value></data>
+  <data name="Action_cancel" xml:space="preserve"><value>Ställ in tåget</value></data>
+  <data name="Action_abort" xml:space="preserve"><value>Ställ in tåget härifrån</value></data>
+  <data name="Action_complete" xml:space="preserve"><value>Slutför</value></data>
+  <data name="Action_undotrainstate" xml:space="preserve"><value>Ångra</value></data>
+  <data name="DispatchState_None" xml:space="preserve"><value>Ej begärd</value></data>
+  <data name="DispatchState_Requested" xml:space="preserve"><value>Begärd</value></data>
+  <data name="DispatchState_Accepted" xml:space="preserve"><value>Godkänd</value></data>
+  <data name="DispatchState_Rejected" xml:space="preserve"><value>Avslagen</value></data>
+  <data name="DispatchState_Revoked" xml:space="preserve"><value>Återkallad</value></data>
+  <data name="DispatchState_Departed" xml:space="preserve"><value>Avgått</value></data>
+  <data name="DispatchState_Arrived" xml:space="preserve"><value>Ankommit</value></data>
+  <data name="DispatchState_Canceled" xml:space="preserve"><value>Inställd</value></data>
+  <data name="NotManned" xml:space="preserve"><value>Ej bemannad</value></data>
+  <data name="TrainState_Planned" xml:space="preserve"><value>Planerat</value></data>
+  <data name="TrainState_Manned" xml:space="preserve"><value>Bemannat</value></data>
+  <data name="TrainState_Running" xml:space="preserve"><value>Kör</value></data>
+  <data name="TrainState_Canceled" xml:space="preserve"><value>Inställt</value></data>
+  <data name="TrainState_Aborted" xml:space="preserve"><value>Avbrutet</value></data>
+  <data name="DepartedFrom" xml:space="preserve"><value>Avgått från {0}</value></data>
+  <data name="TrainState_Completed" xml:space="preserve"><value>Slutfört</value></data>
+</root>

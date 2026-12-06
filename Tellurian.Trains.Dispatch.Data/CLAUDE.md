@@ -10,6 +10,9 @@ Provides initial layout and train configuration to the Broker.
 **Implementation:**
 - **TimetableBrokerDataProvider** - Converts a plan of `Tellurian.Trains.Models.Timetables` to Dispatch domain types.
   - Plan rules are the model's and only consumed here (see root CLAUDE.md): `HasDispatcher`, `plan.SessionNumbersOf(train)`, `train.DispatchLegs`, `EffectiveCompany`, `SessionStart`. Never re-implement them here; add missing ones to the model as extension blocks.
+  - A track stretch's exit side at each end is the model's `StartSide`/`EndSide` (Tellurian.Trains.Models 1.1.5 or later).
+  - A station's language is its country's first language (`Layout.CountryById(location.CountryId).PrimaryLanguage`),
+    else the plan's `DefaultLanguage`; the model's report-culture rule is not used, as it follows a report setting.
   - Dispatch-only additions: one `Train` per session it runs (times offset by whole days), and merging a one-dispatcher leg at a junction worked from afar with the leg beyond it.
 - **ScheduleDatabase** (`Database/`) - Holds one complete `Plan` in any EF Core database via `Tellurian.Trains.Models.Timetables.Database` (`PlanDbContext`).
   - `ImportPlanFileAsync` imports a Timetable Planner plan file (JSON); `CreateBrokerDataProvider` runs the broker from the database.
@@ -24,8 +27,6 @@ Persists and restores dispatch and train state changes.
   - `CsvTrainStateProvider` - Records train state changes
   - `CsvDispatchStateProvider` - Records dispatch state changes and signal passages
 
-### ITimeProvider
-Provides the current time for dispatch operations.
-
-**Implementation:**
-- **TellurianFastclockTimeProvider** - Fetches current fast clock time from the Tellurian Fastclock service (cloud or local).
+### Clock
+None here: Train Dispatch does not fetch the time. A source of time in the server pushes it to the injected `ITime`
+service, as a `TimeSpan` whose `Days` is the operating day (session).

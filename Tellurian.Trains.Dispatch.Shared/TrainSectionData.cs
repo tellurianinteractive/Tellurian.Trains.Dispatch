@@ -23,6 +23,22 @@ public record TrainSectionData
     public int OperatingDay { get; init; } = 1;
 
     /// <summary>
+    /// The identity of the driver duty that works the train from its start, to call when the driver is missing;
+    /// null when not known.
+    /// </summary>
+    public string? DriverDuty { get; init; }
+
+    /// <summary>
+    /// Where the train starts its run, also beyond the places it is dispatched at; null when not known.
+    /// </summary>
+    public PlaceData? TrainOrigin { get; init; }
+
+    /// <summary>
+    /// Where the train ends its run, its final destination, also beyond the places it is dispatched at; null when not known.
+    /// </summary>
+    public PlaceData? TrainDestination { get; init; }
+
+    /// <summary>
     /// How the section is cleared: Normal (between two dispatchers), Leaving or Entering (the train ends/starts or
     /// leaves/joins the line at a place along it without a dispatcher, cleared between the dispatchers at both ends),
     /// OneDispatcherOutbound or OneDispatcherInbound (cleared by one dispatcher, such as to or from a branch).
@@ -78,6 +94,50 @@ public record TrainSectionData
     /// Total number of track stretches to traverse.
     /// </summary>
     public required int TotalTrackStretches { get; init; }
+
+    /// <summary>
+    /// In a dispatcher's lists, the other end of the section seen from the dispatcher's station: the station of the
+    /// dispatcher at the other end, or the place the train runs to or comes from where that end has no dispatcher.
+    /// Null outside a dispatcher's lists.
+    /// </summary>
+    public PlaceData? Neighbour { get; init; }
+
+    /// <summary>
+    /// The place the train departs from in this section, the one <see cref="From"/> is the signature of.
+    /// </summary>
+    public PlaceData? FromPlace { get; init; }
+
+    /// <summary>
+    /// The place the train arrives at in this section, the one <see cref="To"/> is the signature of. It differs from
+    /// the <see cref="Neighbour"/> when the train ends at a place along the line without a dispatcher: a train from Rise
+    /// to Tremetsrud runs to Tremetsrud, and is cleared with Spiten.
+    /// </summary>
+    public PlaceData? ToPlace { get; init; }
+
+    /// <summary>
+    /// Where a running train last departed from, when it has not yet departed in this section: shown instead of its
+    /// train state ("Departed from Skovborg"). Null otherwise.
+    /// </summary>
+    public PlaceData? DepartedFrom { get; init; }
+
+    /// <summary>
+    /// In a dispatcher's lists, the direction the train runs in at the dispatcher's station: the place next to the
+    /// station on the line out of it. Trains to different dispatchers over a shared stretch have the same direction.
+    /// Null outside a dispatcher's lists.
+    /// </summary>
+    public PlaceData? Direction { get; init; }
+
+    /// <summary>
+    /// In a dispatcher's lists, true when the train is delayed: its scheduled time at the station has passed and it
+    /// is still to be dispatched. Null outside a dispatcher's lists.
+    /// </summary>
+    public bool? IsDelayed { get; init; }
+
+    /// <summary>
+    /// In a dispatcher's lists, the order of the section among all the dispatcher's arrivals and departures,
+    /// by scheduled time at the station within the operating day, starting with 1. Null outside a dispatcher's lists.
+    /// </summary>
+    public int? Sequence { get; init; }
 
     /// <summary>
     /// Available actions for this train section. HATEOAS links - clients follow hrefs.

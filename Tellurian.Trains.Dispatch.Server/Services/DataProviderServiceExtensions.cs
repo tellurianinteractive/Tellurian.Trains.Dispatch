@@ -1,7 +1,6 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
-using Tellurian.Trains.Models.Layouts;
-using Tellurian.Trains.Models.Timetables;
+using Tellurian.Trains.Dispatch.Server.Setup;
 using Tellurian.Trains.Models.Timetables.Json;
 using Tellurian.Trains.Models.Timetables.Xpln.DataSetProviders;
 
@@ -12,6 +11,8 @@ namespace Tellurian.Trains.Dispatch.Server.Services;
 /// </summary>
 public static class DataProviderServiceExtensions
 {
+    private const string DefaultDatabaseFolder = "Data";
+
     extension(IServiceCollection services)
     {
         /// <summary>
@@ -25,7 +26,10 @@ public static class DataProviderServiceExtensions
         ///   "Xpln": {
         ///     "FilePath": "path/to/file.ods"  // XPLN has no companies, so its trains have none
         ///   },
-        ///   "Json": { "FilePath": "path/to/schedule.json" },
+        ///   "Json": {
+        ///     "FilePath": "path/to/plan.json",  // a Timetable Planner plan file, imported into a SQLite database
+        ///     "DatabaseFilePath": ""  // optional, defaults to Data/&lt;plan file name&gt;.db
+        ///   },
         ///   "Database": {
         ///     "FilePath": "path/to/schedule.db",
         ///     "PlanName": "",  // optional, defaults to the only plan in the database
@@ -44,7 +48,7 @@ public static class DataProviderServiceExtensions
                 "xpln" => services.AddXplnDataProvider(section),
                 "json" => services.AddJsonDataProvider(section),
                 "database" => services.AddDatabaseDataProvider(section),
-                _ => services.AddEmptyDataProvider()
+                _ => services.AddUploadedPlanDataProvider()
             };
         }
 
@@ -79,9 +83,12 @@ public static class DataProviderServiceExtensions
             return services;
         }
 
+        // A plan file saved by the Timetable Planner, imported into a SQLite database that the server runs from: by default
+        // Data/<plan file name>.db, or DatabaseFilePath. It is imported again when the plan file is newer than the database.
         private IServiceCollection AddJsonDataProvider(IConfigurationSection section)
         {
-            var filePath = section.GetSection("Json")["FilePath"];
+            var jsonSection = section.GetSection("Json");
+            var filePath = jsonSection["FilePath"];
 
             if (string.IsNullOrWhiteSpace(filePath))
             {
@@ -89,48 +96,18 @@ public static class DataProviderServiceExtensions
                     "DataProvider:Json:FilePath must be configured when Source is 'Json'");
             }
 
-            services.AddSingleton<IBrokerDataProvider>(sp =>
+            return services.AddDatabaseSchedule(env =>
             {
-                var env = sp.GetRequiredService<IWebHostEnvironment>();
-
-                var fullPath = Path.IsPathRooted(filePath)
-                    ? filePath
-                    : Path.Combine(env.ContentRootPath, filePath);
-
-                Task<Plan> loader() => LoadJsonPlanAsync(fullPath);
-
-                return new TimetableBrokerDataProvider(loader);
+                var planFilePath = FullPath(env, filePath);
+                var databaseFilePath = jsonSection["DatabaseFilePath"];
+                return new DatabaseScheduleSettings
+                {
+                    DatabasePath = FullPath(env, string.IsNullOrWhiteSpace(databaseFilePath)
+                        ? Path.Combine(DefaultDatabaseFolder, $"{Path.GetFileNameWithoutExtension(planFilePath)}.db")
+                        : databaseFilePath),
+                    ImportFilePath = planFilePath
+                };
             });
-
-            return services;
-        }
-
-        private static async Task<Plan> LoadJsonPlanAsync(string filePath)
-        {
-            var fileInfo = new FileInfo(filePath);
-
-            if (!fileInfo.Exists)
-            {
-                throw new FileNotFoundException($"JSON file not found: {filePath}", filePath);
-            }
-
-            if (!fileInfo.Extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new ArgumentException($"JSON file must have .json extension. Got: {fileInfo.Extension}");
-            }
-
-            var importer = new JsonImportService(fileInfo);
-            var result = await importer.ImportPlanAsync(Path.GetFileNameWithoutExtension(filePath));
-
-            if (!result.IsSuccess)
-            {
-                var errors = result.Messages
-                    .Where(m => m.Severity == Severity.Error)
-                    .Select(m => m.Text);
-                throw new InvalidDataException($"JSON import failed: {string.Join("; ", errors)}");
-            }
-
-            return result.Item;
         }
 
         private IServiceCollection AddDatabaseDataProvider(IConfigurationSection section)
@@ -144,9 +121,8 @@ public static class DataProviderServiceExtensions
                     "DataProvider:Database:FilePath must be configured when Source is 'Database'");
             }
 
-            services.AddSingleton(sp =>
+            return services.AddDatabaseSchedule(env =>
             {
-                var env = sp.GetRequiredService<IWebHostEnvironment>();
                 var importFilePath = databaseSection["ImportFilePath"];
                 return new DatabaseScheduleSettings
                 {
@@ -155,24 +131,28 @@ public static class DataProviderServiceExtensions
                     ImportFilePath = string.IsNullOrWhiteSpace(importFilePath) ? null : FullPath(env, importFilePath)
                 };
             });
-            services.AddSingleton<DatabaseScheduleLoader>();
-            services.AddSingleton<IBrokerDataProvider>(sp =>
-            {
-                var loader = sp.GetRequiredService<DatabaseScheduleLoader>();
-                return new TimetableBrokerDataProvider(() => loader.LoadAsync());
-            });
+        }
 
+        // A timetable kept in a database. When there is no database, nor a plan file to import into it, the timetable is
+        // uploaded on the start page instead and imported into that database (see PlanSetupService).
+        private IServiceCollection AddDatabaseSchedule(Func<IWebHostEnvironment, DatabaseScheduleSettings> settings)
+        {
+            services.AddSingleton(sp => settings(sp.GetRequiredService<IWebHostEnvironment>()));
+            services.AddSingleton<DatabaseScheduleLoader>();
+            services.AddSingleton(sp =>
+            {
+                var scheduleSettings = sp.GetRequiredService<DatabaseScheduleSettings>();
+                var loader = sp.GetRequiredService<DatabaseScheduleLoader>();
+                var hasData = File.Exists(scheduleSettings.DatabasePath) || File.Exists(scheduleSettings.ImportFilePath);
+                IBrokerDataProvider initial = hasData ? new TimetableBrokerDataProvider(() => loader.LoadAsync()) : new EmptyDataProvider();
+                return new SwitchableDataProvider(initial, scheduleSettings.DatabasePath);
+            });
+            services.AddSingleton<IBrokerDataProvider>(sp => sp.GetRequiredService<SwitchableDataProvider>());
             return services;
         }
 
         private static string FullPath(IWebHostEnvironment env, string path) =>
             Path.IsPathRooted(path) ? path : Path.Combine(env.ContentRootPath, path);
-
-        private IServiceCollection AddEmptyDataProvider()
-        {
-            services.AddSingleton<IBrokerDataProvider, EmptyDataProvider>();
-            return services;
-        }
 
     }
 }

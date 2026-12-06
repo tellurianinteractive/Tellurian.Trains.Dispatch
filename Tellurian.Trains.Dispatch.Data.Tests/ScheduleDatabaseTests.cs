@@ -70,7 +70,7 @@ public sealed class ScheduleDatabaseTests
     {
         var database = CreateDatabase();
         await database.ImportPlanFileAsync(VarnamoPlanFile, TestContext.CancellationToken);
-        var broker = new Broker(database.CreateBrokerDataProvider(), new InMemoryCompositeStateProvider(), new TestTimeProvider(), NullLogger<Broker>.Instance);
+        var broker = new Broker(database.CreateBrokerDataProvider(), new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
 
         await broker.InitAsync(isRestart: false, TestContext.CancellationToken);
 
@@ -149,7 +149,7 @@ public sealed class ScheduleDatabaseTests
     {
         var database = CreateDatabase();
         await database.ImportPlanFileAsync(VarnamoPlanFile, TestContext.CancellationToken);
-        var broker = new Broker(database.CreateBrokerDataProvider(), new InMemoryCompositeStateProvider(), new TestTimeProvider(), NullLogger<Broker>.Instance);
+        var broker = new Broker(database.CreateBrokerDataProvider(), new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
         await broker.InitAsync(isRestart: false, TestContext.CancellationToken);
 
         foreach (var dispatcher in broker.GetDispatchers())
@@ -157,13 +157,17 @@ public sealed class ScheduleDatabaseTests
             var departures = broker.GetDepartureActionsFor(dispatcher, int.MaxValue)
                 .Select(a => a.Section)
                 .DistinctBy(s => s.Id)
-                .Select(s => s.Departure.Scheduled.DepartureTime.InOperatingDayStartingAt(broker.ScheduleStartTime))
+                .Select(s => s.ScheduledDepartureInPeriod(broker.ScheduleStartTime))
                 .ToList();
             if (departures.Count == 0) continue;
 
             CollectionAssert.AreEqual(departures.Order().ToList(), departures, dispatcher.Name);
             Assert.IsGreaterThanOrEqualTo(TimeSpan.FromHours(5), departures[0], dispatcher.Name);
         }
+        // Times after midnight on a later day belong to the end of that day, not before its start.
+        Assert.IsTrue(broker.TrainSections.Any(s =>
+            s.Departure.Train.OperatingDay > 1 &&
+            s.Departure.Scheduled.DepartureTime - TimeSpan.FromDays(s.Departure.Train.OperatingDay - 1) < broker.ScheduleStartTime));
     }
 
     [TestMethod]

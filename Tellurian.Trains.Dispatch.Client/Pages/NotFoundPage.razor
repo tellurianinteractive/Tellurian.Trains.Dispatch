@@ -1,0 +1,20 @@
+@page "/not-found"
+@inject Texts T
+
+<PageTitle>@T["AppTitle"]</PageTitle>
+<h1>@T["StationNotFound"]</h1>
+<p><a href="">@T["ChangeStation"]</a></p>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await T.LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            // The server cannot be reached; the page stays without texts.
+        }
+    }
+}

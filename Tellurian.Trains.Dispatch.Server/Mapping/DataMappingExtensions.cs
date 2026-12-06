@@ -1,19 +1,17 @@
+using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Shared;
+using Tellurian.Trains.Dispatch.Trains;
+using Tellurian.Trains.Dispatch.Utilities;
 
 namespace Tellurian.Trains.Dispatch.Server.Mapping;
 
-/// <summary>
-/// Extension methods for converting domain objects to Data objects with HATEOAS hrefs.
-/// </summary>
 public static class DataMappingExtensions
 {
     private const string ApiBase = "/api/v1";
 
-    /// <summary>
-    /// Converts a StationDispatcher to a summary Data object with HATEOAS links.
-    /// </summary>
-    public static DispatcherSummaryData ToSummaryData(this StationDispatcher dispatcher)
-        => new()
+    extension(StationDispatcher dispatcher)
+    {
+        public DispatcherSummaryData ToSummaryData() => new()
         {
             Id = dispatcher.Id,
             Signature = dispatcher.Signature,
@@ -21,104 +19,146 @@ public static class DataMappingExtensions
             Href = $"{ApiBase}/dispatchers/{dispatcher.Id}"
         };
 
-    /// <summary>
-    /// Converts a StationDispatcher to a full Data object with arrivals and departures.
-    /// </summary>
-    public static DispatcherData ToData(this StationDispatcher dispatcher)
-    {
-        // Get arrivals - train sections where this station is the destination
-        var arrivalSections = dispatcher.ArrivalActions
-            .Select(a => a.Section)
-            .DistinctBy(s => s.Id)
-            .ToList();
-
-        // Get departures - train sections where this station is the origin
-        var departureSections = dispatcher.DepartureActions
-            .Select(a => a.Section)
-            .DistinctBy(s => s.Id)
-            .ToList();
-
-        // Group actions by section for mapping
-        var arrivalActionsBySection = dispatcher.ArrivalActions
-            .GroupBy(a => a.Section.Id)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        var departureActionsBySection = dispatcher.DepartureActions
-            .GroupBy(a => a.Section.Id)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        return new DispatcherData
+        // The dispatcher's lists at a moment of operation: every delayed train and at most maxAhead ahead. When the
+        // moment cannot be decided, the problem is given instead: with an unknown clock time, the first maxAhead.
+        // Each section also gets its neighbour, direction, delay and order at the dispatcher's station.
+        public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per)
         {
-            Id = dispatcher.Id,
-            Signature = dispatcher.Signature,
-            StationName = dispatcher.Name,
-            PreferredLanguage = dispatcher.Station.PreferredLanguage,
-            Self = $"{ApiBase}/dispatchers/{dispatcher.Id}",
-            Events = $"{ApiBase}/events?dispatcherId={dispatcher.Id}",
-            Arrivals = arrivalSections
-                .Select(s => s.ToData(arrivalActionsBySection.GetValueOrDefault(s.Id, [])))
-                .ToList(),
-            Departures = departureSections
-                .Select(s => s.ToData(departureActionsBySection.GetValueOrDefault(s.Id, [])))
-                .ToList()
+            var broker = dispatcher.Broker;
+            var station = dispatcher.Station;
+            var dayStart = broker.ScheduleStartTime;
+            var problem = now.HasValue ? null : now.Errors.FirstOrDefault();
+            var directions = new StationDirections(station, broker.TrainSections);
+            Func<TrainSection, object?>? paneOf = per switch
+            {
+                Panes.Direction => section => directions.DirectionOf(section)?.Signature,
+                Panes.Neighbour => section => section.NeighbourOf(station)?.Signature,
+                _ => null,
+            };
+            var (arrivals, departures) = problem == OperatingTimeErrors.OperatingDayUnknown
+                ? StationTrains.None
+                : broker.GetCurrentTrainsFor(dispatcher, now.Value, maxAhead, paneOf);
+            var atStation = broker.TrainSections.Where(s => s.NeighbourOf(station) is not null).ToList();
+            IEnumerable<OperationPlace> panes = per switch
+            {
+                Panes.Direction => atStation.Select(directions.DirectionOf).OfType<OperationPlace>(),
+                Panes.Neighbour => atStation.Select(s => s.NeighbourOf(station)).OfType<OperationPlace>(),
+                _ => [],
+            };
+            var sequence = arrivals.Select(s => (Section: s, Time: s.ScheduledArrivalInPeriod(dayStart), IsArrival: true))
+                .Concat(departures.Select(s => (Section: s, Time: s.ScheduledDepartureInPeriod(dayStart), IsArrival: false)))
+                .OrderBy(x => x.Time)
+                .ThenBy(x => x.IsArrival ? 0 : 1)
+                .ThenBy(x => x.Section.Id)
+                .Select((x, index) => (x.Section.Id, x.IsArrival, Sequence: index + 1))
+                .ToDictionary(x => (x.Id, x.IsArrival), x => x.Sequence);
+
+            return new DispatcherData
+            {
+                Id = dispatcher.Id,
+                Signature = dispatcher.Signature,
+                StationName = dispatcher.Name,
+                PreferredLanguage = station.PreferredLanguage,
+                Self = $"{ApiBase}/dispatchers/{dispatcher.Id}",
+                Events = $"{ApiBase}/events?dispatcherId={dispatcher.Id}",
+                Clock = clock.ToData(),
+                Sides = [.. directions.SidesOf(panes).Select(side => new PaneSideData
+                {
+                    Side = side.Side.ToString(),
+                    Panes = [.. side.Places.Select(p => p.ToData())],
+                })],
+                Problem = problem,
+                Arrivals = [.. arrivals.Select(s => ToStationData(s, isArrival: true))],
+                Departures = [.. departures.Select(s => ToStationData(s, isArrival: false))]
+            };
+
+            TrainSectionData ToStationData(TrainSection section, bool isArrival) =>
+                section.ToData(broker.GetActionsFor(section, dispatcher)) with
+                {
+                    Neighbour = section.NeighbourOf(station)?.ToData(),
+                    Direction = directions.DirectionOf(section)?.ToData(),
+                    IsDelayed = now.Value is { } moment && (isArrival ? section.IsDelayedArrivalAt(moment, dayStart) : section.IsDelayedDepartureAt(moment, dayStart)),
+                    Sequence = sequence[(section.Id, isArrival)]
+                };
+        }
+    }
+
+    extension(ClockReading reading)
+    {
+        public ClockData ToData() => new()
+        {
+            OperatingDay = reading.Time?.Days ?? 0,
+            Time = reading.Time is { } time ? FormatTime(time) : null,
+            State = reading.State.ToString(),
+            IsRunning = reading.IsRunning,
         };
     }
 
-    /// <summary>
-    /// Converts a TrainSection to a Data object with the specified available actions.
-    /// </summary>
-    public static TrainSectionData ToData(this TrainSection section, IEnumerable<ActionContext> actions)
+    extension(TrainSection section)
     {
-        var train = section.Departure.Train;
-        return new()
+        public TrainSectionData ToData(IEnumerable<ActionContext> actions)
         {
-            Id = section.Id,
-            Train = train.ToDisplayString(),
-            OperatingDay = train.OperatingDay,
-            Kind = section.Kind.ToString(),
-            TrainState = train.State.ToString(),
-            State = section.State.ToString(),
-            From = section.From.Signature,
-            To = section.To.Signature,
-            DepartureTrack = section.Departure.Track.Number,
-            ArrivalTrack = section.Arrival.Track.Number,
-            ScheduledDeparture = FormatTime(section.Departure.Scheduled.DepartureTime),
-            ScheduledArrival = FormatTime(section.Arrival.Scheduled.ArrivalTime),
-            CurrentTrackStretch = section.CurrentTrackStretchIndex,
-            TotalTrackStretches = section.TotalTrackStretches,
-            Actions = actions.Select(a => a.ToData()).ToList()
-        };
+            var train = section.Departure.Train;
+            return new()
+            {
+                Id = section.Id,
+                Train = train.ToDisplayString(),
+                OperatingDay = train.OperatingDay,
+                DriverDuty = train.DriverDuty,
+                TrainOrigin = train.Origin?.ToData(),
+                TrainDestination = train.Destination?.ToData(),
+                Kind = section.Kind.ToString(),
+                TrainState = train.EffectiveState.ToString(),
+                State = section.State.ToString(),
+                From = section.From.Signature,
+                To = section.To.Signature,
+                FromPlace = section.From.ToData(),
+                ToPlace = section.To.ToData(),
+                DepartedFrom = section.LastDepartedFrom?.ToData(),
+                DepartureTrack = section.Departure.Track.Number,
+                ArrivalTrack = section.Arrival.Track.Number,
+                ScheduledDeparture = FormatTime(section.Departure.Scheduled.DepartureTime),
+                ScheduledArrival = FormatTime(section.Arrival.Scheduled.ArrivalTime),
+                CurrentTrackStretch = section.CurrentTrackStretchIndex,
+                TotalTrackStretches = section.TotalTrackStretches,
+                Actions = [.. actions.Select(a => a.ToData())]
+            };
+        }
     }
 
-    /// <summary>
-    /// Converts an ActionContext to a Data object with HATEOAS href.
-    /// </summary>
-    public static ActionData ToData(this ActionContext action)
+    extension(OperationPlace place)
     {
-        var actionName = action.Action.ToString().ToLowerInvariant();
-        var href = action.Action == DispatchAction.Pass && action.PassTarget is not null
-            ? $"{ApiBase}/train-sections/{action.Section.Id}/actions/pass/{GetPassTargetIndex(action)}"
-            : $"{ApiBase}/train-sections/{action.Section.Id}/actions/{actionName}";
-
-        return new ActionData(actionName, action.DisplayName, href);
+        public PlaceData ToData() => new(place.Signature, place.Name, place is Station { IsManned: true });
     }
 
-    /// <summary>
-    /// Creates a display string for a train (e.g., "SJ IC 456").
-    /// </summary>
-    public static string ToDisplayString(this Trains.Train train)
-        => $"{train.Company.Signature} {train.Identity.Prefix}{train.Identity.Number}";
-
-    private static string FormatTime(TimeSpan time)
-        => $"{time.Hours:D2}:{time.Minutes:D2}";
-
-    private static int GetPassTargetIndex(ActionContext action)
+    extension(ActionContext action)
     {
-        if (action.PassTarget is null) return 0;
+        public ActionData ToData()
+        {
+            var actionName = action.Action.ToString().ToLowerInvariant();
+            var href = action.Action == DispatchAction.Pass && action.PassTarget is not null
+                ? $"{ApiBase}/train-sections/{action.Section.Id}/actions/pass/{action.PassTargetIndex}"
+                : $"{ApiBase}/train-sections/{action.Section.Id}/actions/{actionName}";
 
-        // Find the index of the pass target in the intermediate control points
-        var controlPoints = action.Section.IntermediateControlPoints.ToList();
-        var index = controlPoints.FindIndex(cp => cp.Id == action.PassTarget.Id);
-        return index >= 0 ? index : 0;
+            return new ActionData(actionName, action.DisplayName, href) { Target = action.PassTarget?.Name };
+        }
+
+        private int PassTargetIndex
+        {
+            get
+            {
+                if (action.PassTarget is null) return 0;
+                var controlPoints = action.Section.IntermediateControlPoints.ToList();
+                var index = controlPoints.FindIndex(cp => cp.Id == action.PassTarget.Id);
+                return index >= 0 ? index : 0;
+            }
+        }
     }
+
+    extension(Train train)
+    {
+        public string ToDisplayString() => $"{train.Company.Signature} {train.Identity.Prefix}{train.Identity.Number}";
+    }
+
+    private static string FormatTime(TimeSpan time) => $"{time.Hours:D2}:{time.Minutes:D2}";
 }

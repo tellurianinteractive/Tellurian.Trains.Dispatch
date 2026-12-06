@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Togledning</value></data>
+  <data name="Stations" xml:space="preserve"><value>Stationer</value></data>
+  <data name="SelectStation" xml:space="preserve"><value>Vælg din station.</value></data>
+  <data name="NoStations" xml:space="preserve"><value>Der er ingen stationer med en togleder.</value></data>
+  <data name="StationNotFound" xml:space="preserve"><value>Stationen findes ikke.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Indlæser…</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Kunne ikke nå serveren.</value></data>
+  <data name="ChangeStation" xml:space="preserve"><value>Skift station</value></data>
+  <data name="ViewAll" xml:space="preserve"><value>Samlet liste</value></data>
+  <data name="ViewByDirection" xml:space="preserve"><value>Pr. retning</value></data>
+  <data name="ViewByNeighbour" xml:space="preserve"><value>Pr. nabostation</value></data>
+  <data name="Towards" xml:space="preserve"><value>Mod {0}</value></data>
+  <data name="Arrival" xml:space="preserve"><value>Ankomst</value></data>
+  <data name="Departure" xml:space="preserve"><value>Afgang</value></data>
+  <data name="FromPlace" xml:space="preserve"><value>fra {0}</value></data>
+  <data name="ToPlace" xml:space="preserve"><value>til {0}</value></data>
+  <data name="Time" xml:space="preserve"><value>Tid</value></data>
+  <data name="Train" xml:space="preserve"><value>Tog</value></data>
+  <data name="FromOrTo" xml:space="preserve"><value>Fra / til</value></data>
+  <data name="Track" xml:space="preserve"><value>Spor</value></data>
+  <data name="State" xml:space="preserve"><value>Status</value></data>
+  <data name="Actions" xml:space="preserve"><value>Handlinger</value></data>
+  <data name="NoTrains" xml:space="preserve"><value>Ingen tog.</value></data>
+  <data name="Day" xml:space="preserve"><value>Dag {0}</value></data>
+  <data name="Block" xml:space="preserve"><value>Blok {0} af {1}</value></data>
+  <data name="Delayed" xml:space="preserve"><value>Forsinket</value></data>
+  <data name="OperatingDayUnknown" xml:space="preserve"><value>Uret har ingen ugedag, men ikke alle tog kører hver session eller dag, så det kan ikke afgøres, hvilke tog der skal vises. Indstil urets startugedag.</value></data>
+  <data name="ClockTimeUnknown" xml:space="preserve"><value>Urets tid er ukendt, så de første tog vises.</value></data>
+  <data name="ClockState_NotStarted" xml:space="preserve"><value>Ikke startet</value></data>
+  <data name="ClockState_Running" xml:space="preserve"><value>Kører</value></data>
+  <data name="ClockState_Stopped" xml:space="preserve"><value>Stoppet</value></data>
+  <data name="ClockState_Paused" xml:space="preserve"><value>Sat på pause</value></data>
+  <data name="ClockState_Break" xml:space="preserve"><value>Ophold</value></data>
+  <data name="ClockState_Completed" xml:space="preserve"><value>Afsluttet</value></data>
+  <data name="SetupHeading" xml:space="preserve"><value>Indlæs køreplanen</value></data>
+  <data name="SetupInstruction" xml:space="preserve"><value>Ingen køreplan er indlæst. Upload planfilen, som Timetable Planner har gemt, og angiv det ur, der skal følges.</value></data>
+  <data name="PlanFile" xml:space="preserve"><value>Planfil</value></data>
+  <data name="ClockServerUrl" xml:space="preserve"><value>Urets serveradresse</value></data>
+  <data name="ClockName" xml:space="preserve"><value>Urets navn</value></data>
+  <data name="LoadPlan" xml:space="preserve"><value>Indlæs</value></data>
+  <data name="LoadingPlan" xml:space="preserve"><value>Indlæser køreplanen…</value></data>
+  <data name="LoadPlanFailed" xml:space="preserve"><value>Køreplanen kunne ikke indlæses: {0}</value></data>
+  <data name="TrainsAhead" xml:space="preserve"><value>Kommende tog</value></data>
+  <data name="AllTrainsAhead" xml:space="preserve"><value>Alle</value></data>
+  <data name="ClearedInternally" xml:space="preserve"><value>klareres internt</value></data>
+  <data name="ClearedWith" xml:space="preserve"><value>klareres med {0}</value></data>
+  <data name="MannedByDuty" xml:space="preserve"><value>Bemandet: førertjeneste {0}</value></data>
+  <data name="Via" xml:space="preserve"><value>via {0}</value></data>
+  <data name="PaneOrder" xml:space="preserve"><value>Listernes rækkefølge</value></data>
+  <data name="Live" xml:space="preserve"><value>Forbundet</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>Genopretter forbindelsen…</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>Handlingen kunne ikke udføres: {0}</value></data>
+  <data name="Action_request" xml:space="preserve"><value>Anmod</value></data>
+  <data name="Action_accept" xml:space="preserve"><value>Godkend</value></data>
+  <data name="Action_reject" xml:space="preserve"><value>Afvis</value></data>
+  <data name="Action_revoke" xml:space="preserve"><value>Tilbagekald</value></data>
+  <data name="Action_depart" xml:space="preserve"><value>Afgået</value></data>
+  <data name="Action_pass" xml:space="preserve"><value>Passeret {0}</value></data>
+  <data name="Action_arrive" xml:space="preserve"><value>Ankommet</value></data>
+  <data name="Action_clear" xml:space="preserve"><value>Ryd</value></data>
+  <data name="Action_assigndriver" xml:space="preserve"><value>Bemandet</value></data>
+  <data name="Action_start" xml:space="preserve"><value>Start</value></data>
+  <data name="Action_cancel" xml:space="preserve"><value>Aflys toget</value></data>
+  <data name="Action_abort" xml:space="preserve"><value>Aflys toget her fra</value></data>
+  <data name="Action_complete" xml:space="preserve"><value>Afslut</value></data>
+  <data name="Action_undotrainstate" xml:space="preserve"><value>Fortryd</value></data>
+  <data name="DispatchState_None" xml:space="preserve"><value>Ikke anmodet</value></data>
+  <data name="DispatchState_Requested" xml:space="preserve"><value>Anmodet</value></data>
+  <data name="DispatchState_Accepted" xml:space="preserve"><value>Godkendt</value></data>
+  <data name="DispatchState_Rejected" xml:space="preserve"><value>Afvist</value></data>
+  <data name="DispatchState_Revoked" xml:space="preserve"><value>Tilbagekaldt</value></data>
+  <data name="DispatchState_Departed" xml:space="preserve"><value>Afgået</value></data>
+  <data name="DispatchState_Arrived" xml:space="preserve"><value>Ankommet</value></data>
+  <data name="DispatchState_Canceled" xml:space="preserve"><value>Aflyst</value></data>
+  <data name="NotManned" xml:space="preserve"><value>Ikke bemandet</value></data>
+  <data name="TrainState_Planned" xml:space="preserve"><value>Planlagt</value></data>
+  <data name="TrainState_Manned" xml:space="preserve"><value>Bemandet</value></data>
+  <data name="TrainState_Running" xml:space="preserve"><value>Kører</value></data>
+  <data name="TrainState_Canceled" xml:space="preserve"><value>Aflyst</value></data>
+  <data name="TrainState_Aborted" xml:space="preserve"><value>Afbrudt</value></data>
+  <data name="DepartedFrom" xml:space="preserve"><value>Afgået fra {0}</value></data>
+  <data name="TrainState_Completed" xml:space="preserve"><value>Afsluttet</value></data>
+</root>

@@ -1,8 +1,9 @@
 using Tellurian.Trains.Dispatch;
-using Tellurian.Trains.Dispatch.Server.Endpoints;
-using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data;
+using Tellurian.Trains.Dispatch.Server.Endpoints;
+using Tellurian.Trains.Dispatch.Server.Services;
+using Tellurian.Trains.Dispatch.Server.Setup;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,9 +14,13 @@ if (args.Length > 0 && args[0].Equals(ScheduleImportCommand.Name, StringComparis
 }
 
 // Add services
+// The API's data is serialized with the same source-generated contracts as the client uses.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.TypeInfoResolverChain.Insert(0, Tellurian.Trains.Dispatch.Shared.DispatchJsonContext.Default));
 builder.Services.AddSingleton<DispatchEventService>();
 builder.Services.AddSingleton<ICompositeStateProvider, InMemoryCompositeStateProvider>();
-builder.Services.AddTimeProvider(builder.Configuration);
+builder.Services.AddClock(builder.Configuration);
+builder.Services.AddSetup();
 builder.Services.AddBrokerDataProvider(builder.Configuration);
 builder.Services.AddSingleton<IBroker, Broker>();
 
@@ -32,22 +37,30 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Initialize the broker
-var broker = app.Services.GetRequiredService<IBroker>();
-await broker.InitAsync(isRestart: false);
+// Start dispatching from the configured data; without a timetable, the start page asks for a plan file.
+await app.Services.GetRequiredService<PlanSetupService>().StartAsync();
 
 // Configure middleware
 app.UseCors();
+
+// The dispatcher GUI (Tellurian.Trains.Dispatch.Client), a Blazor WebAssembly app using this server's API.
+// Its files, the framework's included, are static web assets of the referenced project.
+app.MapStaticAssets();
 
 // Map endpoints
 app.MapDispatcherEndpoints();
 app.MapTrainSectionEndpoints();
 app.MapEventEndpoints();
+app.MapSetupEndpoints();
+app.MapTextsEndpoints();
 
 // Health check endpoint
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
     .WithName("HealthCheck")
     .WithTags("Health");
+
+// Page addresses of the GUI, such as /stations/1, are routed in the browser.
+app.MapFallbackToFile("index.html");
 
 await app.RunAsync();
 return 0;
