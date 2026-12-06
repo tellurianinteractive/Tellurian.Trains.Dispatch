@@ -3,7 +3,10 @@ namespace Tellurian.Trains.Dispatch.Shared;
 /// <summary>The clock as the GUI shows it.</summary>
 public sealed record ClockDisplayData
 {
-    /// <summary>The operating day ("Dag 2"), or null when the clock has no days.</summary>
+    /// <summary>
+    /// The clock's day: its session ("Dag 2") or short weekday ("Ti"), or null when the clock has no days. Shown before
+    /// the time as "Dag 2: 12:40" or "Ti: 12:40".
+    /// </summary>
     public string? Day { get; init; }
 
     /// <summary>The time, hh:mm.</summary>

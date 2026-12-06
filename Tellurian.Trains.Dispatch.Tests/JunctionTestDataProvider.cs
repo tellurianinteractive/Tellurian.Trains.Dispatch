@@ -29,6 +29,9 @@ namespace Tellurian.Trains.Dispatch.Tests;
 /// </remarks>
 internal sealed class JunctionTestDataProvider : IBrokerDataProvider
 {
+    // The weekday of the first session; Monday unless a test sets another.
+    public DayOfWeek FirstSessionWeekday { get; init; } = DayOfWeek.Monday;
+
     // Stations
     private readonly Station _stationA;
     private readonly Station _stationC;
@@ -79,6 +82,9 @@ internal sealed class JunctionTestDataProvider : IBrokerDataProvider
         _stretchBC = new TrackStretch(_signalB, _stationC) { Id = 0 };
         _stretchBD = new TrackStretch(_signalB, _stationD) { Id = 0 };
     }
+
+    public Task<DayOfWeek> GetFirstSessionWeekdayAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(FirstSessionWeekday);
 
     public Task<IEnumerable<OperationPlace>> GetOperationPlacesAsync(CancellationToken cancellationToken = default)
     {

@@ -12,7 +12,7 @@ public sealed class ManualClock(ITime time)
     private readonly Lock _lock = new();
     private TimeSpan _dayStart;
 
-    /// <summary>The clock time: days are the session, the rest the time of day; see <see cref="ITime.Changed"/>.</summary>
+    /// <summary>The clock time: days are the session, the rest the time of day.</summary>
     public TimeSpan Time { get; private set; } = Earliest;
 
     /// <summary>What the clock is doing.</summary>
@@ -70,7 +70,7 @@ public sealed class ManualClock(ITime time)
 
     private void Push(bool pushState)
     {
-        time.Changed(Time);
+        time.Changed(ClockTime.InSession(Time.Days, Time - TimeSpan.FromDays(Time.Days)));
         if (pushState) time.StateChanged(State);
     }
 }

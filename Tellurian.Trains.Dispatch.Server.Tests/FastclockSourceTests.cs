@@ -31,13 +31,13 @@ public sealed class FastclockSourceTests
         using var clockServer = new EventStreamHandler();
         await using var server = new FastclockServer(clockServer);
         var clock = server.Services.GetRequiredService<IClock>();
-        var expected = new ClockReading(new TimeSpan(2, 7, 43, 0), Dispatch.ClockState.Running);
+        var expected = new ClockReading(ClockTime.InSession(2, new TimeSpan(7, 43, 0)), Dispatch.ClockState.Running);
         var reached = WhenReading(clock, expected);
 
         await clockServer.SendAsync(
-            new ClockConnectedEvent(ClockName, "4.0.2", "127.0.0.1", 15),
+            new ClockConnectedEvent(ClockName, "4.1.1", "127.0.0.1", 15),
             new ClockStateEvent(FastclockState.Running),
-            new ClockTimeEvent(TimeKind.Game, new GameTime(2, Weekday.Tuesday, "07:43")));
+            new ClockTimeEvent(TimeKind.Game, new GameTime(2, Weekday.NoDay, "07:43")));
 
         Assert.AreEqual(expected, await reached.WaitAsync(WaitLimit, TestContext.CancellationToken));
         Assert.AreEqual($"{ClockServer}/api/clocks/{ClockName}/events", clockServer.RequestUri?.GetLeftPart(UriPartial.Path));
@@ -49,11 +49,11 @@ public sealed class FastclockSourceTests
         using var clockServer = new EventStreamHandler();
         await using var server = new FastclockServer(clockServer);
         var clock = server.Services.GetRequiredService<IClock>();
-        var running = WhenReading(clock, new ClockReading(new TimeSpan(1, 6, 0, 0), Dispatch.ClockState.Running));
+        var running = WhenReading(clock, new ClockReading(ClockTime.OnWeekday(DayOfWeek.Monday, new TimeSpan(6, 0, 0)), Dispatch.ClockState.Running));
         await clockServer.SendAsync(
-            new ClockConnectedEvent(ClockName, "4.0.2", "127.0.0.1", 15),
+            new ClockConnectedEvent(ClockName, "4.1.1", "127.0.0.1", 15),
             new ClockStateEvent(FastclockState.Running),
-            new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "06:00")));
+            new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.Monday, "06:00")));
         await running.WaitAsync(WaitLimit, TestContext.CancellationToken);
         var lost = WhenReading(clock, new ClockReading(null, Dispatch.ClockState.Running));
 

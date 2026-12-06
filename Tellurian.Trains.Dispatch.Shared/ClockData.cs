@@ -1,14 +1,19 @@
 namespace Tellurian.Trains.Dispatch.Shared;
 
 /// <summary>
-/// The clock as dispatching sees it: its operating day (session), time of day and state.
+/// The clock as dispatching sees it: its day (session or weekday), time of day and state.
 /// </summary>
 public sealed record ClockData
 {
     /// <summary>
-    /// The clock's operating day or session, starting with 1, or 0 when the clock does not use days.
+    /// The clock's session, starting with 1, or 0 when the clock gives weekdays or does not use days.
     /// </summary>
     public int OperatingDay { get; init; }
+
+    /// <summary>
+    /// The clock's weekday (Monday to Sunday), or null when the clock counts sessions or does not use days.
+    /// </summary>
+    public string? Weekday { get; init; }
 
     /// <summary>
     /// The time of day (HH:mm), or null when the clock's time is not known.

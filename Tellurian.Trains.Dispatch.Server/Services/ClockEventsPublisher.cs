@@ -43,5 +43,5 @@ internal sealed partial class ClockEventsPublisher(IClock clock, DispatchEventSe
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The clock {ClockTime} {ClockState} could not be published to the dispatchers.")]
-    private partial void LogNotPublished(Exception exception, TimeSpan? clockTime, ClockState clockState);
+    private partial void LogNotPublished(Exception exception, ClockTime? clockTime, ClockState clockState);
 }

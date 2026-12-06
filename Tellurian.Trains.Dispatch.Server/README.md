@@ -120,11 +120,13 @@ actions the dispatcher can take on each train section. The moment is the clock's
   The trains ahead continue into the next operating day, so
   operation can go on around the clock;
 - the clock's day changes at midnight and the operating day at the schedule's start time, so 02:00 on the clock's
-  day 2 is the night of operating day 1 when days start at 05:00;
+  day 2 is the night of operating day 1 when days start at 05:00. A clock's weekday is the session counted from the
+  timetable's start day: with Monday as the start day, Tuesday is operating day 2;
 - `sides` (with `per` direction or neighbour) gives the panes laid out from left to right by the side of the station
   their lines leave from (`Left`, `Up`, `Down`, `Right`, last `Unknown`), each side's panes nearest to the station
   first on the right and last on the left;
-- `clock` gives the clock the lists are for: its `operatingDay` (session, 0 without days), `time` (HH:mm, null when
+- `clock` gives the clock the lists are for: its `operatingDay` (the clock's session, 0 when it gives weekdays or no
+  days), `weekday` (Monday to Sunday, null when it counts sessions or has no days), `time` (HH:mm, null when
   not known), `state` (NotStarted, Running, Stopped, Paused, Break or Completed) and `isRunning`;
 - `problem` is set when the lists could not be decided from the clock:
   - `OperatingDayUnknown` - the clock has no weekday (days are not used), but not all trains run every session or
@@ -155,7 +157,7 @@ A pass action also has a `target`: the name of the signal-controlled place the t
   "preferredLanguage": "sv",
   "self": "/api/v1/dispatchers/1",
   "events": "/api/v1/events?dispatcherId=1",
-  "clock": { "operatingDay": 2, "time": "07:43", "state": "Running", "isRunning": true },
+  "clock": { "operatingDay": 2, "weekday": null, "time": "07:43", "state": "Running", "isRunning": true },
   "arrivals": [...],
   "departures": [
     {
@@ -328,7 +330,7 @@ Sent to every dispatcher when the clock's time or state changes, since which tra
 ```json
 {
   "eventType": "ClockChanged",
-  "clock": { "operatingDay": 2, "time": "07:43", "state": "Running", "isRunning": true },
+  "clock": { "operatingDay": 2, "weekday": null, "time": "07:43", "state": "Running", "isRunning": true },
   "affectedDispatcherIds": []
 }
 ```
@@ -423,13 +425,13 @@ lists follow the time. Until a time is pushed, the time is not known.
 "Clock": { "Source": "Fastclock", "ServerUrl": "https://fastclock.azurewebsites.net", "Name": "Demo" }
 ```
 
-The server follows the clock's event stream (`GET /api/clocks/{name}/events`, read with the
-`Tellurian.Trains.MeetingApp.Contracts` package) and pushes its game time and state. The clock's session is the
-operating day (`Days` of the time); a clock without weekdays gives session 0, days not used. A realtime clock gives
-the real time, without days; the real time a paused clock shows leaves the game time as it was.
+The server follows the clock's event stream (`GET /api/clocks/{name}/events`) with `ClockEventsFollower` from the
+`Tellurian.Trains.MeetingApp.Contracts` package, and pushes its game time and state. A game time has the clock's
+session number or its weekday, or neither when the clock uses no days, and is pushed as it is. Only game (fast) time
+is pushed: real time, which a realtime clock or a paused clock shows, never is.
 `ServerUrl` and `Name` are optional: without them, the clock given on the start page (kept in `setup.json`) is
 followed, and a plan loaded there switches to its clock. When the clock cannot be reached, or misses its heartbeats,
-the time becomes unknown and the server connects again after ten seconds. `Fastclock` is the source in
+the time becomes unknown and the follower connects again, waiting longer after each failure (5 seconds up to 2 minutes). `Fastclock` is the source in
 `appsettings.json`.
 
 #### Manual clock

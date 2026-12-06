@@ -9,53 +9,70 @@ namespace Tellurian.Trains.Dispatch.Server.Tests;
 [TestClass]
 public sealed class FastclockEventPusherTests
 {
-    private static readonly GameTime Start = new(1, Weekday.Monday, "05:00");
+    private static readonly GameTime Start = new(1, Weekday.NoDay, "05:00");
 
     [TestMethod]
-    public void TheGameTime_IsPushedWithTheSessionAsDays()
+    public void TheGameTimeOfASessionClock_IsPushedWithItsSession()
     {
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
 
-        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(2, Weekday.Tuesday, "07:43")));
+        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(2, Weekday.NoDay, "07:43")));
 
-        Assert.AreEqual(new TimeSpan(2, 7, 43, 0), time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(2, new TimeSpan(7, 43, 0)), time.Reading.Time);
     }
 
     [TestMethod]
-    public void AClockWithoutWeekdays_PushesTheTimeWithoutDays()
+    [DataRow(Weekday.Monday, DayOfWeek.Monday)]
+    [DataRow(Weekday.Tuesday, DayOfWeek.Tuesday)]
+    [DataRow(Weekday.Wednesday, DayOfWeek.Wednesday)]
+    [DataRow(Weekday.Thursday, DayOfWeek.Thursday)]
+    [DataRow(Weekday.Friday, DayOfWeek.Friday)]
+    [DataRow(Weekday.Saturday, DayOfWeek.Saturday)]
+    [DataRow(Weekday.Sunday, DayOfWeek.Sunday)]
+    public void TheGameTimeOfAWeekdayClock_IsPushedWithItsWeekday(Weekday weekday, DayOfWeek expected)
+    {
+        var time = new DispatchTime();
+        var pusher = new FastclockEventPusher(time);
+
+        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(0, weekday, "07:43")));
+
+        Assert.AreEqual(ClockTime.OnWeekday(expected, new TimeSpan(7, 43, 0)), time.Reading.Time);
+    }
+
+    [TestMethod]
+    public void TheGameTimeOfAClockWithoutDays_IsPushedWithoutDay()
     {
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
 
         pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.NoDay, "23:59")));
 
-        Assert.AreEqual(new TimeSpan(0, 23, 59, 0), time.Reading.Time);
+        Assert.AreEqual(ClockTime.WithoutDay(new TimeSpan(23, 59, 0)), time.Reading.Time);
     }
 
     [TestMethod]
-    public void TheRealTimeShownWhilePaused_LeavesTheGameTime()
+    public void RealTime_IsNeverPushed()
     {
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
-        pusher.Push(Configuration(isRealtime: false));
-        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "06:10")));
+        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.NoDay, "06:10")));
 
         pusher.Push(new ClockTimeEvent(TimeKind.Real, new GameTime(0, Weekday.Saturday, "14:32")));
 
-        Assert.AreEqual(new TimeSpan(1, 6, 10, 0), time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(1, new TimeSpan(6, 10, 0)), time.Reading.Time);
     }
 
     [TestMethod]
-    public void TheRealTimeOfARealtimeClock_IsPushedWithoutDays()
+    public void RealTimeOfARealtimeClock_IsNeverPushedEither()
     {
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
-        pusher.Push(Configuration(isRealtime: true));
+        pusher.Push(new ClockConfigurationEvent(IsRealtime: true, 1, Start, Start with { Time = "17:00" }, null, null, null, ShowRealTimeWhenPaused: false));
 
         pusher.Push(new ClockTimeEvent(TimeKind.Real, new GameTime(0, Weekday.Saturday, "14:32")));
 
-        Assert.AreEqual(new TimeSpan(0, 14, 32, 0), time.Reading.Time);
+        Assert.IsNull(time.Reading.Time);
     }
 
     [TestMethod]
@@ -64,7 +81,7 @@ public sealed class FastclockEventPusherTests
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
 
-        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "25:00")));
+        pusher.Push(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.NoDay, "25:00")));
 
         Assert.IsNull(time.Reading.Time);
     }
@@ -93,13 +110,10 @@ public sealed class FastclockEventPusherTests
         var time = new DispatchTime();
         var pusher = new FastclockEventPusher(time);
 
-        pusher.Push(new ClockConnectedEvent("Demo", "4.0.2", "127.0.0.1", 15));
+        pusher.Push(new ClockConnectedEvent("Demo", "4.1.1", "127.0.0.1", 15));
         pusher.Push(new ClockMessageEvent("Coffee at ten."));
         pusher.Push(new ClockHeartbeatEvent(DateTimeOffset.UnixEpoch));
 
         Assert.AreEqual(ClockReading.None, time.Reading);
     }
-
-    private static ClockConfigurationEvent Configuration(bool isRealtime) =>
-        new(isRealtime, 5, Start, Start with { Time = "17:00" }, null, null, null, ShowRealTimeWhenPaused: true);
 }

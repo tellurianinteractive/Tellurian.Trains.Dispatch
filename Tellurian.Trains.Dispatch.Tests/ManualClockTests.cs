@@ -19,7 +19,7 @@ public sealed class ManualClockTests
 
     [TestMethod]
     public void TheClock_StartsStoppedAtTheFirstSession() =>
-        Assert.AreEqual(new ClockReading(new TimeSpan(1, 5, 0, 0), ClockState.Stopped), _time.Reading);
+        Assert.AreEqual(new ClockReading(ClockTime.InSession(1, new TimeSpan(5, 0, 0)), ClockState.Stopped), _time.Reading);
 
     [TestMethod]
     public void ASteppedClock_PushesItsNewTime()
@@ -27,7 +27,7 @@ public sealed class ManualClockTests
         _clock.Step(TimeSpan.FromMinutes(10));
         _clock.Step(TimeSpan.FromMinutes(-1));
 
-        Assert.AreEqual(new TimeSpan(1, 5, 9, 0), _time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(1, new TimeSpan(5, 9, 0)), _time.Reading.Time);
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public sealed class ManualClockTests
     {
         _clock.Step(TimeSpan.FromHours(19));
 
-        Assert.AreEqual(new TimeSpan(2, 0, 0, 0), _time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(2, new TimeSpan(0, 0, 0)), _time.Reading.Time);
     }
 
     [TestMethod]
@@ -43,7 +43,7 @@ public sealed class ManualClockTests
     {
         _clock.Step(TimeSpan.FromHours(-10));
 
-        Assert.AreEqual(TimeSpan.FromDays(1), _time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(1, TimeSpan.Zero), _time.Reading.Time);
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class ManualClockTests
     {
         _clock.NextSession();
 
-        Assert.AreEqual(new TimeSpan(2, 5, 0, 0), _time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(2, new TimeSpan(5, 0, 0)), _time.Reading.Time);
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public sealed class ManualClockTests
         _clock.Step(TimeSpan.FromHours(21));
         _clock.NextSession();
 
-        Assert.AreEqual(new TimeSpan(2, 5, 0, 0), _time.Reading.Time);
+        Assert.AreEqual(ClockTime.InSession(2, new TimeSpan(5, 0, 0)), _time.Reading.Time);
     }
 
     [TestMethod]
@@ -81,6 +81,6 @@ public sealed class ManualClockTests
 
         _clock.Reset();
 
-        Assert.AreEqual(new ClockReading(new TimeSpan(1, 5, 0, 0), ClockState.Stopped), _time.Reading);
+        Assert.AreEqual(new ClockReading(ClockTime.InSession(1, new TimeSpan(5, 0, 0)), ClockState.Stopped), _time.Reading);
     }
 }

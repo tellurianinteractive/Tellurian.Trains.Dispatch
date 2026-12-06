@@ -40,11 +40,19 @@ public class Broker(
 
     public bool DependsOnOperatingDay { get; private set; }
 
-    public Option<OperatingTime> OperatingTimeFrom(TimeSpan? clockTime)
+    /// <inheritdoc/>
+    public DayOfWeek FirstSessionWeekday { get; private set; } = DayOfWeek.Monday;
+
+    public Option<OperatingTime> OperatingTimeFrom(ClockTime? clockTime)
     {
         if (clockTime is not { } clock) return Option<OperatingTime>.Fail(OperatingTimeErrors.ClockTimeUnknown);
-        var day = clock.Days;
-        var time = clock - TimeSpan.FromDays(day);
+        var time = clock.TimeOfDay;
+        var day = clock.Day.Kind switch
+        {
+            ClockDayKind.Session => clock.Day.Number,
+            ClockDayKind.Weekday => ((clock.Day.Number - (int)FirstSessionWeekday + 7) % 7) + 1,
+            _ => 0,
+        };
         if (day > 0) return Option<OperatingTime>.Success(OperatingTime.FromClock(day, time, ScheduleStartTime));
         if (DependsOnOperatingDay) return Option<OperatingTime>.Fail(OperatingTimeErrors.OperatingDayUnknown);
         var dayBeingWorked = _trainSections.Values
@@ -127,6 +135,7 @@ public class Broker(
         var trains = await _configuration.GetTrainsAsync(cancellationToken).ConfigureAwait(false);
         var calls = await _configuration.GetTrainStationCallsAsync(cancellationToken).ConfigureAwait(false);
         ScheduleStartTime = await _configuration.GetScheduleStartTimeAsync(cancellationToken).ConfigureAwait(false);
+        FirstSessionWeekday = await _configuration.GetFirstSessionWeekdayAsync(cancellationToken).ConfigureAwait(false);
         var definitions = (await _configuration.GetTrainSectionsAsync(cancellationToken).ConfigureAwait(false)).ToList();
         var trainSections = definitions.Count > 0
             ? definitions.ToTrainSections(_logger)

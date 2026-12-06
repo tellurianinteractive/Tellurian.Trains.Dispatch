@@ -128,7 +128,7 @@ Håndterer persistens av togledningstilstand for lagre/gjenopprett-funksjonalite
 i tilfelle applikasjonen må startes på nytt.
 
 ### ITime
-Tiden som inndata, uavhengig av en bestemt klokke: klokken rapporterer hver ny tid som et `TimeSpan` der `Days` er driftsdagen (økten, 0 når klokken ikke bruker dager) og resten tiden på døgnet. `DispatchTime` holder den siste, og `broker.OperatingTimeFrom(time.Current)` avgjør hvilke tog som er forsinket og hvilke som kommer.
+Tiden som inndata, uavhengig av en bestemt klokke: klokken rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et øktnummer, en ukedag eller ingen når klokken ikke bruker dager. `DispatchTime` holder den siste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` avgjør hvilke tog som er forsinket og hvilke som kommer; en ukedag regnes som økten fra ruteplanens startdag.
 
 ## Kom i gang
 

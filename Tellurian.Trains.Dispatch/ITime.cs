@@ -10,10 +10,10 @@ public interface ITime
     /// The clock shows a new time.
     /// </summary>
     /// <param name="time">
-    /// The clock time: <see cref="TimeSpan.Days"/> is the operating day or session, starting with 1, or 0 when the
-    /// clock does not use days; the rest is the time of day. Day 2 at 07:43 is <c>2.07:43</c>.
+    /// The time of day and the clock's day, which is a session number, a weekday, or none when the clock does not use
+    /// days, such as <c>ClockTime.InSession(2, 07:43)</c> or <c>ClockTime.OnWeekday(Tuesday, 07:43)</c>.
     /// </param>
-    void Changed(TimeSpan time);
+    void Changed(ClockTime time);
 
     /// <summary>
     /// The clock starts, stops, pauses or the like.

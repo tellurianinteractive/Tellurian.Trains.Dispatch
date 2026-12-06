@@ -128,7 +128,7 @@ Håndterer persistens af togledningstilstand for gem/gendan-funktionalitet
 i tilfælde af, at applikationen skal genstartes.
 
 ### ITime
-Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny tid som et `TimeSpan`, hvor `Days` er driftsdagen (sessionen, 0 når uret ikke bruger dage) og resten tiden på døgnet. `DispatchTime` holder den seneste, og `broker.OperatingTimeFrom(time.Current)` afgør, hvilke tog der er forsinkede, og hvilke der kommer.
+Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et sessionsnummer, en ugedag eller ingen, når uret ikke bruger dage. `DispatchTime` holder den seneste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` afgør, hvilke tog der er forsinkede, og hvilke der kommer; en ugedag regnes som sessionen fra køreplanens startdag.
 
 ## Kom i gang
 

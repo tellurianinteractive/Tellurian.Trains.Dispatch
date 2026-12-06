@@ -132,7 +132,7 @@ Handles persistence of dispatch state for save/restore functionality
 in case of application restart or crash.
 
 ### ITime
-The time as input, independent of any particular clock: a clock reports each new time as a `TimeSpan` whose `Days` is the operating day (session, 0 when the clock does not use days) and whose rest is the time of day. `DispatchTime` keeps the latest, and `broker.OperatingTimeFrom(time.Current)` decides which trains are delayed and which are ahead.
+The time as input, independent of any particular clock: a clock reports each new fast time as a `ClockTime`, the time of day and its day: a session number, a weekday, or none when the clock does not use days. `DispatchTime` keeps the latest (`IClock.Reading`), and `broker.OperatingTimeFrom(clock.Reading.Time)` decides which trains are delayed and which are ahead; a weekday counts as the session from the timetable's start day.
 
 ## Getting Started
 

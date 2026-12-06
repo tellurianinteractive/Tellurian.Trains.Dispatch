@@ -123,6 +123,15 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         return _plan!.Timetable.Settings.General.SessionStart;
     }
 
+    /// <summary>
+    /// The weekday of the first session or day (the model's <c>StartDay</c>).
+    /// </summary>
+    public async Task<DayOfWeek> GetFirstSessionWeekdayAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        return _plan!.Timetable.Settings.General.StartDay;
+    }
+
     public async Task<IEnumerable<TrainSectionDefinition>> GetTrainSectionsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureLoadedAsync().ConfigureAwait(false);

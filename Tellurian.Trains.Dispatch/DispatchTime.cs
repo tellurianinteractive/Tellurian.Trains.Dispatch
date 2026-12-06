@@ -19,7 +19,7 @@ public sealed class DispatchTime : ITime, IClock
     public event Action<ClockReading>? ReadingChanged;
 
     /// <inheritdoc/>
-    public void Changed(TimeSpan time) => Update(reading => reading with { Time = time });
+    public void Changed(ClockTime time) => Update(reading => reading with { Time = time });
 
     /// <inheritdoc/>
     public void StateChanged(ClockState state) => Update(reading => reading with { State = state });

@@ -3,12 +3,9 @@ namespace Tellurian.Trains.Dispatch;
 /// <summary>
 /// The latest from the clock: its time and what it is doing.
 /// </summary>
-/// <param name="Time">
-/// The clock time, see <see cref="ITime.Changed"/>: days are the operating day (0 when the clock does not use days),
-/// the rest the time of day. Null when not known.
-/// </param>
+/// <param name="Time">The clock's day and time of day, see <see cref="ITime.Changed"/>; null when not known.</param>
 /// <param name="State">What the clock is doing.</param>
-public sealed record ClockReading(TimeSpan? Time, ClockState State)
+public sealed record ClockReading(ClockTime? Time, ClockState State)
 {
     /// <summary>Before the clock has reported anything.</summary>
     public static ClockReading None { get; } = new(null, ClockState.NotStarted);

@@ -56,7 +56,7 @@ public sealed class DispatchJsonContextTests
 
         Assert.Contains("\"neighbour\":{\"signature\":\"C\",\"name\":\"Cedertorp\",\"hasDispatcher\":true}", json);
         Assert.Contains("\"direction\":{\"signature\":\"B\"", json);
-        Assert.Contains("\"clock\":{\"operatingDay\":2,\"time\":\"08:00\",\"state\":\"Stopped\",\"isRunning\":false}", json);
+        Assert.Contains("\"clock\":{\"operatingDay\":2,\"weekday\":null,\"time\":\"08:00\",\"state\":\"Stopped\",\"isRunning\":false}", json);
         Assert.Contains("\"isDelayed\":true", json);
         Assert.AreEqual(data.Clock, read.Clock);
         Assert.AreEqual("ClockTimeUnknown", read.Problem);

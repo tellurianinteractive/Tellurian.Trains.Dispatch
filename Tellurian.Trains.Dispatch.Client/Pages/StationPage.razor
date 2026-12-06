@@ -55,7 +55,7 @@ else
                 <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
                     @if (clock.Day is not null)
                     {
-                        <span>@clock.Day</span>
+                        <span>@(clock.Day):</span>
                     }
                     <strong>@clock.Time</strong>
                     <span class="visually-hidden">@clock.State</span>

@@ -7,7 +7,8 @@ namespace Tellurian.Trains.Dispatch.Server.Tests;
 [TestClass]
 public sealed class DispatchingTests
 {
-    private static readonly TimeSpan Day2At0800 = new(2, 8, 0, 0);
+    private static readonly ClockTime Day2At0800 = ClockTime.InSession(2, TimeSpan.FromHours(8));
+    private static readonly ClockTime Day2At0500 = ClockTime.InSession(2, TimeSpan.FromHours(5));
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -69,7 +70,7 @@ public sealed class DispatchingTests
     public async Task ATrainEndingAlongTheLine_ShowsWhereItRunsAndWhoItIsClearedWith()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var dispatchers = await server.GetDispatchersAsync(Cancellation);
         var rise = await server.GetDispatcherAsync($"{dispatchers.Single(d => d.Signature == "Rse").Href}?max=all", Cancellation);
         var spiten = await server.GetDispatcherAsync($"{dispatchers.Single(d => d.Signature == "Spn").Href}?max=all", Cancellation);
@@ -89,7 +90,7 @@ public sealed class DispatchingTests
     public async Task ATrainToMan_ShowsItsDriverDuty()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var mohult = await DispatcherAsync(server, "Mot");
 
         var re2512 = mohult.Departures.First(s => s.Train.EndsWith("2512", StringComparison.Ordinal));
@@ -102,7 +103,7 @@ public sealed class DispatchingTests
     public async Task ATrainFromWhereNoDispatcherChecksIt_IsMannedWithItsDuty()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var nattelund = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Nlu");
         var all = $"{nattelund.Href}?max=all";
 
@@ -131,7 +132,7 @@ public sealed class DispatchingTests
     public async Task CancelingATrainToWhereNoDispatcherIs_CancelsItsReturnTrain()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var nattelund = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Nlu");
         var all = $"{nattelund.Href}?max=all";
 
@@ -154,10 +155,25 @@ public sealed class DispatchingTests
     }
 
     [TestMethod]
+    public async Task AWeekdayClock_ShowsTheWeekdayAndTheTrainsOfItsSession()
+    {
+        await using var server = new DispatchServer();
+        server.Time.Changed(ClockTime.OnWeekday(DayOfWeek.Tuesday, TimeSpan.FromHours(8)));
+        var nattelund = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Nlu");
+
+        var dispatcher = await server.GetDispatcherAsync(nattelund.Href, Cancellation);
+        var page = await server.GetStationDisplayAsync($"{nattelund.Href}/display", Cancellation);
+
+        Assert.IsNull(dispatcher.Problem, "The plan's first session is on Monday, so Tuesday is session 2.");
+        Assert.AreEqual(new ClockData { OperatingDay = 0, Weekday = "Tuesday", Time = "08:00", State = "NotStarted", IsRunning = false }, dispatcher.Clock);
+        Assert.AreEqual("Ti", page.Clock?.Day);
+    }
+
+    [TestMethod]
     public async Task TheStationPage_IsLaidOutAndWordedByTheServer()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var nattelund = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Nlu");
 
         var page = await server.GetStationDisplayAsync($"{nattelund.Href}/display?max=all&view=neighbour", Cancellation);
@@ -182,7 +198,7 @@ public sealed class DispatchingTests
     public async Task ATrain_ShowsWhereItsRunStartsAndEnds()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var spiten = await server.GetDispatcherAsync($"{(await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Spn").Href}?max=all", Cancellation);
 
         // L 410 starts at Spiten and runs to Tveiten, beyond the Rise it is cleared to.
@@ -207,7 +223,7 @@ public sealed class DispatchingTests
                 else if (stretch.End.Signature == "Mot") stretch.EndSide = side;
             }
         });
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         var mohult = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Mot");
 
         var perNeighbour = await server.GetDispatcherAsync($"{mohult.Href}?per=neighbour", Cancellation);
@@ -234,7 +250,7 @@ public sealed class DispatchingTests
     public async Task AClockWithoutDays_CannotShowTrainsOfAPlanWhereTheDayMatters()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(TimeSpan.FromHours(8));
+        server.Time.Changed(ClockTime.WithoutDay(TimeSpan.FromHours(8)));
 
         var spiten = await DispatcherAsync(server, "Spn");
 
@@ -262,7 +278,7 @@ public sealed class DispatchingTests
     public async Task ATrain_IsDispatchedFromStartToEnd()
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(new TimeSpan(2, 5, 0, 0));
+        server.Time.Changed(Day2At0500);
         server.Time.StateChanged(ClockState.Running);
         var dispatchers = await server.GetDispatchersAsync(Cancellation);
 

@@ -4,6 +4,8 @@ namespace Tellurian.Trains.Dispatch.Tests;
 [TestClass]
 public sealed class DispatchTimeTests
 {
+    private static readonly ClockTime EightWithoutDay = ClockTime.WithoutDay(TimeSpan.FromHours(8));
+
     [TestMethod]
     public void BeforeAnything_IsPushed_TheTimeIsNotKnownAndTheClockNotStarted() =>
         Assert.AreEqual(ClockReading.None, ((IClock)new DispatchTime()).Reading);
@@ -13,10 +15,10 @@ public sealed class DispatchTimeTests
     {
         var time = new DispatchTime();
 
-        time.Changed(new TimeSpan(2, 7, 43, 0));
+        time.Changed(ClockTime.InSession(2, new TimeSpan(7, 43, 0)));
         time.StateChanged(ClockState.Running);
 
-        Assert.AreEqual(new ClockReading(new TimeSpan(2, 7, 43, 0), ClockState.Running), time.Reading);
+        Assert.AreEqual(new ClockReading(ClockTime.InSession(2, new TimeSpan(7, 43, 0)), ClockState.Running), time.Reading);
         Assert.IsTrue(time.Reading.IsRunning);
     }
 
@@ -24,12 +26,12 @@ public sealed class DispatchTimeTests
     public void AStoppedClock_KeepsItsTime()
     {
         var time = new DispatchTime();
-        time.Changed(TimeSpan.FromHours(8));
+        time.Changed(EightWithoutDay);
         time.StateChanged(ClockState.Running);
 
         time.StateChanged(ClockState.Stopped);
 
-        Assert.AreEqual(new ClockReading(TimeSpan.FromHours(8), ClockState.Stopped), time.Reading);
+        Assert.AreEqual(new ClockReading(EightWithoutDay, ClockState.Stopped), time.Reading);
         Assert.IsFalse(time.Reading.IsRunning);
     }
 
@@ -37,7 +39,7 @@ public sealed class DispatchTimeTests
     public void AnUnknownTime_ReplacesThePushedOne()
     {
         var time = new DispatchTime();
-        time.Changed(TimeSpan.FromHours(8));
+        time.Changed(EightWithoutDay);
 
         time.Unknown();
 
@@ -48,7 +50,7 @@ public sealed class DispatchTimeTests
     public void ARunningClockWhoseTimeIsUnknown_IsNotRunning()
     {
         var time = new DispatchTime();
-        time.Changed(TimeSpan.FromHours(8));
+        time.Changed(EightWithoutDay);
         time.StateChanged(ClockState.Running);
 
         time.Unknown();
@@ -64,8 +66,8 @@ public sealed class DispatchTimeTests
         var changes = new List<ClockReading>();
         time.ReadingChanged += changes.Add;
 
-        time.Changed(TimeSpan.FromHours(8));
-        time.Changed(TimeSpan.FromHours(8));
+        time.Changed(EightWithoutDay);
+        time.Changed(EightWithoutDay);
         time.StateChanged(ClockState.Running);
         time.StateChanged(ClockState.Running);
         time.Unknown();

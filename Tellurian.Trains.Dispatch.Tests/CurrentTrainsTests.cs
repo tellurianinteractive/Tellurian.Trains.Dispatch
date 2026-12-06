@@ -40,7 +40,7 @@ public sealed class CurrentTrainsTests
     [TestMethod]
     public void AClockWithoutDays_IsEnoughWhenEveryDayHasTheSameTrains()
     {
-        var now = _broker.OperatingTimeFrom(Ten);
+        var now = _broker.OperatingTimeFrom(ClockTime.WithoutDay(Ten));
 
         Assert.AreEqual(new OperatingTime(1, Ten), now.Value);
     }
@@ -48,9 +48,35 @@ public sealed class CurrentTrainsTests
     [TestMethod]
     public void AClocksDay_IsUsed()
     {
-        var now = _broker.OperatingTimeFrom(TimeSpan.FromDays(1) + Ten);
+        var now = _broker.OperatingTimeFrom(ClockTime.InSession(1, Ten));
 
         Assert.AreEqual(new OperatingTime(1, Ten), now.Value);
+    }
+
+    [TestMethod]
+    [DataRow(DayOfWeek.Monday, 1)]
+    [DataRow(DayOfWeek.Wednesday, 3)]
+    [DataRow(DayOfWeek.Sunday, 7)]
+    public void AClocksWeekday_IsTheSessionCountedFromTheFirstSessionsWeekday(DayOfWeek weekday, int session)
+    {
+        var now = _broker.OperatingTimeFrom(ClockTime.OnWeekday(weekday, Ten));
+
+        Assert.AreEqual(new OperatingTime(session, Ten), now.Value);
+    }
+
+    [TestMethod]
+    [DataRow(DayOfWeek.Friday, 1)]
+    [DataRow(DayOfWeek.Sunday, 3)]
+    [DataRow(DayOfWeek.Monday, 4)]
+    [DataRow(DayOfWeek.Thursday, 7)]
+    public async Task AClocksWeekday_FollowsTheWeekOfAPlanStartingOnAnotherDay(DayOfWeek weekday, int session)
+    {
+        var broker = new Broker(new JunctionTestDataProvider { FirstSessionWeekday = DayOfWeek.Friday }, new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
+        await broker.InitAsync(isRestart: false, TestContext.CancellationToken);
+
+        var now = broker.OperatingTimeFrom(ClockTime.OnWeekday(weekday, Ten));
+
+        Assert.AreEqual(new OperatingTime(session, Ten), now.Value);
     }
 
     [TestMethod]

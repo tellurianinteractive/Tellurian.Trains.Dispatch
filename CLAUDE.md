@@ -62,19 +62,21 @@ Times are compared in the whole period (`InPeriod`, `ScheduledDepartureInPeriod`
 belongs to the end of day 2.
 
 Time is input, independent of any particular clock, and **pushed** to Train Dispatch, never fetched, and not through
-HTTP: a source of time in the server pushes to the injected `ITime` service each new time, a `TimeSpan` whose `Days` is
-the operating day (session, 0 when the clock does not use days), and the clock's state (`ClockState`, the Fastclock's
-names). `IClock` reads the latest (`ClockReading`); `DispatchTime` is both, registered as one singleton. Tests drive
+HTTP: a source of time in the server pushes to the injected `ITime` service each new **fast** time, never real time: a
+`ClockTime`, the time of day and a `ClockDay` that is a session number, a weekday, or none when the clock does not use
+days (`ClockDayKind`), and the clock's state (`ClockState`, the Fastclock's names). `IClock` reads the latest (`ClockReading`); `DispatchTime` is both, registered as one singleton. Tests drive
 dispatching by pushing time to it (`Tellurian.Trains.Dispatch.Server.Tests`). `Clock:Source` chooses the source: `Fastclock`
 follows the Tellurian Fastclock's SSE events (`FastclockSource`, with the `Tellurian.Trains.MeetingApp.Contracts`
-events client; `FastclockEventPusher` maps them: session = days, game time, state), the clock from `Clock:ServerUrl`/
+`ClockEventsFollower`, which reconnects; `FastclockEventPusher` maps game time with its session or weekday, and state), the clock from `Clock:ServerUrl`/
 `Clock:Name` or else the one set on the start page. `ManualClock` is a source stepped by hand, from keys in the server's console when
 `"Clock": { "Source": "Manual" }` (on in Development), for trying out the GUI.
 Which trains a dispatcher is shown is decided from the **clock's operating day and time** (`OperatingTime`,
 `IBroker.OperatingTimeFrom`): every delayed train (scheduled before now and still to be dispatched, any day) and the
 trains ahead (`max`: 10 by default, or 20, 30 or all as chosen on the station page) in each pane, arrivals and
-departures counted together (`IBroker.GetCurrentTrainsFor`; panes per station, direction or neighbour), continuing into the next day for 24-hour operation. The Fastclock's weekday is the operating day.
-The clock's day changes at midnight, the operating day at the schedule's start. A clock without weekdays has no day: that is an error (`OperatingDayUnknown`) when not all trains run every
+departures counted together (`IBroker.GetCurrentTrainsFor`; panes per station, direction or neighbour), continuing into the next day for 24-hour operation. A clock's session is the operating day; a clock's weekday is
+turned into it with the timetable's start day (`IBroker.FirstSessionWeekday`, `IBrokerDataProvider.GetFirstSessionWeekdayAsync`,
+the model's `StartDay`): the first session is on that weekday, within one week. The GUI shows "Dag 2: 12:40" or "Må: 12:40".
+The clock's day changes at midnight, the operating day at the schedule's start. A clock without days has no day: that is an error (`OperatingDayUnknown`) when not all trains run every
 day (`IBroker.DependsOnOperatingDay`); otherwise the clock time decides alone.
 
 ### Train Section Kinds

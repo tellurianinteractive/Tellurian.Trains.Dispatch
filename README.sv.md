@@ -128,7 +128,7 @@ Hanterar persistens av tågledningstillstånd för spara/återställ-funktionali
 i den händelse av att applikationen behöver startas om.
 
 ### ITime
-Tiden som indata, oberoende av en viss klocka: klockan rapporterar varje ny tid som en `TimeSpan` där `Days` är driftdagen (passet, 0 när klockan inte använder dagar) och resten tiden på dygnet. `DispatchTime` håller den senaste, och `broker.OperatingTimeFrom(time.Current)` avgör vilka tåg som är försenade och vilka som kommer.
+Tiden som indata, oberoende av en viss klocka: klockan rapporterar varje ny snabbtid som en `ClockTime`, tiden på dygnet och dess dag: ett passnummer, en veckodag eller ingen när klockan inte använder dagar. `DispatchTime` håller den senaste (`IClock.Reading`), och `broker.OperatingTimeFrom(clock.Reading.Time)` avgör vilka tåg som är försenade och vilka som kommer; en veckodag räknas som passet från tidtabellens startdag.
 
 ## Kom igång
 

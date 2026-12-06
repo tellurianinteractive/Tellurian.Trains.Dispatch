@@ -38,7 +38,7 @@ public sealed class CurrentTrainsTests
     [TestMethod]
     public void AClockWithoutDays_CannotDecideWhichTrainsToShow()
     {
-        var now = _broker.OperatingTimeFrom(TimeSpan.FromHours(8));
+        var now = _broker.OperatingTimeFrom(ClockTime.WithoutDay(TimeSpan.FromHours(8)));
 
         Assert.IsTrue(now.IsFail);
         Assert.AreEqual(OperatingTimeErrors.OperatingDayUnknown, now.Error);
@@ -47,8 +47,22 @@ public sealed class CurrentTrainsTests
     [TestMethod]
     public void TheClocksDays_AreTheOperatingDay()
     {
-        var now = _broker.OperatingTimeFrom(new TimeSpan(2, 8, 0, 0));
+        var now = _broker.OperatingTimeFrom(ClockTime.InSession(2, TimeSpan.FromHours(8)));
 
+        Assert.AreEqual(new OperatingTime(2, TimeSpan.FromHours(8)), now.Value);
+    }
+
+    [TestMethod]
+    public async Task AClocksWeekday_IsTheSessionCountedFromThePlansStartDay()
+    {
+        var plan = PlanFile.Read(await File.ReadAllTextAsync(VarnamoPlanFile, TestContext.CancellationToken));
+        plan.Timetable.Settings.General.StartDay = DayOfWeek.Friday;
+        var broker = new Broker(new TimetableBrokerDataProvider(plan), new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
+        await broker.InitAsync(isRestart: false, TestContext.CancellationToken);
+
+        var now = broker.OperatingTimeFrom(ClockTime.OnWeekday(DayOfWeek.Saturday, TimeSpan.FromHours(8)));
+
+        Assert.AreEqual(DayOfWeek.Friday, broker.FirstSessionWeekday);
         Assert.AreEqual(new OperatingTime(2, TimeSpan.FromHours(8)), now.Value);
     }
 

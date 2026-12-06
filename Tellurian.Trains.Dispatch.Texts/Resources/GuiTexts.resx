@@ -34,6 +34,13 @@
   <data name="ClockTimeUnknown" xml:space="preserve"><value>The clock's time is not known, so the first trains are shown.</value><comment>When the clock's time is not known; the first trains are shown and none as delayed.</comment></data>
   <data name="ClockState_NotStarted" xml:space="preserve"><value>Not started</value><comment>Clock state, as a tooltip on the clock.</comment></data>
   <data name="ClockState_Running" xml:space="preserve"><value>Running</value><comment>Clock state, as a tooltip on the clock.</comment></data>
+  <data name="Weekday_Monday" xml:space="preserve"><value>Mo</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Tuesday" xml:space="preserve"><value>Tu</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Wednesday" xml:space="preserve"><value>We</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Thursday" xml:space="preserve"><value>Th</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Friday" xml:space="preserve"><value>Fr</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Saturday" xml:space="preserve"><value>Sa</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
+  <data name="Weekday_Sunday" xml:space="preserve"><value>Su</value><comment>Short weekday of the clock, shown before its time as in "Mo: 12:40".</comment></data>
   <data name="ClockState_Stopped" xml:space="preserve"><value>Stopped</value><comment>Clock state, as a tooltip on the clock.</comment></data>
   <data name="ClockState_Paused" xml:space="preserve"><value>Paused</value><comment>Clock state, as a tooltip on the clock: a scheduled pause.</comment></data>
   <data name="ClockState_Break" xml:space="preserve"><value>Break</value><comment>Clock state, as a tooltip on the clock: a break at a preset time.</comment></data>

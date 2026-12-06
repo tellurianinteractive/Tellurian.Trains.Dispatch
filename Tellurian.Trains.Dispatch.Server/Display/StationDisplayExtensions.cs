@@ -71,7 +71,8 @@ public static class StationDisplayExtensions
         private ClockDisplayData? ToDisplayData(Translations texts) => clock.Time is { } time
             ? new()
             {
-                Day = clock.OperatingDay > 0 ? texts.Format("Day", clock.OperatingDay) : null,
+                Day = clock.OperatingDay > 0 ? texts.Format("Day", clock.OperatingDay)
+                    : Enum.TryParse<DayOfWeek>(clock.Weekday, out var weekday) ? texts[$"Weekday_{weekday}"] : null,
                 Time = time,
                 State = texts[$"ClockState_{clock.State}"],
                 IsRunning = clock.IsRunning,

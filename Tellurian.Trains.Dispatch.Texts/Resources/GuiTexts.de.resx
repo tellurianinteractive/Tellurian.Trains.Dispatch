@@ -34,6 +34,13 @@
   <data name="ClockTimeUnknown" xml:space="preserve"><value>Die Uhrzeit ist nicht bekannt, daher werden die ersten Züge angezeigt.</value></data>
   <data name="ClockState_NotStarted" xml:space="preserve"><value>Nicht gestartet</value></data>
   <data name="ClockState_Running" xml:space="preserve"><value>Läuft</value></data>
+  <data name="Weekday_Monday" xml:space="preserve"><value>Mo</value></data>
+  <data name="Weekday_Tuesday" xml:space="preserve"><value>Di</value></data>
+  <data name="Weekday_Wednesday" xml:space="preserve"><value>Mi</value></data>
+  <data name="Weekday_Thursday" xml:space="preserve"><value>Do</value></data>
+  <data name="Weekday_Friday" xml:space="preserve"><value>Fr</value></data>
+  <data name="Weekday_Saturday" xml:space="preserve"><value>Sa</value></data>
+  <data name="Weekday_Sunday" xml:space="preserve"><value>So</value></data>
   <data name="ClockState_Stopped" xml:space="preserve"><value>Angehalten</value></data>
   <data name="ClockState_Paused" xml:space="preserve"><value>Pausiert</value></data>
   <data name="ClockState_Break" xml:space="preserve"><value>Unterbrechung</value></data>

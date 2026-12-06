@@ -128,7 +128,7 @@ Gewährleistet die Persistenz des Dispatch-Status für die Speicher-/Wiederherst
 im Falle eines Neustarts oder Absturzes der Anwendung.
 
 ### ITime
-Die Zeit als Eingabe, unabhängig von einer bestimmten Uhr: Die Uhr meldet jede neue Zeit als `TimeSpan`, dessen `Days` der Betriebstag ist (die Sitzung, 0 wenn die Uhr keine Tage verwendet) und dessen Rest die Tageszeit. `DispatchTime` hält die letzte, und `broker.OperatingTimeFrom(time.Current)` entscheidet, welche Züge verspätet sind und welche kommen.
+Die Zeit als Eingabe, unabhängig von einer bestimmten Uhr: Die Uhr meldet jede neue Modellzeit als `ClockTime`, die Tageszeit und ihren Tag: eine Sitzungsnummer, einen Wochentag oder keinen, wenn die Uhr keine Tage verwendet. `DispatchTime` hält die letzte (`IClock.Reading`), und `broker.OperatingTimeFrom(clock.Reading.Time)` entscheidet, welche Züge verspätet sind und welche kommen; ein Wochentag zählt als die Sitzung ab dem Starttag des Fahrplans.
 
 ## Erste Schritte
 

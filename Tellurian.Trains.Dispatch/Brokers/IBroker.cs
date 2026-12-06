@@ -35,14 +35,20 @@ public interface IBroker
     bool DependsOnOperatingDay { get; }
 
     /// <summary>
+    /// The weekday of the first session or day, from the timetable; a clock giving weekdays tells the session with it.
+    /// </summary>
+    DayOfWeek FirstSessionWeekday { get; }
+
+    /// <summary>
     /// Decides the moment of operation from a clock time (see <see cref="ITime.Changed"/>): its operating day
-    /// (session) and time of day. When the clock does not use days, the day matters only if
+    /// (session) and time of day. A clock's session is the operating day; a clock's weekday is turned into it with
+    /// <see cref="FirstSessionWeekday"/>, within one week. When the clock does not use days, the day matters only if
     /// <see cref="DependsOnOperatingDay"/>: otherwise every day has the same trains, and the earliest day with trains
     /// still to be dispatched is the one being worked.
     /// </summary>
     /// <param name="clockTime">The clock time, or null when it is not known.</param>
     /// <returns>The moment, or one of <see cref="OperatingTimeErrors"/>.</returns>
-    Option<OperatingTime> OperatingTimeFrom(TimeSpan? clockTime);
+    Option<OperatingTime> OperatingTimeFrom(ClockTime? clockTime);
 
     /// <summary>
     /// Gets the trains a dispatcher is shown: every delayed arrival and departure (scheduled before <paramref name="now"/>

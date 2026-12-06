@@ -17,7 +17,7 @@
 	<ItemGroup>
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
 	  <!-- The Fastclock's event stream, the source of time. -->
-	  <PackageReference Include="Tellurian.Trains.MeetingApp.Contracts" Version="4.0.2" />
+	  <PackageReference Include="Tellurian.Trains.MeetingApp.Contracts" Version="4.1.1" />
 	</ItemGroup>
 
 </Project>

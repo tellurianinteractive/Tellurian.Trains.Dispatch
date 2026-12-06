@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.Json;
 using System.Threading.Channels;
 using Tellurian.Trains.Dispatch.Server.Setup;
 using Tellurian.Trains.MeetingApp.Contracts.Events;
@@ -9,7 +8,7 @@ namespace Tellurian.Trains.Dispatch.Server.Services;
 // The Tellurian Fastclock as the source of time ("Clock": { "Source": "Fastclock" }): follows the clock's event stream
 // and pushes each new time and state to ITime. The clock is "Clock:ServerUrl" and "Clock:Name" when configured,
 // otherwise the one set on the start page; a plan loaded there switches to its clock. When the clock cannot be reached
-// the time is unknown, and the stream is read again after a while.
+// the time is unknown, and the package's ClockEventsFollower connects again, waiting longer after each failure.
 internal sealed partial class FastclockSource(
     ITime time,
     IConfiguration configuration,
@@ -20,7 +19,6 @@ internal sealed partial class FastclockSource(
     ILogger<FastclockSource> logger) : BackgroundService
 {
     private const string UserName = "Train Dispatch";
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
     private static readonly string? ClientVersion = typeof(FastclockSource).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
@@ -62,35 +60,32 @@ internal sealed partial class FastclockSource(
         else await Task.Delay(Timeout.InfiniteTimeSpan, systemTime, cancellationToken);
     }
 
-    // Reads the clock's events until cancelled, connecting again after each lost connection.
+    // Follows the clock until cancelled; the follower connects again after each lost connection, waiting longer after
+    // each failure. Every connection starts with a full snapshot, so each gets a pusher of its own.
     private async Task FollowAsync(FastclockSettings clock, CancellationToken cancellationToken)
     {
         using var http = httpClientFactory.CreateClient(ClockServiceExtensions.FastclockHttpClientName);
         http.BaseAddress = clock.ServerAddress;
-        var client = http.CreateClockEventsClient();
-        while (!cancellationToken.IsCancellationRequested)
+        var follower = new ClockEventsFollower(http.CreateClockEventsClient(), systemTime);
+        var pusher = new FastclockEventPusher(time);
+        await foreach (var following in follower.FollowAsync(clock.Name, UserName, ClientVersion, cancellationToken))
         {
-            try
+            switch (following)
             {
-                var pusher = new FastclockEventPusher(time);
-                var connected = false;
-                await foreach (var clockEvent in client.ReadAsync(clock.Name, UserName, ClientVersion, cancellationToken))
-                {
-                    if (!connected)
-                    {
-                        connected = true;
-                        LogConnected(clock.Name, clock.ServerAddress);
-                    }
+                case ClockConnectedEvent connected:
+                    pusher = new FastclockEventPusher(time);
+                    LogConnected(clock.Name, clock.ServerAddress, connected.ServerVersion);
+                    break;
+                case ClockEvent clockEvent:
                     pusher.Push(clockEvent);
-                }
-                LogStreamEnded(clock.Name, clock.ServerAddress);
+                    break;
+                case ClockUnavailable unavailable:
+                    time.Unknown();
+                    LogUnavailable(unavailable.Reason, clock.Name, clock.ServerAddress, unavailable.RetryIn);
+                    break;
+                case null:
+                    break;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or JsonException or IOException)
-            {
-                LogUnreachable(ex, clock.Name, clock.ServerAddress, RetryDelay);
-            }
-            time.Unknown();
-            await Task.Delay(RetryDelay, systemTime, cancellationToken);
         }
     }
 
@@ -118,14 +113,11 @@ internal sealed partial class FastclockSource(
 
     private sealed record FastclockSettings(Uri ServerAddress, string Name);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Following the clock {ClockName} at {ClockServer}.")]
-    private partial void LogConnected(string clockName, Uri clockServer);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Following the clock {ClockName} at {ClockServer}, version {ClockServerVersion}.")]
+    private partial void LogConnected(string clockName, Uri clockServer, string clockServerVersion);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The clock {ClockName} at {ClockServer} ended its event stream; connecting again.")]
-    private partial void LogStreamEnded(string clockName, Uri clockServer);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The clock {ClockName} at {ClockServer} cannot be reached; trying again in {RetryDelay}.")]
-    private partial void LogUnreachable(Exception exception, string clockName, Uri clockServer, TimeSpan retryDelay);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The clock {ClockName} at {ClockServer} is unavailable; trying again in {RetryIn}.")]
+    private partial void LogUnavailable(Exception? exception, string clockName, Uri clockServer, TimeSpan retryIn);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No clock is set up yet; the time is followed once a clock is given on the start page or as Clock:ServerUrl and Clock:Name.")]
     private partial void LogNoClock();

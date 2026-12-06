@@ -87,8 +87,9 @@ public static class DataMappingExtensions
     {
         public ClockData ToData() => new()
         {
-            OperatingDay = reading.Time?.Days ?? 0,
-            Time = reading.Time is { } time ? FormatTime(time) : null,
+            OperatingDay = reading.Time?.Day.SessionNumber ?? 0,
+            Weekday = reading.Time?.Day.Weekday?.ToString(),
+            Time = reading.Time is { } time ? FormatTime(time.TimeOfDay) : null,
             State = reading.State.ToString(),
             IsRunning = reading.IsRunning,
         };

@@ -34,6 +34,13 @@
   <data name="ClockTimeUnknown" xml:space="preserve"><value>Klockans tid är okänd, så de första tågen visas.</value></data>
   <data name="ClockState_NotStarted" xml:space="preserve"><value>Ej startad</value></data>
   <data name="ClockState_Running" xml:space="preserve"><value>Går</value></data>
+  <data name="Weekday_Monday" xml:space="preserve"><value>Må</value></data>
+  <data name="Weekday_Tuesday" xml:space="preserve"><value>Ti</value></data>
+  <data name="Weekday_Wednesday" xml:space="preserve"><value>On</value></data>
+  <data name="Weekday_Thursday" xml:space="preserve"><value>To</value></data>
+  <data name="Weekday_Friday" xml:space="preserve"><value>Fr</value></data>
+  <data name="Weekday_Saturday" xml:space="preserve"><value>Lö</value></data>
+  <data name="Weekday_Sunday" xml:space="preserve"><value>Sö</value></data>
   <data name="ClockState_Stopped" xml:space="preserve"><value>Stoppad</value></data>
   <data name="ClockState_Paused" xml:space="preserve"><value>Pausad</value></data>
   <data name="ClockState_Break" xml:space="preserve"><value>Uppehåll</value></data>

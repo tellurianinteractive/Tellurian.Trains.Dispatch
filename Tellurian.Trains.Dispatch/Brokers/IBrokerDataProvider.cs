@@ -64,6 +64,16 @@ public interface IBrokerDataProvider
         Task.FromResult(TimeSpan.Zero);
 
     /// <summary>
+    /// Gets the weekday of the schedule's first session or day, the timetable's start day.
+    /// </summary>
+    /// <remarks>
+    /// A clock that gives weekdays instead of session numbers tells the operating day with it: the first session is on
+    /// this weekday, the second on the next, and so on. The default is Monday.
+    /// </remarks>
+    Task<DayOfWeek> GetFirstSessionWeekdayAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(DayOfWeek.Monday);
+
+    /// <summary>
     /// Gets the <see cref="TrainSection">train sections</see>: where each train runs between the calls it is cleared at,
     /// and which dispatchers clear it, using the calls from <see cref="GetTrainStationCallsAsync(CancellationToken)"/>.
     /// </summary>
