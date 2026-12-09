@@ -23,9 +23,11 @@ public static class TrainSectionExtensions
         /// <summary>
         /// True while the section still has dispatching to be done: it is visible, and its train is not canceled or
         /// aborted before departing. A train canceled or aborted after departing is still to be cleared from the line.
+        /// A section no one marks, between stations dispatched by phone, is never awaiting dispatch.
         /// </summary>
         public bool IsAwaitingDispatch =>
             trainSection.IsVisibleForDispatcher &&
+            !trainSection.IsOnlyByPhone &&
             !(trainSection.Train.IsCanceledOrAborted && trainSection.State < DispatchState.Departed);
 
         /// <summary>The scheduled departure in the whole period of operating days, see <see cref="Utilities.UtilityExtensions"/>.</summary>
@@ -55,10 +57,13 @@ public static class TrainSectionExtensions
         /// <summary>
         /// The dispatcher at the train's start, who mans and cancels it: for its first section, the dispatcher of the
         /// station it starts at, or, where it starts at a place without a dispatcher, the dispatcher who lets it go
-        /// (departs it, or accepts it when the driver calls). Null for a later section.
+        /// (departs it, or accepts it when the driver calls). Where it starts at a station dispatched by phone, the
+        /// dispatcher with a tablet at the other end of the line, who only cancels it: its manning is not checked
+        /// (<see cref="Train.StartsByPhone"/>). Null for a later section.
         /// </summary>
         public IDispatcher? StartDispatcher =>
             !trainSection.IsFirst ? null :
+            trainSection.Departure.At is Station { IsDispatchedByPhone: true } ? trainSection.TabletDispatcher :
             trainSection.Departure.At is Station { Dispatcher: { } atStart } ? atStart :
             trainSection.DepartingDispatcher ?? trainSection.AcceptingDispatcher;
 
@@ -79,11 +84,42 @@ public static class TrainSectionExtensions
 
         /// <summary>
         /// True if Previous section has departed or arrived, allowing dispatch actions on this section.
-        /// Always true for the first section (no previous).
+        /// Always true for the first section (no previous), and after a section no one marks, such as between two
+        /// stations dispatched by phone (<see cref="TrainSection.IsOnlyByPhone"/>): the phone call tells.
         /// </summary>
         public bool IsPreviousDeparted =>
             trainSection.Previous is null ||
-            trainSection.Previous.State >= DispatchState.Departed;
+            trainSection.Previous.State >= DispatchState.Departed ||
+            trainSection.Previous.IsOnlyByPhone;
+
+        /// <summary>
+        /// True when the line of the section has room for the train: always, except on a line to a station dispatched
+        /// by phone, where only one train at a time may be accepted or on its way between the two stations, and on a
+        /// double track one in each direction. The other station cannot see the line, so the next train waits until
+        /// the last one is marked as arrived.
+        /// </summary>
+        public bool HasRoomAmong(IEnumerable<TrainSection> sections) =>
+            !trainSection.IsByPhone ||
+            !sections.Any(other =>
+                other.Id != trainSection.Id &&
+                other.State is DispatchState.Accepted or DispatchState.Departed &&
+                other.IsOnSameLineAs(trainSection) &&
+                (!trainSection.IsOnDoubleTrack || other.FromStation?.Id == trainSection.FromStation?.Id));
+
+        /// <summary>
+        /// True when the sections are cleared between the same two stations, in either direction.
+        /// </summary>
+        public bool IsOnSameLineAs(TrainSection other) =>
+            trainSection.FromStation is { } from && trainSection.ToStation is { } to &&
+            other.FromStation is { } otherFrom && other.ToStation is { } otherTo &&
+            (from.Id == otherFrom.Id && to.Id == otherTo.Id || from.Id == otherTo.Id && to.Id == otherFrom.Id);
+
+        /// <summary>
+        /// True when every track stretch of the section has more than one open track.
+        /// </summary>
+        public bool IsOnDoubleTrack =>
+            trainSection.TrackStretches.Count > 0 &&
+            trainSection.TrackStretches.All(stretch => stretch.Tracks.Count(track => !track.Direction.IsClosed) > 1);
 
         /// <summary>
         /// The other end of the section, seen from the station: the station of the dispatcher at the other end,

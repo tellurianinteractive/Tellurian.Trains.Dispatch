@@ -10,6 +10,7 @@ public static class DispatchEventTypes
     public const string ControlPointPassed = "ControlPointPassed";
     public const string TrainSectionCleared = "TrainSectionCleared";
     public const string ClockChanged = "ClockChanged";
+    public const string DispatcherChanged = "DispatcherChanged";
 }
 
 /// <summary>
@@ -91,6 +92,24 @@ public record ClockChangedEvent : DispatchEvent
     /// The clock's operating day (session), time and state.
     /// </summary>
     public required ClockData Clock { get; init; }
+}
+
+/// <summary>
+/// Event for a station set to be dispatched by phone, or with a tablet again, for every dispatcher
+/// (<see cref="DispatchEvent.AffectedDispatcherIds"/> is empty): who does what on the lines to it follows. It concerns
+/// no train section: TrainSectionId is 0.
+/// </summary>
+public record DispatcherChangedEvent : DispatchEvent
+{
+    /// <summary>
+    /// The id of the station's dispatcher.
+    /// </summary>
+    public required int DispatcherId { get; init; }
+
+    /// <summary>
+    /// True when the station is now dispatched by phone.
+    /// </summary>
+    public required bool IsDispatchedByPhone { get; init; }
 }
 
 /// <summary>

@@ -18,6 +18,7 @@ namespace Tellurian.Trains.Dispatch.Data.Csv;
 /// <list type="bullet">
 /// <item><description>Dispatch state changes (Requested, Accepted, Rejected, Revoked, Departed, Arrived, Canceled)</description></item>
 /// <item><description>Pass events when trains pass signal-controlled places</description></item>
+/// <item><description>Stations dispatched by phone</description></item>
 /// </list>
 /// </para>
 /// <para>
@@ -25,7 +26,7 @@ namespace Tellurian.Trains.Dispatch.Data.Csv;
 /// reading all records and applying them in timestamp order.
 /// </para>
 /// </remarks>
-public class CsvDispatchStateProvider : IDispatchStateProvider, IDisposable
+public partial class CsvDispatchStateProvider : IDispatchStateProvider, IDisposable
 {
     private const string DefaultFileName = "dispatch-state.csv";
 
@@ -74,6 +75,17 @@ public class CsvDispatchStateProvider : IDispatchStateProvider, IDisposable
     }
 
     /// <inheritdoc />
+    public async Task RecordDispatchedByPhoneAsync(int stationId, bool isDispatchedByPhone, CancellationToken cancellationToken = default)
+    {
+        var record = CsvDispatchStateRecord.ForDispatchedByPhone(stationId, isDispatchedByPhone);
+        await WriteRecordAsync(record).ConfigureAwait(false);
+        LogDispatchedByPhone(stationId, isDispatchedByPhone);
+    }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Recorded station {StationId} dispatched by phone: {IsDispatchedByPhone}")]
+    private partial void LogDispatchedByPhone(int stationId, bool isDispatchedByPhone);
+
+    /// <inheritdoc />
     public async Task ApplyStateAsync(
         Dictionary<int, TrainSection> sections,
         Dictionary<int, Train> trains,
@@ -92,7 +104,7 @@ public class CsvDispatchStateProvider : IDispatchStateProvider, IDisposable
 
         foreach (var record in records)
         {
-            ApplyRecord(record, sections);
+            ApplyRecord(record, sections, operationPlaces);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -101,8 +113,15 @@ public class CsvDispatchStateProvider : IDispatchStateProvider, IDisposable
         }
     }
 
-    private static void ApplyRecord(CsvDispatchStateRecord record, Dictionary<int, TrainSection> sections)
+    private static void ApplyRecord(CsvDispatchStateRecord record, Dictionary<int, TrainSection> sections, Dictionary<int, OperationPlace> operationPlaces)
     {
+        if (record.ChangeType == DispatchStateChangeType.DispatchedByPhone)
+        {
+            if (record.StationId is { } stationId && operationPlaces.TryGetValue(stationId, out var place) && place is Station station)
+                station.IsDispatchedByPhone = record.IsDispatchedByPhone == true;
+            return;
+        }
+
         if (!sections.TryGetValue(record.SectionId, out var section))
             return;
 

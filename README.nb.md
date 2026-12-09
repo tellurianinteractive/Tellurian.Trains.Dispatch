@@ -101,6 +101,23 @@ Togledere samhandler gjennom eksplisitte handlinger. **Handlingstilstandsmaskine
 
 Hver togleder ser kun de handlingene de er autorisert til å utføre.
 
+## Stasjoner som klareres per telefon
+
+En stasjon der toglederen ikke har nettbrett eller datamaskin, markeres som **klareres per telefon** (på startsiden,
+eller med `IBroker.SetDispatchedByPhoneAsync`; beholdes ved omstart). Toglederen i den andre enden av hver strekning
+dit gjør dens del i appen, etter en telefonsamtale:
+
+- **Sende et tog dit:** et tog som starter her, må fortsatt være bemannet. Det bes ikke om noe: etter samtalen tar
+  toglederen imot toget på vegne av telefonstasjonen, markerer det som avgått, og som ankommet når telefonstasjonen har
+  bekreftet ankomsten.
+- **Ta imot et tog derfra:** telefonstasjonen ringer, og å ta imot toget er klarsignalet: det er på vei, siden ingen
+  avgang markeres fra telefonstasjonen. Toglederen markerer det som ankommet og bekrefter det per telefon.
+- **Ett tog om gangen:** på en strekning til en telefonstasjon kan ingen tog tas imot mens et annet er tatt imot eller
+  på vei mellom de to stasjonene (på dobbeltspor ett i hver retning), før det er markert som ankommet.
+- Et tog som starter ved en telefonstasjon, regnes som bemannet; den andre enden kan innstille det.
+- Flere telefonstasjoner kan ligge etter hverandre, eller på begge sider av en stasjon: ingen markerer togene mellom to
+  telefonstasjoner, og togets neste delstrekning venter ikke på dem.
+
 ## Kapasitetshåndtering
 
 Biblioteket håndhever kapasitetsbegrensninger på sporstrekningsnivå:

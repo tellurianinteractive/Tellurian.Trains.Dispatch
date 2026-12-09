@@ -101,6 +101,25 @@ Fahrdienstleiter interagieren durch explizite Aktionen. Die **Aktionszustandsmas
 
 Jeder Fahrdienstleiter sieht nur die Aktionen, zu deren Ausführung er berechtigt ist.
 
+## Bahnhöfe mit Abfertigung per Telefon
+
+Ein Bahnhof, dessen Fahrdienstleiter kein Tablet und keinen Computer hat, wird als **per Telefon abgefertigt**
+markiert (auf der Startseite oder mit `IBroker.SetDispatchedByPhoneAsync`; bleibt bei einem Neustart erhalten). Der
+Fahrdienstleiter am anderen Ende jeder Strecke dorthin übernimmt nach einem Anruf seinen Teil in der App:
+
+- **Einen Zug dorthin schicken:** Ein Zug, der hier beginnt, muss weiterhin besetzt sein. Es wird nichts angefragt:
+  Nach dem Anruf nimmt der Fahrdienstleiter den Zug im Namen des Telefonbahnhofs an, meldet ihn ab und meldet seine
+  Ankunft, sobald der Telefonbahnhof sie bestätigt hat.
+- **Einen Zug von dort annehmen:** Der Telefonbahnhof ruft an, und die Annahme ist die Abfahrerlaubnis: Der Zug ist
+  unterwegs, da vom Telefonbahnhof keine Abfahrt gemeldet wird. Der Fahrdienstleiter meldet die Ankunft und bestätigt
+  sie per Telefon.
+- **Ein Zug nach dem anderen:** Auf einer Strecke zu einem Telefonbahnhof kann kein Zug angenommen werden, solange ein
+  anderer angenommen oder zwischen den beiden Bahnhöfen unterwegs ist (bei zweigleisiger Strecke einer je Richtung),
+  bis seine Ankunft gemeldet ist.
+- Ein Zug, der an einem Telefonbahnhof beginnt, gilt als besetzt; das andere Ende kann ihn ausfallen lassen.
+- Mehrere Telefonbahnhöfe können hintereinander oder auf beiden Seiten eines Bahnhofs liegen: Zwischen zwei
+  Telefonbahnhöfen meldet niemand die Züge, und der nächste Abschnitt des Zuges wartet nicht auf sie.
+
 ## Kapazitätsmanagement
 
 Die Bibliothek erzwingt Kapazitätsbeschränkungen auf Streckenabschnittsebene:

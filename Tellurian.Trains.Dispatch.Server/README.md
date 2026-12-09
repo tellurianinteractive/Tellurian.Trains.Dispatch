@@ -8,7 +8,9 @@ and serves the dispatcher GUI.
 The server serves the dispatcher GUI (`Tellurian.Trains.Dispatch.Client`, Blazor WebAssembly) at its root, by default on port 80:
 open `http://<the server's address>/` in a browser on any tablet or computer on the layout's network.
 
-- The start page lists the stations that have a dispatcher. Select the station you work.
+- The start page lists the stations that have a dispatcher. Select the station you work. A station without a tablet
+  is ticked **By phone**: the dispatchers at the other end of its lines then do its part, after a call (see the
+  library's README, *Stations Dispatched by Phone*), and its trains say "by phone" under where they come from or run to.
 - When there is no timetable, the start page asks for it instead: upload the plan file saved by the Timetable Planner,
   and give the clock's server address and name. The plan is converted to a database and loaded at once, without a
   restart, and the page then lists the stations (see [Setup](#setup)). There is no timetable when no data source is
@@ -100,10 +102,22 @@ Returns the stations that have a dispatcher, by name, with links to their detail
     "id": 1,
     "signature": "A",
     "stationName": "Ankeborg",
-    "href": "/api/v1/dispatchers/1"
+    "href": "/api/v1/dispatchers/1",
+    "isDispatchedByPhone": false,
+    "byPhone": "/api/v1/dispatchers/1/by-phone"
   }
 ]
 ```
+
+#### Set a station to be dispatched by phone
+```
+POST /api/v1/dispatchers/{id}/by-phone
+DELETE /api/v1/dispatchers/{id}/by-phone
+```
+`POST` sets the station to be dispatched by phone, having no tablet; `DELETE` sets it back to its tablet. Follow the
+`byPhone` link of the station. It is kept on a restart, and a `DispatcherChanged` event tells every client.
+
+**Response:** `200 OK` with the station as listed; `404 Not Found` if the dispatcher does not exist.
 
 #### Get dispatcher details
 ```
@@ -336,6 +350,19 @@ Sent to every dispatcher when the clock's time or state changes, since which tra
 ```
 
 An event with no affected dispatchers is for all of them.
+
+### DispatcherChanged
+Sent to every dispatcher when a station is set to be dispatched by phone, or with its tablet again, since who does
+what on the lines to it follows.
+
+```json
+{
+  "eventType": "DispatcherChanged",
+  "dispatcherId": 3,
+  "isDispatchedByPhone": true,
+  "affectedDispatcherIds": []
+}
+```
 
 ### connected
 Sent as soon as a client subscribes, with no data, so that the client knows the stream is open:

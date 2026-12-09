@@ -25,6 +25,17 @@ public record DispatcherSummaryData
     /// HATEOAS link to the dispatcher's detailed view.
     /// </summary>
     public required string Href { get; init; }
+
+    /// <summary>
+    /// True when the station has no tablet and is dispatched by phone: the neighbouring stations do its part.
+    /// </summary>
+    public bool IsDispatchedByPhone { get; init; }
+
+    /// <summary>
+    /// HATEOAS link to set whether the station is dispatched by phone: POST to set it, DELETE to dispatch with a
+    /// tablet again.
+    /// </summary>
+    public required string ByPhone { get; init; }
 }
 
 /// <summary>
@@ -62,6 +73,12 @@ public record DispatcherData
     /// HATEOAS link to the SSE events stream for this dispatcher.
     /// </summary>
     public required string Events { get; init; }
+
+    /// <summary>
+    /// True when the station has no tablet and is dispatched by phone: the neighbouring stations do its part, and
+    /// its own lists have nothing to do.
+    /// </summary>
+    public bool IsDispatchedByPhone { get; init; }
 
     /// <summary>
     /// The clock the lists are for: its operating day (session), time and state.

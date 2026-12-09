@@ -18,6 +18,13 @@ public record Station(string Name, string Signature)
     /// </summary>
     public IDispatcher Dispatcher { get; internal set; } = default!;
     public bool IsManned { get; init; } = true;
+
+    /// <summary>
+    /// True when the station's dispatcher has no tablet or computer and dispatches by phone: the dispatcher at the
+    /// other end of each line does the station's part (see <see cref="TrainSection.PhoneStation"/>). Set for the
+    /// session, as the meeting is equipped, by <see cref="Brokers.IBroker.SetDispatchedByPhoneAsync"/>.
+    /// </summary>
+    public bool IsDispatchedByPhone { get; set; }
     public override bool IsControlled => true;
 
     /// <summary>

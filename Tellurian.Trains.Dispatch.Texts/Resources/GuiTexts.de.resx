@@ -93,4 +93,8 @@
   <data name="TrainState_Aborted" xml:space="preserve"><value>Abgebrochen</value></data>
   <data name="DepartedFrom" xml:space="preserve"><value>Abgefahren in {0}</value></data>
   <data name="TrainState_Completed" xml:space="preserve"><value>Beendet</value></data>
+  <data name="ByPhone" xml:space="preserve"><value>per Telefon</value></data>
+  <data name="DispatchedByPhone" xml:space="preserve"><value>Per Telefon abgefertigt: die Nachbarbahnhöfe übernehmen den Teil dieses Bahnhofs.</value></data>
+  <data name="ByPhoneChoice" xml:space="preserve"><value>Per Telefon</value></data>
+  <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Kein Tablet im Bahnhof: er wird per Telefon abgefertigt, und die Nachbarbahnhöfe übernehmen seinen Teil.</value></data>
 </root>

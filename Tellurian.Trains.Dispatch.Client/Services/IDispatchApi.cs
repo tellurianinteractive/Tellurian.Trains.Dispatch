@@ -9,6 +9,7 @@ public interface IDispatchApi
     Task<StationDisplayData?> GetStationAsync(int id, string trainsAhead, string? view, string? order, CancellationToken cancellationToken = default);
     Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default);
     Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default);
+    Task SetDispatchedByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone, CancellationToken cancellationToken = default);
     Task<SetupData> GetSetupAsync(CancellationToken cancellationToken = default);
     Task<SetupResultData> LoadPlanAsync(IBrowserFile planFile, string clockServerUrl, string clockName, CancellationToken cancellationToken = default);
 }

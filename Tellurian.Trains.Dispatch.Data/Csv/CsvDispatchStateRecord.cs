@@ -10,7 +10,9 @@ public enum DispatchStateChangeType
     /// <summary>Dispatch state changed (Requested, Accepted, Departed, Arrived, etc.)</summary>
     State,
     /// <summary>Train passed a signal-controlled place.</summary>
-    Pass
+    Pass,
+    /// <summary>A station was set to be dispatched by phone, or with a tablet again.</summary>
+    DispatchedByPhone
 }
 
 /// <summary>
@@ -18,7 +20,8 @@ public enum DispatchStateChangeType
 /// </summary>
 /// <remarks>
 /// CSV format:
-/// Timestamp,ChangeType,SectionId,State,TrackStretchIndex,SignalPlaceId
+/// Timestamp,ChangeType,SectionId,State,TrackStretchIndex,SignalPlaceId,StationId,IsDispatchedByPhone
+/// The last two columns are missing in files written before stations could be dispatched by phone, and read as empty.
 /// </remarks>
 [CsvRecord]
 public partial class CsvDispatchStateRecord
@@ -54,6 +57,16 @@ public partial class CsvDispatchStateRecord
     public int? SignalPlaceId { get; set; }
 
     /// <summary>
+    /// Station identifier (for DispatchedByPhone changes).
+    /// </summary>
+    public int? StationId { get; set; }
+
+    /// <summary>
+    /// True when the station is dispatched by phone, false when with a tablet again (for DispatchedByPhone changes).
+    /// </summary>
+    public bool? IsDispatchedByPhone { get; set; }
+
+    /// <summary>
     /// Creates a record for a dispatch state change.
     /// </summary>
     public static CsvDispatchStateRecord ForStateChange(int sectionId, DispatchState state, int? trackStretchIndex = null) => new()
@@ -75,5 +88,16 @@ public partial class CsvDispatchStateRecord
         SectionId = sectionId,
         SignalPlaceId = signalPlaceId,
         TrackStretchIndex = newTrackStretchIndex
+    };
+
+    /// <summary>
+    /// Creates a record for a station set to be dispatched by phone, or with a tablet again.
+    /// </summary>
+    public static CsvDispatchStateRecord ForDispatchedByPhone(int stationId, bool isDispatchedByPhone) => new()
+    {
+        Timestamp = DateTimeOffset.UtcNow,
+        ChangeType = DispatchStateChangeType.DispatchedByPhone,
+        StationId = stationId,
+        IsDispatchedByPhone = isDispatchedByPhone
     };
 }

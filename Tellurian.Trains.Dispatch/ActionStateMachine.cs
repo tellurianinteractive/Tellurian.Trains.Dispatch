@@ -9,9 +9,11 @@ namespace Tellurian.Trains.Dispatch;
 /// </summary>
 /// <remarks>
 /// The roles (who requests, accepts, departs and marks the arrival) depend on the
-/// <see cref="TrainSectionKind"/> of the section, see <see cref="TrainSection.RequestingDispatcher"/> and the others.
+/// <see cref="TrainSectionKind"/> of the section, see <see cref="TrainSection.RequestingDispatcher"/> and the others,
+/// and on whether an end of it is dispatched by phone (<see cref="TrainSection.PhoneStation"/>).
 /// </remarks>
-internal sealed class ActionStateMachine : IActionProvider
+/// <param name="sections">All train sections, for the room on lines dispatched by phone (see <see cref="TrainSectionExtensions"/>, HasRoomAmong).</param>
+internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> sections) : IActionProvider
 {
     public IEnumerable<ActionContext> GetAvailableActions(TrainSection section, IDispatcher dispatcher) =>
         GetActions(section, dispatcher).DistinctBy(a => (a.Action, a.PassTarget?.Id));
@@ -20,7 +22,7 @@ internal sealed class ActionStateMachine : IActionProvider
     public IEnumerable<ActionContext> GetAllAvailableActions(TrainSection section) =>
         section.Dispatchers.SelectMany(dispatcher => GetAvailableActions(section, dispatcher));
 
-    private static IEnumerable<ActionContext> GetActions(TrainSection section, IDispatcher dispatcher)
+    private IEnumerable<ActionContext> GetActions(TrainSection section, IDispatcher dispatcher)
     {
         foreach (var action in GetDispatchActions(section, dispatcher))
             yield return action;
@@ -40,11 +42,13 @@ internal sealed class ActionStateMachine : IActionProvider
 
     private static bool Is(IDispatcher? role, IDispatcher dispatcher) => role is not null && role.Id == dispatcher.Id;
 
+    private bool HasRoom(TrainSection section) => section.HasRoomAmong(sections());
+
     /// <summary>
     /// Gets the dispatch actions available to the dispatcher in its roles for the section.
     /// For non-first sections, dispatch actions are only available after Previous section has departed.
     /// </summary>
-    private static IEnumerable<ActionContext> GetDispatchActions(TrainSection section, IDispatcher dispatcher)
+    private IEnumerable<ActionContext> GetDispatchActions(TrainSection section, IDispatcher dispatcher)
     {
         if (!section.Train.IsDispatchable) yield break;
         if (!section.IsPreviousDeparted) yield break;
@@ -61,12 +65,18 @@ internal sealed class ActionStateMachine : IActionProvider
             case DispatchState.Revoked:
                 if (isRequesting)
                     yield return new ActionContext(section, DispatchAction.Request, dispatcher);
-                if (section.Kind == TrainSectionKind.OneDispatcherInbound && isAccepting)
+                if (section.IsAcceptTheGo && isAccepting)
                 {
-                    // The driver asks by phone; accepting is the go.
-                    yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
+                    // The driver or the phone station asks by phone; accepting is the go.
+                    if (HasRoom(section))
+                        yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
                     if (section.State != DispatchState.Rejected)
                         yield return new ActionContext(section, DispatchAction.Reject, dispatcher);
+                }
+                else if (section.IsByPhone && isAccepting && HasRoom(section))
+                {
+                    // Sending to a phone station: accepting on its behalf, once it has said yes on the phone.
+                    yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
                 }
                 if (section.Kind == TrainSectionKind.OneDispatcherOutbound && isDeparting)
                     yield return new ActionContext(section, DispatchAction.Depart, dispatcher);
@@ -75,7 +85,8 @@ internal sealed class ActionStateMachine : IActionProvider
             case DispatchState.Requested:
                 if (isAccepting)
                 {
-                    yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
+                    if (HasRoom(section))
+                        yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
                     yield return new ActionContext(section, DispatchAction.Reject, dispatcher);
                 }
                 if (isRequesting)
@@ -111,9 +122,11 @@ internal sealed class ActionStateMachine : IActionProvider
         if (section.State != DispatchState.Departed) yield break;
         if (section.IsOnLastTrackStretch) yield break;
 
-        // Check if the next control point is a SignalControlledPlace controlled by this dispatcher
+        // Check if the next control point is a SignalControlledPlace controlled by this dispatcher; the signals of a
+        // station dispatched by phone are marked by the dispatcher who marks the arrival.
         var nextControlPoint = section.NextControlPoint;
-        if (nextControlPoint is SignalControlledPlace scp && scp.ControlledBy?.Id == dispatcher.Id)
+        if (nextControlPoint is SignalControlledPlace scp &&
+            Is(scp.ControlledBy.IsByPhone ? section.ArrivingDispatcher : scp.ControlledBy, dispatcher))
         {
             yield return new ActionContext(section, DispatchAction.Pass, dispatcher, scp);
         }
@@ -155,8 +168,10 @@ internal sealed class ActionStateMachine : IActionProvider
         else if (!section.IsFirst)
         {
             // Non-first sections: Aborted when running, canceling the train from the station it departs from in the
-            // section; so never at the train's final station.
-            if (trainState == TrainState.Running && Is(section.DepartureDispatcher, dispatcher))
+            // section; so never at the train's final station. From a station dispatched by phone, by the dispatcher at
+            // the other end.
+            var aborting = section.DepartureDispatcher.IsByPhone ? section.TabletDispatcher : section.DepartureDispatcher;
+            if (trainState == TrainState.Running && Is(aborting, dispatcher))
             {
                 yield return new ActionContext(section, DispatchAction.Abort, dispatcher);
             }

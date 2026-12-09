@@ -92,6 +92,17 @@ Normal sections between consecutive calls at the stations of a `DispatchStretch`
   the points, a place the dispatcher works alone). Outbound: done when departed. Inbound: the driver phones;
   accepting is the go (state Departed), then arrive.
 
+### Stations dispatched by phone
+A station whose dispatcher has no tablet is set to be dispatched by phone at run time (`Station.IsDispatchedByPhone`,
+`IBroker.SetDispatchedByPhoneAsync`, the start page's checkbox; recorded by the dispatch state provider and kept on a
+restart). It is meeting equipment, not a plan rule, so it is Dispatch's own. The dispatcher at the other end of each
+line (`TrainSection.TabletDispatcher`) takes the phone station's part (`PhoneStation`, `IsByPhone`): nothing is
+requested; accepting is on the phone station's behalf; when the phone station sends the train, accepting is the go
+(`IsAcceptTheGo`, as for OneDispatcherInbound) and there is no departure; the tablet dispatcher marks the arrival, aborts,
+and passes the phone station's signals. One train at a time on such a line, one per direction on a double track
+(`HasRoomAmong`). A train starting at a phone station is regarded as manned (`Train.StartsByPhone`). A section between two
+phone stations (`IsOnlyByPhone`) is marked by no one: the next section does not wait for it, and it is never awaiting dispatch.
+
 Only signals a dispatcher controls divide a section into blocks; places without (industrial areas, unmanned stations,
 driver-worked signals) are passed automatically. The data provider presents a leg a dispatcher clears alone up to a
 junction they work from afar together with the leg beyond it (e.g. Gårdsjö → Tjärby → Rotebro is one Normal section).

@@ -105,6 +105,23 @@ Dispatchers interact through explicit actions. The **ActionStateMachine** determ
 
 Each dispatcher sees only the actions they are authorized to perform.
 
+## Stations Dispatched by Phone
+
+A station whose dispatcher has no tablet or computer is set to be **dispatched by phone** (on the start page, or
+`IBroker.SetDispatchedByPhoneAsync`; kept on a restart). The dispatcher at the other end of each line to it does its
+part in the app, after a phone call:
+
+- **Sending a train to it:** a train starting here must still be manned. Nothing is requested: after the call, the
+  dispatcher accepts the train on the phone station's behalf, marks it as departed, and marks it as arrived when the
+  phone station confirms the arrival.
+- **Receiving a train from it:** the phone station calls, and accepting the train is the go: it is on its way, as there
+  is no departure from the phone station. The dispatcher marks it as arrived, and confirms that by phone.
+- **One train at a time:** on a line to a phone station, no train can be accepted while another is accepted or on its
+  way between the two stations (on a double track, one in each direction), until it is marked as arrived.
+- A train starting at a phone station is regarded as manned; the other end can cancel it.
+- Several phone stations may be in a row, or on both sides of a station: no one marks the trains between two phone
+  stations, and the train's next section does not wait for them.
+
 ## Capacity Management
 
 The library enforces capacity constraints at the TrackStretch level:

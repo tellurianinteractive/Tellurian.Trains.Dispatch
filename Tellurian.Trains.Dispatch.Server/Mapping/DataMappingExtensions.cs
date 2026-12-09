@@ -16,7 +16,9 @@ public static class DataMappingExtensions
             Id = dispatcher.Id,
             Signature = dispatcher.Signature,
             StationName = dispatcher.Name,
-            Href = $"{ApiBase}/dispatchers/{dispatcher.Id}"
+            Href = $"{ApiBase}/dispatchers/{dispatcher.Id}",
+            IsDispatchedByPhone = dispatcher.Station.IsDispatchedByPhone,
+            ByPhone = $"{ApiBase}/dispatchers/{dispatcher.Id}/by-phone"
         };
 
         // The dispatcher's lists at a moment of operation: every delayed train and at most maxAhead ahead. When the
@@ -61,6 +63,7 @@ public static class DataMappingExtensions
                 PreferredLanguage = station.PreferredLanguage,
                 Self = $"{ApiBase}/dispatchers/{dispatcher.Id}",
                 Events = $"{ApiBase}/events?dispatcherId={dispatcher.Id}",
+                IsDispatchedByPhone = station.IsDispatchedByPhone,
                 Clock = clock.ToData(),
                 Sides = [.. directions.SidesOf(panes).Select(side => new PaneSideData
                 {
@@ -122,6 +125,7 @@ public static class DataMappingExtensions
                 ScheduledArrival = FormatTime(section.Arrival.Scheduled.ArrivalTime),
                 CurrentTrackStretch = section.CurrentTrackStretchIndex,
                 TotalTrackStretches = section.TotalTrackStretches,
+                IsByPhone = section.IsByPhone,
                 Actions = [.. actions.Select(a => a.ToData())]
             };
         }

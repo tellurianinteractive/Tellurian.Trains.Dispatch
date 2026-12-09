@@ -31,11 +31,17 @@ else
     <ul class="stations">
         @foreach (var station in _stations)
         {
-            <li>
+            <li class="@(station.IsDispatchedByPhone ? "by-phone" : null)">
                 <a href="stations/@station.Id">
                     <span class="signature">@station.Signature</span>
                     <span class="name">@station.StationName</span>
                 </a>
+                <label class="by-phone-choice" title="@T["ByPhoneChoiceTitle"]">
+                    <input type="checkbox" checked="@station.IsDispatchedByPhone" disabled="@_busy"
+                           @onchange="e => SetByPhoneAsync(station, e.Value is true)" />
+                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                    @T["ByPhoneChoice"]
+                </label>
             </li>
         }
     </ul>
@@ -46,6 +52,7 @@ else
     private IReadOnlyList<DispatcherSummaryData>? _stations;
     private SetupData? _setup;
     private bool _failed;
+    private bool _busy;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -64,6 +71,29 @@ else
         catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
         {
             // The page is closed.
+        }
+    }
+
+    // A station without a tablet is dispatched by phone; the server tells every open station page.
+    private async Task SetByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone)
+    {
+        _busy = true;
+        try
+        {
+            await Api.SetDispatchedByPhoneAsync(station, isDispatchedByPhone, _cancellation.Token);
+            _stations = await Api.GetDispatchersAsync(_cancellation.Token);
+        }
+        catch (HttpRequestException)
+        {
+            _failed = true;
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            // The page is closed.
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 

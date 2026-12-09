@@ -71,5 +71,17 @@ public interface IBroker
     IEnumerable<ActionContext> GetArrivalActionsFor(IDispatcher dispatcher, int maxItems);
     IEnumerable<ActionContext> GetDepartureActionsFor(IDispatcher dispatcher, int maxItems);
     IEnumerable<IDispatcher> GetDispatchers();
+
+    /// <summary>
+    /// Sets whether a station is dispatched by phone, its dispatcher having no tablet or computer (see
+    /// <see cref="Trains.Station.IsDispatchedByPhone"/>), and records it, so that it is kept on a restart.
+    /// </summary>
+    /// <param name="dispatcherId">The id of the station's dispatcher.</param>
+    /// <param name="isDispatchedByPhone">True when dispatched by phone, false when with a tablet.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The station, or a failure when there is no dispatcher with the id, or when the broker does not
+    /// support it.</returns>
+    Task<Option<Trains.Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Option<Trains.Station>.Fail("Dispatching by phone is not supported."));
     Task InitAsync(bool isRestart, CancellationToken cancellationToken = default);
 }

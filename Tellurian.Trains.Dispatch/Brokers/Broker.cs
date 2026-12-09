@@ -22,7 +22,7 @@ public class Broker(
     private readonly ILogger<Broker> _logger = logger;
     private static readonly object NoPane = new(); // The pane of trains when there is only one.
 
-    private readonly ActionStateMachine _actionStateMachine = new();
+    private ActionStateMachine ActionStateMachine => field ??= new(() => _trainSections.Values);
 
     private Dictionary<int, DispatchStretch> _dispatchStretches = [];
     private Dictionary<int, TrainSection> _trainSections = [];
@@ -106,7 +106,7 @@ public class Broker(
 
 
     public IEnumerable<ActionContext> GetActionsFor(TrainSection section, IDispatcher dispatcher) =>
-        _actionStateMachine.GetAvailableActions(section, dispatcher);
+        ActionStateMachine.GetAvailableActions(section, dispatcher);
 
     public IEnumerable<ActionContext> GetArrivalActionsFor(IDispatcher dispatcher, int maxItems) =>
         GetArrivalsFor(dispatcher, maxItems).SelectMany(ts => GetActionsFor(ts, dispatcher));
@@ -115,6 +115,17 @@ public class Broker(
         GetDeparturesFor(dispatcher, maxItems).SelectMany(ts => GetActionsFor(ts, dispatcher));
 
     public IEnumerable<IDispatcher> GetDispatchers() => _dispatchers.Values;
+
+    public async Task<Option<Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, CancellationToken cancellationToken = default)
+    {
+        if (!_dispatchers.TryGetValue(dispatcherId, out var dispatcher))
+            return Option<Station>.Fail($"Dispatcher with id {dispatcherId} not found");
+        var station = dispatcher.Station;
+        if (station.IsDispatchedByPhone == isDispatchedByPhone) return Option<Station>.Success(station);
+        station.IsDispatchedByPhone = isDispatchedByPhone;
+        await _compositeStateProvider.DispatchStateProvider.RecordDispatchedByPhoneAsync(station.Id, isDispatchedByPhone, cancellationToken).ConfigureAwait(false);
+        return Option<Station>.Success(station);
+    }
 
     public async Task InitAsync(bool isRestart, CancellationToken cancellationToken = default)
     {
@@ -225,6 +236,7 @@ public class Broker(
                 TrainSection? previous = null;
                 foreach (var trainSection in train.OrderBy(ts => ts.Departure.SequenceNumber))
                 {
+                    if (previous is null) trainSection.Train.StartStation = trainSection.Departure.At as Station;
                     trainSection.Previous = previous;
                     previous = trainSection;
                 }

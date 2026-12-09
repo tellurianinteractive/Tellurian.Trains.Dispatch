@@ -27,6 +27,9 @@ public sealed record StationDisplayData
     /// <summary>A problem to show above the lists, or null when there is none.</summary>
     public MessageData? Problem { get; init; }
 
+    /// <summary>A notice to show above the lists, such as that the station is dispatched by phone; or null.</summary>
+    public MessageData? Notice { get; init; }
+
     /// <summary>The orders the lists can be shown in, from the station's sides; empty when there is nothing to choose.</summary>
     public IReadOnlyList<ChoiceData> PaneOrders { get; init; } = [];
 

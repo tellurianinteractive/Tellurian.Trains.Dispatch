@@ -118,9 +118,49 @@ public class TrainSection
     public IDispatcher? ArrivalDispatcher => Kind == TrainSectionKind.OneDispatcherOutbound ? null : ToStation?.Dispatcher;
 
     /// <summary>
-    /// The dispatcher who requests (and may revoke) clearance for the train.
+    /// The station at an end of the section that is dispatched by phone (<see cref="Station.IsDispatchedByPhone"/>),
+    /// or null when no end is. Its part is done by <see cref="TabletDispatcher"/>, after a call: nothing is requested,
+    /// the tablet dispatcher accepts the train on the phone station's behalf and marks it as arrived. A train the
+    /// phone station sends is on its way when accepted (<see cref="IsAcceptTheGo"/>); a train sent to it is marked as
+    /// departed by the tablet dispatcher. Only one train at a time is on the line.
     /// </summary>
-    public IDispatcher? RequestingDispatcher => Kind switch
+    public Station? PhoneStation =>
+        FromStation is { IsDispatchedByPhone: true } ? FromStation :
+        ToStation is { IsDispatchedByPhone: true } ? ToStation :
+        null;
+
+    /// <summary>
+    /// True when an end of the section is dispatched by phone; see <see cref="PhoneStation"/>.
+    /// </summary>
+    public bool IsByPhone => PhoneStation is not null;
+
+    /// <summary>
+    /// The dispatcher with a tablet at the other end from the <see cref="PhoneStation"/>, who does all the
+    /// dispatching of the section. Null when the section is not dispatched by phone, or when no end has a tablet.
+    /// </summary>
+    public IDispatcher? TabletDispatcher =>
+        PhoneStation is not { } phoneStation ? null :
+        (phoneStation.Id == FromStation?.Id ? ToStation : FromStation) is { IsDispatchedByPhone: false } other ? other.Dispatcher :
+        null;
+
+    /// <summary>
+    /// True when every dispatcher of the section works by phone, such as between two phone stations: no one marks
+    /// anything in it, and the train's next section does not wait for it.
+    /// </summary>
+    public bool IsOnlyByPhone => IsByPhone && TabletDispatcher is null;
+
+    /// <summary>
+    /// True when accepting the train is the go, and the train is on its way: when the driver calls from a place the
+    /// dispatcher alone clears, or when a phone station sends the train.
+    /// </summary>
+    public bool IsAcceptTheGo =>
+        Kind == TrainSectionKind.OneDispatcherInbound ||
+        TabletDispatcher is not null && PlannedDepartingDispatcher.IsByPhone;
+
+    /// <summary>
+    /// The dispatcher who requests (and may revoke) clearance for the train. Nobody, when dispatched by phone.
+    /// </summary>
+    public IDispatcher? RequestingDispatcher => IsByPhone ? null : Kind switch
     {
         TrainSectionKind.Normal or TrainSectionKind.Leaving => FromStation?.Dispatcher,
         TrainSectionKind.Entering => ToStation?.Dispatcher,
@@ -130,7 +170,7 @@ public class TrainSection
     /// <summary>
     /// The dispatcher who accepts or rejects clearance for the train.
     /// </summary>
-    public IDispatcher? AcceptingDispatcher => Kind switch
+    public IDispatcher? AcceptingDispatcher => IsByPhone ? TabletDispatcher : Kind switch
     {
         TrainSectionKind.Normal or TrainSectionKind.Leaving or TrainSectionKind.OneDispatcherInbound => ToStation?.Dispatcher,
         TrainSectionKind.Entering => FromStation?.Dispatcher,
@@ -138,9 +178,12 @@ public class TrainSection
     };
 
     /// <summary>
-    /// The dispatcher who marks the train as departed.
+    /// The dispatcher who marks the train as departed. Nobody, when accepting is the go (<see cref="IsAcceptTheGo"/>).
     /// </summary>
-    public IDispatcher? DepartingDispatcher => Kind switch
+    public IDispatcher? DepartingDispatcher =>
+        IsByPhone ? (IsAcceptTheGo ? null : TabletDispatcher) : PlannedDepartingDispatcher;
+
+    private IDispatcher? PlannedDepartingDispatcher => Kind switch
     {
         TrainSectionKind.Normal or TrainSectionKind.Leaving or TrainSectionKind.OneDispatcherOutbound => FromStation?.Dispatcher,
         TrainSectionKind.Entering => ToStation?.Dispatcher,
@@ -150,7 +193,7 @@ public class TrainSection
     /// <summary>
     /// The dispatcher who marks the train as arrived.
     /// </summary>
-    public IDispatcher? ArrivingDispatcher => Kind switch
+    public IDispatcher? ArrivingDispatcher => IsByPhone ? TabletDispatcher : Kind switch
     {
         TrainSectionKind.Normal or TrainSectionKind.Entering or TrainSectionKind.OneDispatcherInbound => ToStation?.Dispatcher,
         TrainSectionKind.Leaving => FromStation?.Dispatcher,

@@ -101,6 +101,23 @@ Tågklarerare interagerar genom explicita åtgärder. **Åtgärdstillståndsmask
 
 Varje tågklarerare ser endast de åtgärder de är behöriga att utföra.
 
+## Stationer som klareras per telefon
+
+En station vars tågklarerare saknar surfplatta eller dator markeras som **klareras per telefon** (på startsidan, eller
+med `IBroker.SetDispatchedByPhoneAsync`; behålls vid omstart). Tågklareraren i andra änden av varje linje dit gör dess
+del i appen, efter ett telefonsamtal:
+
+- **Sända ett tåg dit:** ett tåg som börjar här måste fortfarande vara bemannat. Inget begärs: efter samtalet tar
+  tågklareraren emot tåget å telefonstationens vägnar, markerar det som avgånget, och som ankommet när telefonstationen
+  bekräftat ankomsten.
+- **Ta emot ett tåg därifrån:** telefonstationen ringer, och att ta emot tåget är klartecknet: det är på väg, eftersom
+  ingen avgång markeras från telefonstationen. Tågklareraren markerar det som ankommet och bekräftar det per telefon.
+- **Ett tåg i taget:** på en linje till en telefonstation kan inget tåg tas emot medan ett annat är mottaget eller på
+  väg mellan de två stationerna (på dubbelspår ett i varje riktning), tills det markerats som ankommet.
+- Ett tåg som börjar vid en telefonstation räknas som bemannat; andra änden kan ställa in det.
+- Flera telefonstationer kan ligga i rad, eller på båda sidor om en station: ingen markerar tågen mellan två
+  telefonstationer, och tågets nästa delsträcka väntar inte på dem.
+
 ## Kapacitetshantering
 
 Biblioteket upprätthåller kapacitetsbegränsningar på spårsträckenivå:

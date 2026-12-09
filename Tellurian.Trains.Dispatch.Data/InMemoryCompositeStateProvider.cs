@@ -145,8 +145,9 @@ public class InMemoryDispatchStateProvider : IDispatchStateProvider
 {
     private readonly List<DispatchStateChange> _stateChanges = [];
     private readonly List<PassChange> _passChanges = [];
+    private readonly Dictionary<int, bool> _dispatchedByPhone = [];
 
-    public bool HasSavedState => _stateChanges.Count > 0 || _passChanges.Count > 0;
+    public bool HasSavedState => _stateChanges.Count > 0 || _passChanges.Count > 0 || _dispatchedByPhone.Count > 0;
 
     public Task RecordDispatchStateChangeAsync(int sectionId, DispatchState state, int? trackStretchIndex = null, CancellationToken cancellationToken = default)
     {
@@ -157,6 +158,12 @@ public class InMemoryDispatchStateProvider : IDispatchStateProvider
     public Task RecordPassAsync(int sectionId, int signalControlledPlaceId, int newTrackStretchIndex, CancellationToken cancellationToken = default)
     {
         _passChanges.Add(new PassChange(sectionId, signalControlledPlaceId, newTrackStretchIndex, DateTimeOffset.UtcNow));
+        return Task.CompletedTask;
+    }
+
+    public Task RecordDispatchedByPhoneAsync(int stationId, bool isDispatchedByPhone, CancellationToken cancellationToken = default)
+    {
+        _dispatchedByPhone[stationId] = isDispatchedByPhone;
         return Task.CompletedTask;
     }
 
@@ -184,6 +191,14 @@ public class InMemoryDispatchStateProvider : IDispatchStateProvider
             }
         }
 
+        foreach (var (stationId, isDispatchedByPhone) in _dispatchedByPhone)
+        {
+            if (operationPlaces.TryGetValue(stationId, out var place) && place is Station station)
+            {
+                station.IsDispatchedByPhone = isDispatchedByPhone;
+            }
+        }
+
         return Task.CompletedTask;
     }
 
@@ -197,6 +212,7 @@ public class InMemoryDispatchStateProvider : IDispatchStateProvider
     {
         _stateChanges.Clear();
         _passChanges.Clear();
+        _dispatchedByPhone.Clear();
     }
 
     private sealed record DispatchStateChange(int SectionId, DispatchState State, int? TrackStretchIndex, DateTimeOffset Timestamp);

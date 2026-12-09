@@ -57,6 +57,11 @@ namespace Tellurian.Trains.Dispatch.Trains
         /// </summary>
         public Train? ReturnTrain { get; internal set; }
 
+        /// <summary>
+        /// The station the train is first dispatched from, when its first section departs from one; otherwise null.
+        /// </summary>
+        public Station? StartStation { get; internal set; }
+
         public void RevokeLastStateChange()
         {
             if (PreviousState is null) return;
@@ -87,9 +92,17 @@ namespace Tellurian.Trains.Dispatch.Trains
                 train.EarlierInDuty.Any(t => t.State is TrainState.Manned or TrainState.Running or TrainState.Completed);
 
             /// <summary>
-            /// The train's state as dispatchers see it: <see cref="TrainState.Manned"/> when it is manned by its duty.
+            /// True when the train is planned and starts at a station dispatched by phone, where no one checks its
+            /// manning in the app: it is regarded as manned.
             /// </summary>
-            public TrainState EffectiveState => train.IsMannedByDuty ? TrainState.Manned : train.State;
+            public bool StartsByPhone =>
+                train.State == TrainState.Planned && train.StartStation is { IsDispatchedByPhone: true };
+
+            /// <summary>
+            /// The train's state as dispatchers see it: <see cref="TrainState.Manned"/> when it is manned by its duty,
+            /// or starts at a station dispatched by phone.
+            /// </summary>
+            public TrainState EffectiveState => train.IsMannedByDuty || train.StartsByPhone ? TrainState.Manned : train.State;
 
             /// <summary>
             /// The return trains following the train from places without a dispatcher, the return train's own included.

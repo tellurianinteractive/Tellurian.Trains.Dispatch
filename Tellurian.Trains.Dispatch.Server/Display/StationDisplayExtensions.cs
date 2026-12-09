@@ -25,6 +25,7 @@ public static class StationDisplayExtensions
             Events = dispatcher.Events,
             Clock = dispatcher.Clock.ToDisplayData(texts),
             Problem = dispatcher.Problem is { } problem ? new MessageData(texts[problem], problem == OperatingDayUnknown ? "error" : "notice") : null,
+            Notice = dispatcher.IsDispatchedByPhone ? new MessageData(texts["DispatchedByPhone"], "notice") : null,
             PaneOrders = view != StationView.All && dispatcher.Sides.Sum(s => s.Panes.Count) > 1
                 ? [new ChoiceData(Unflipped, dispatcher.PaneOrderText(flipped: false), !flipped), new ChoiceData(Flipped, dispatcher.PaneOrderText(flipped: true), flipped)]
                 : [],
@@ -140,6 +141,7 @@ public static class StationDisplayExtensions
             if (item.Elsewhere is { } elsewhere) yield return texts.Format(item.IsArrival ? "ToPlace" : "FromPlace", elsewhere.Name);
             if (item.ClearedWith is { } clearedWith) yield return texts.Format("ClearedWith", clearedWith.Name);
             else if (item.IsClearedInternally) yield return texts["ClearedInternally"];
+            if (item.Section.IsByPhone) yield return texts["ByPhone"];
         }
 
         private IEnumerable<string> StateNotes(Translations texts)

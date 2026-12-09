@@ -74,6 +74,10 @@ else
     {
         <p class="message @problem.Severity" role="alert">@problem.Text</p>
     }
+    @if (_dispatcher.Notice is { } notice)
+    {
+        <p class="message @notice.Severity">@notice.Text</p>
+    }
 
     <div class="train-lists @View.ToString().ToLowerInvariant()">
         @foreach (var list in _dispatcher.Lists)

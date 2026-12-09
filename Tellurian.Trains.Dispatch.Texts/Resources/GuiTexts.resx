@@ -93,4 +93,8 @@
   <data name="TrainState_Aborted" xml:space="preserve"><value>Aborted</value><comment>Train state.</comment></data>
   <data name="DepartedFrom" xml:space="preserve"><value>Departed from {0}</value><comment>Train state of a running train not yet departed in this section; {0} is where it last departed from.</comment></data>
   <data name="TrainState_Completed" xml:space="preserve"><value>Completed</value><comment>Train state.</comment></data>
+  <data name="ByPhone" xml:space="preserve"><value>by phone</value><comment>Under where a train runs to or comes from: that station is dispatched by phone, so its part is done here after a call.</comment></data>
+  <data name="DispatchedByPhone" xml:space="preserve"><value>Dispatched by phone: the neighbouring stations do this station’s part.</value><comment>Above the lists of a station dispatched by phone, without a tablet.</comment></data>
+  <data name="ByPhoneChoice" xml:space="preserve"><value>By phone</value><comment>Checkbox on the start page by a station: it has no tablet and is dispatched by phone.</comment></data>
+  <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>No tablet at the station: it is dispatched by phone, and the neighbouring stations do its part.</value><comment>Tooltip of the checkbox by phone on the start page.</comment></data>
 </root>

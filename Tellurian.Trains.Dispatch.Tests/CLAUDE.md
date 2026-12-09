@@ -81,6 +81,18 @@ D-B-A
 That train D-B-A can depart from D but not pass B until
 train A-B-C has passed B. Both trains can have the same time at B.
 
+## Phone Stations Case
+```
+Stations A, B, C and D in a row, single track, each with a dispatcher.
+Trains A-B-C-D, A-B following it, and B-A starting at B.
+Which stations are dispatched by phone (no tablet) is set by each test.
+```
+
+### Test focus
+The dispatcher at the other end does a phone station's part: accept (no request), depart and arrive when sending;
+accepting is the go when receiving. One train at a time on the line. Several phone stations in a row, and phone
+stations on both sides of a station.
+
 ## Advanced Case
 This case is based on a part of an actual layout.
 Station signature within paranteses.

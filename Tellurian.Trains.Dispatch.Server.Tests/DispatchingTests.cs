@@ -67,6 +67,35 @@ public sealed class DispatchingTests
     }
 
     [TestMethod]
+    public async Task AStationDispatchedByPhone_HasItsPartDoneByTheOtherEnd()
+    {
+        await using var server = new DispatchServer();
+        server.Time.Changed(Day2At0500);
+        var rise = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Rse");
+        var spitenHref = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Spn").Href;
+
+        using var set = await server.CreateClient().PostAsync(rise.ByPhone, content: null, Cancellation);
+        set.EnsureSuccessStatusCode();
+
+        Assert.IsTrue((await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Rse").IsDispatchedByPhone);
+        var spiten = await server.GetDispatcherAsync($"{spitenHref}?max=all", Cancellation);
+        var withRise = spiten.Arrivals.Concat(spiten.Departures).Where(s => s.Neighbour?.Signature == "Rse").ToList();
+        Assert.IsNotEmpty(withRise);
+        Assert.IsTrue(withRise.All(s => s.IsByPhone));
+        Assert.IsFalse(withRise.SelectMany(s => s.Actions).Any(a => a.Name == "request"), "Nothing is requested from a phone station.");
+        var page = await server.GetStationDisplayAsync($"{rise.Href}/display", Cancellation);
+        Assert.IsNotNull(page.Notice, "The phone station's own page tells that it is dispatched by phone.");
+        Assert.IsNotEmpty(page.Lists.SelectMany(l => l.Rows));
+        Assert.IsEmpty(page.Lists.SelectMany(l => l.Rows).SelectMany(r => r.Buttons), "The phone station has nothing to do in the app.");
+
+        using var cleared = await server.CreateClient().DeleteAsync(rise.ByPhone, Cancellation);
+        cleared.EnsureSuccessStatusCode();
+        Assert.IsFalse((await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Rse").IsDispatchedByPhone);
+        using var unknown = await server.CreateClient().PostAsync("/api/v1/dispatchers/-1/by-phone", content: null, Cancellation);
+        Assert.AreEqual(System.Net.HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [TestMethod]
     public async Task ATrainEndingAlongTheLine_ShowsWhereItRunsAndWhoItIsClearedWith()
     {
         await using var server = new DispatchServer();

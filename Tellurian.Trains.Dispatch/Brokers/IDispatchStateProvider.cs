@@ -8,6 +8,7 @@ namespace Tellurian.Trains.Dispatch.Brokers;
 /// <list type="bullet">
 /// <item><description>Dispatch state changes (Requested, Accepted, Rejected, Revoked, Departed, Arrived, Canceled)</description></item>
 /// <item><description>Pass events when trains pass signal-controlled places</description></item>
+/// <item><description>Stations dispatched by phone</description></item>
 /// </list>
 /// </remarks>
 public interface IDispatchStateProvider : IStateProvider
@@ -29,4 +30,13 @@ public interface IDispatchStateProvider : IStateProvider
     /// <param name="newTrackStretchIndex">The new track stretch index after passing.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     Task RecordPassAsync(int sectionId, int signalControlledPlaceId, int newTrackStretchIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records whether a station is dispatched by phone (see <see cref="Trains.Station.IsDispatchedByPhone"/>), to be
+    /// applied to the station on a restart. Without an implementation, it is not kept.
+    /// </summary>
+    /// <param name="stationId">The station's ID.</param>
+    /// <param name="isDispatchedByPhone">True when dispatched by phone.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task RecordDispatchedByPhoneAsync(int stationId, bool isDispatchedByPhone, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

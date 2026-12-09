@@ -93,4 +93,8 @@
   <data name="TrainState_Aborted" xml:space="preserve"><value>Afbrudt</value></data>
   <data name="DepartedFrom" xml:space="preserve"><value>Afgået fra {0}</value></data>
   <data name="TrainState_Completed" xml:space="preserve"><value>Afsluttet</value></data>
+  <data name="ByPhone" xml:space="preserve"><value>pr. telefon</value></data>
+  <data name="DispatchedByPhone" xml:space="preserve"><value>Ekspederes pr. telefon: nabostationerne gør stationens del.</value></data>
+  <data name="ByPhoneChoice" xml:space="preserve"><value>Pr. telefon</value></data>
+  <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Ingen tablet på stationen: den ekspederes pr. telefon, og nabostationerne gør dens del.</value></data>
 </root>

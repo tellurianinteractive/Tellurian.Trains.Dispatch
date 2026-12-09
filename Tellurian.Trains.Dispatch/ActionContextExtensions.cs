@@ -18,8 +18,8 @@ public static class ActionContextExtensions
             {
                 // Dispatch actions - change TrainSection.State
                 DispatchAction.Request => context.ExecuteDispatchAction(DispatchState.Requested),
-                // On a branch, accepting the driver's call is the go: the train is on its way.
-                DispatchAction.Accept when context.Section.Kind == TrainSectionKind.OneDispatcherInbound => context.ExecuteDepart(),
+                // On a branch, accepting the driver's call is the go: the train is on its way; so too from a phone station.
+                DispatchAction.Accept when context.Section.IsAcceptTheGo => context.ExecuteDepart(),
                 DispatchAction.Accept => context.ExecuteDispatchAction(DispatchState.Accepted),
                 DispatchAction.Reject => context.ExecuteDispatchAction(DispatchState.Rejected),
                 DispatchAction.Revoke => context.ExecuteDispatchAction(DispatchState.Revoked),
@@ -74,7 +74,7 @@ public static class ActionContextExtensions
                         section.Id, DispatchState.Requested, cancellationToken: cancellationToken).ConfigureAwait(false);
                     break;
 
-                case DispatchAction.Accept when section.Kind == TrainSectionKind.OneDispatcherInbound:
+                case DispatchAction.Accept when section.State == DispatchState.Departed:
                     await stateProvider.DispatchStateProvider.RecordDispatchStateChangeAsync(
                         section.Id, DispatchState.Departed, trackStretchIndex: section.CurrentTrackStretchIndex, cancellationToken: cancellationToken).ConfigureAwait(false);
                     if (train.State == TrainState.Running && train.PreviousState is (TrainState.Manned or TrainState.Planned))

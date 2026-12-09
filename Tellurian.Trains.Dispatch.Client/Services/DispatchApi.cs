@@ -44,6 +44,16 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
         return result ?? new ActionResultData { Success = false, Error = response.ReasonPhrase };
     }
 
+    // Follows the station's by-phone link: POST sets it to be dispatched by phone, DELETE with a tablet again.
+    public async Task SetDispatchedByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(station);
+        using var response = isDispatchedByPhone
+            ? await http.PostAsync(station.ByPhone, content: null, cancellationToken)
+            : await http.DeleteAsync(station.ByPhone, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<SetupData> GetSetupAsync(CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync(SetupPath, DispatchJsonContext.Default.SetupData, cancellationToken) ?? new SetupData();
 

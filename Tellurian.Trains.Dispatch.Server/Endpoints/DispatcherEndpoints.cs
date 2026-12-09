@@ -1,6 +1,7 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Server.Mapping;
+using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Shared;
 using Tellurian.Trains.Dispatch.Texts;
 
@@ -42,6 +43,20 @@ public static class DispatcherEndpoints
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:int}/by-phone", (int id, IBroker broker, DispatchEventService events, CancellationToken cancellationToken) =>
+                SetDispatchedByPhone(id, true, broker, events, cancellationToken))
+            .WithName("SetDispatchedByPhone")
+            .WithSummary("Set a station to be dispatched by phone, having no tablet: the dispatchers at the other end of its lines do its part")
+            .Produces<DispatcherSummaryData>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapDelete("/{id:int}/by-phone", (int id, IBroker broker, DispatchEventService events, CancellationToken cancellationToken) =>
+                SetDispatchedByPhone(id, false, broker, events, cancellationToken))
+            .WithName("ClearDispatchedByPhone")
+            .WithSummary("Set a station to be dispatched with its tablet again")
+            .Produces<DispatcherSummaryData>()
+            .Produces(StatusCodes.Status404NotFound);
+
         return app;
     }
 
@@ -55,6 +70,30 @@ public static class DispatcherEndpoints
             .ToList();
 
         return Results.Ok(dispatchers);
+    }
+
+    private static async Task<IResult> SetDispatchedByPhone(int id, bool isDispatchedByPhone, IBroker broker, DispatchEventService events, CancellationToken cancellationToken)
+    {
+        var result = await broker.SetDispatchedByPhoneAsync(id, isDispatchedByPhone, cancellationToken);
+        if (!result.HasValue)
+        {
+            return Results.NotFound(new { error = result.Error });
+        }
+
+        await events.PublishAsync(new DispatcherChangedEvent
+        {
+            EventType = DispatchEventTypes.DispatcherChanged,
+            Timestamp = DateTimeOffset.UtcNow,
+            TrainSectionId = 0,
+            Train = string.Empty,
+            Action = isDispatchedByPhone ? "byphone" : "bytablet",
+            AffectedDispatcherIds = [],
+            DispatcherId = id,
+            IsDispatchedByPhone = isDispatchedByPhone,
+        }, cancellationToken);
+
+        var dispatcher = broker.GetDispatchers().OfType<StationDispatcher>().First(d => d.Id == id);
+        return Results.Ok(dispatcher.ToSummaryData());
     }
 
     private static IResult GetDispatcher(int id, string? max, string? per, IBroker broker, IClock clock)

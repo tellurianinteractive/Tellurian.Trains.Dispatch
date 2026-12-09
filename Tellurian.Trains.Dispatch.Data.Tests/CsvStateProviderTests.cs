@@ -93,6 +93,25 @@ public class CsvStateProviderTests
     }
 
     [TestMethod]
+    public async Task DispatchStateProvider_RecordsAndRestoresDispatchedByPhone()
+    {
+        using var stateProvider1 = new CsvCompositeStateProvider(_testDirectory);
+        var broker1 = await CreateBrokerWithStateProviderAsync(stateProvider1);
+        var dispatchers = broker1.GetDispatchers().OrderBy(d => d.Id).ToList();
+        await broker1.SetDispatchedByPhoneAsync(dispatchers[0].Id, true, TestContext.CancellationToken);
+        await broker1.SetDispatchedByPhoneAsync(dispatchers[1].Id, true, TestContext.CancellationToken);
+        await broker1.SetDispatchedByPhoneAsync(dispatchers[1].Id, false, TestContext.CancellationToken);
+        stateProvider1.Dispose();
+
+        using var stateProvider2 = new CsvCompositeStateProvider(_testDirectory);
+        var broker2 = await CreateBrokerWithStateProviderAsync(stateProvider2, isRestart: true);
+        var stations = broker2.GetDispatchers().OfType<StationDispatcher>().OrderBy(d => d.Id).Select(d => d.Station).ToList();
+
+        Assert.IsTrue(stations[0].IsDispatchedByPhone, "Set to be dispatched by phone.");
+        Assert.IsFalse(stations[1].IsDispatchedByPhone, "Set back to a tablet.");
+    }
+
+    [TestMethod]
     public async Task TrainStateProvider_HasSavedState_ReturnsFalseWhenNoFile()
     {
         using var provider = new CsvTrainStateProvider(_testDirectory);

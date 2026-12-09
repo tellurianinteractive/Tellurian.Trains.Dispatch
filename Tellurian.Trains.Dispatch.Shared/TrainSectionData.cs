@@ -140,6 +140,12 @@ public record TrainSectionData
     public int? Sequence { get; init; }
 
     /// <summary>
+    /// True when a station at an end of the section is dispatched by phone, without a tablet: the dispatcher at the
+    /// other end does its part, after a call.
+    /// </summary>
+    public bool IsByPhone { get; init; }
+
+    /// <summary>
     /// Available actions for this train section. HATEOAS links - clients follow hrefs.
     /// </summary>
     public required IReadOnlyList<ActionData> Actions { get; init; }
