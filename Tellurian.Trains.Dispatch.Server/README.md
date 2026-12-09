@@ -556,6 +556,28 @@ database `DataProvider:Database:FilePath` when that is set, otherwise in one nam
 
 ## Running the Server
 
+### Downloads
+Each release on GitHub (Releases, `v<version>`) has the server, with the dispatcher GUI, ready to run without
+installing .NET:
+
+| Download | For |
+|---|---|
+| `TrainDispatch-<version>-win-x64.zip` | Windows 64-bit |
+| `TrainDispatch-<version>-linux-x64.zip` | Linux 64-bit PCs |
+| `TrainDispatch-<version>-linux-arm.zip` | Raspberry Pi with a 32-bit OS (Pi 2 and later) |
+| `TrainDispatch-<version>-linux-arm64.zip` | Raspberry Pi with a 64-bit OS (Pi 3 and later) |
+
+Unzip it to a folder of its own and start `Tellurian.Trains.Dispatch.Server` (`.exe` on Windows) **from that folder**:
+the server finds the GUI (`wwwroot`), `appsettings.json` and its `Data` folder in the folder it is started from. On
+Linux, a port below 1024 such as 80 needs the right to bind it, for example
+`sudo setcap cap_net_bind_service=+ep Tellurian.Trains.Dispatch.Server`, or another port (see below). Then open
+`http://<the computer's address>/` and load the plan file on the start page.
+
+The release workflow (`.github/workflows/release.yml`) makes them when `<Version>` in `Directory.Build.props` is not
+released yet, with the version's section of `RELEASENOTES.md` as the release notes.
+
+### From the source
+
 ```bash
 dotnet run --project Tellurian.Trains.Dispatch.Server
 ```

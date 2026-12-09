@@ -5,6 +5,22 @@
 		<RootNamespace>Tellurian.Trains.Dispatch.Server</RootNamespace>
 	</PropertyGroup>
 
+	<!-- Published for a runtime (the GitHub releases), the server is one self-contained file, with wwwroot and its
+	     settings beside it. Set here, not on the command line: a global property would also reach the WebAssembly
+	     client, which cannot be a single file. -->
+	<PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+		<SelfContained>true</SelfContained>
+		<PublishSingleFile>true</PublishSingleFile>
+		<DebugType>none</DebugType>
+	</PropertyGroup>
+
+	<!-- Local data (the loaded timetable and setup) and development settings are never published. -->
+	<ItemGroup>
+		<Content Remove="Data\**" />
+		<None Remove="Data\**" />
+		<Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Tellurian.Trains.Dispatch\Tellurian.Trains.Dispatch.csproj" />
 		<ProjectReference Include="..\Tellurian.Trains.Dispatch.Data\Tellurian.Trains.Dispatch.Data.csproj" />
