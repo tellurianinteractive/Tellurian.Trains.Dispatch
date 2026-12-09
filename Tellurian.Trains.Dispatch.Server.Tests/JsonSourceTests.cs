@@ -26,6 +26,8 @@ public sealed class JsonSourceTests
                 Assert.HasCount(14, dispatchers!);
                 Assert.IsTrue(File.Exists(databasePath), "The plan file is imported into the database.");
             }
+            // Pooled connections write the database's log into it when they close: the write time is taken after that.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             var imported = File.GetLastWriteTimeUtc(databasePath);
 
             await using (var server = new JsonSourceServer(databasePath))
