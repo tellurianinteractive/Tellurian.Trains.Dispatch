@@ -97,4 +97,27 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Dispatched by phone: the neighbouring stations do this station’s part.</value><comment>Above the lists of a station dispatched by phone, without a tablet.</comment></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>By phone</value><comment>Checkbox on the start page by a station: it has no tablet and is dispatched by phone.</comment></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>No tablet at the station: it is dispatched by phone, and the neighbouring stations do its part.</value><comment>Tooltip of the checkbox by phone on the start page.</comment></data>
+  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value><comment>Under a train's time: how many minutes late it is; {0} is the number of minutes.</comment></data>
+  <data name="TrainRegister" xml:space="preserve"><value>Train register</value><comment>Link to, and heading of, the station's train register: what was done with its trains, and when.</comment></data>
+  <data name="NoRegisterEntries" xml:space="preserve"><value>Nothing has been done yet.</value><comment>When nothing is entered in the train register yet.</comment></data>
+  <data name="RegisterWhat" xml:space="preserve"><value>Done</value><comment>Column heading in the train register: what was done.</comment></data>
+  <data name="RegisterBetween" xml:space="preserve"><value>Between</value><comment>Column heading in the train register: where the train runs, from and to.</comment></data>
+  <data name="RegisterBy" xml:space="preserve"><value>By</value><comment>Column heading in the train register: the station whose dispatcher did it.</comment></data>
+  <data name="BackToTrains" xml:space="preserve"><value>Back to the trains</value><comment>Link from the train register back to the station's trains.</comment></data>
+  <data name="Register_request" xml:space="preserve"><value>Requested</value><comment>Train register: the train was requested.</comment></data>
+  <data name="Register_accept" xml:space="preserve"><value>Accepted</value><comment>Train register: the train was accepted.</comment></data>
+  <data name="Register_reject" xml:space="preserve"><value>Rejected</value><comment>Train register: the train was rejected.</comment></data>
+  <data name="Register_revoke" xml:space="preserve"><value>Revoked</value><comment>Train register: a request or acceptance was taken back.</comment></data>
+  <data name="Register_depart" xml:space="preserve"><value>Departed</value><comment>Train register: the train departed.</comment></data>
+  <data name="Register_pass" xml:space="preserve"><value>Passed {0}</value><comment>Train register: the train passed a signal; {0} is the signal-controlled place.</comment></data>
+  <data name="Register_arrive" xml:space="preserve"><value>Arrived</value><comment>Train register: the train arrived.</comment></data>
+  <data name="Register_clear" xml:space="preserve"><value>Cleared from the line</value><comment>Train register: a canceled or aborted train was cleared from the line.</comment></data>
+  <data name="Register_assigndriver" xml:space="preserve"><value>Manned</value><comment>Train register: the train was marked as manned.</comment></data>
+  <data name="Register_start" xml:space="preserve"><value>Started</value><comment>Train register: the train was started.</comment></data>
+  <data name="Register_cancel" xml:space="preserve"><value>Train canceled</value><comment>Train register: the train was canceled.</comment></data>
+  <data name="Register_abort" xml:space="preserve"><value>Train canceled from here</value><comment>Train register: the rest of the train's run was canceled.</comment></data>
+  <data name="Register_complete" xml:space="preserve"><value>Completed</value><comment>Train register: the train completed its run.</comment></data>
+  <data name="Register_undotrainstate" xml:space="preserve"><value>Undone</value><comment>Train register: the last change of the train's state was undone.</comment></data>
+  <data name="Register_byphone" xml:space="preserve"><value>{0} dispatched by phone</value><comment>Train register: a station was set to be dispatched by phone; {0} is the station.</comment></data>
+  <data name="Register_bytablet" xml:space="preserve"><value>{0} dispatched with its tablet again</value><comment>Train register: a station was set to be dispatched with its tablet again; {0} is the station.</comment></data>
 </root>

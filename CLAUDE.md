@@ -94,7 +94,7 @@ Normal sections between consecutive calls at the stations of a `DispatchStretch`
 
 ### Stations dispatched by phone
 A station whose dispatcher has no tablet is set to be dispatched by phone at run time (`Station.IsDispatchedByPhone`,
-`IBroker.SetDispatchedByPhoneAsync`, the start page's checkbox; recorded by the dispatch state provider and kept on a
+`IBroker.SetDispatchedByPhoneAsync`, the start page's checkbox; entered in the train register and kept on a
 restart). It is meeting equipment, not a plan rule, so it is Dispatch's own. The dispatcher at the other end of each
 line (`TrainSection.TabletDispatcher`) takes the phone station's part (`PhoneStation`, `IsByPhone`): nothing is
 requested; accepting is on the phone station's behalf; when the phone station sends the train, accepting is the go
@@ -106,6 +106,27 @@ phone stations (`IsOnlyByPhone`) is marked by no one: the next section does not 
 Only signals a dispatcher controls divide a section into blocks; places without (industrial areas, unmanned stations,
 driver-worked signals) are passed automatically. The data provider presents a leg a dispatcher clears alone up to a
 junction they work from afar together with the leg beyond it (e.g. Gårdsjö → Tjärby → Rotebro is one Normal section).
+
+### The train register, and a restart
+Every action and every station set by phone is entered in the train register (`IBroker.Register`, `TrainRegisterEntry`:
+a `closed` record, `TrainActionEntry` or `DispatchedByPhoneEntry`) with the operating time it was done at, through
+`IBroker.ExecuteAsync(action, at)` and `SetDispatchedByPhoneAsync(..., at)`. The register is the record of dispatching:
+the server keeps it (`ITrainRegisterProvider`, `CsvTrainRegisterProvider`: `train-register.csv` in the setup folder's
+`State`, or `DispatchState:Folder`), each entry written through to disk **before** it is done, so nothing is shown that
+a restart cannot replay; if it cannot be written, the action fails and nothing changes. On a start the broker replays
+the entries in order with the same code (`ActionContext.Execute`), which brings back every state, the train's earlier
+state for undo included; an entry that cannot be done is left out (`PlanSetupService.StartAsync`, `InitAsync(isRestart: true)`).
+The entries refer to sections, dispatchers and places by the ids they get when the timetable is loaded, which are the
+same only for the same timetable in a new process: a fingerprint of them (`timetable.sha256`) is kept with the register,
+and a register recorded for another timetable is cleared, as it is when a plan is loaded on the start page.
+`ICompositeStateProvider` (recording states rather than actions) stays in the library for a broker made with it, but
+the server does not use it.
+A departure and an arrival get the time they were marked (`TrainStationCall.DepartedAt`/`ArrivedAt`, in the period),
+which tells how late a train is (`DepartureDelayAt`, `ArrivalDelayAt`: as marked, or as expected from now and from the
+section before, less the time to stand); a station's page shows it in whole minutes (`TrainSectionData.DelayMinutes`).
+Each station's page links to its register (`/api/v1/dispatchers/{id}/register`, `TrainRegisterDisplayData`).
+The broker is not thread-safe: every request that changes it or reads it for a page, and loading a plan, holds the
+server's `BrokerLock`, so actions are done one at a time.
 
 ## Architecture Patterns
 

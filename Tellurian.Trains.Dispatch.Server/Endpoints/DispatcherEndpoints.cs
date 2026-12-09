@@ -43,15 +43,21 @@ public static class DispatcherEndpoints
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/{id:int}/by-phone", (int id, IBroker broker, DispatchEventService events, CancellationToken cancellationToken) =>
-                SetDispatchedByPhone(id, true, broker, events, cancellationToken))
+        group.MapGet("/{id:int}/register", GetTrainRegister)
+            .WithName("GetTrainRegister")
+            .WithSummary("Get a station's train register as the dispatcher GUI shows it, in the station's language: what was done with the trains its dispatcher has a part in, and when, the latest first")
+            .Produces<TrainRegisterDisplayData>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/by-phone", (int id, IBroker broker, IClock clock, BrokerLock brokerLock, DispatchEventService events, CancellationToken cancellationToken) =>
+                brokerLock.RunAsync(() => SetDispatchedByPhone(id, true, broker, clock, events, cancellationToken), cancellationToken))
             .WithName("SetDispatchedByPhone")
             .WithSummary("Set a station to be dispatched by phone, having no tablet: the dispatchers at the other end of its lines do its part")
             .Produces<DispatcherSummaryData>()
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapDelete("/{id:int}/by-phone", (int id, IBroker broker, DispatchEventService events, CancellationToken cancellationToken) =>
-                SetDispatchedByPhone(id, false, broker, events, cancellationToken))
+        group.MapDelete("/{id:int}/by-phone", (int id, IBroker broker, IClock clock, BrokerLock brokerLock, DispatchEventService events, CancellationToken cancellationToken) =>
+                brokerLock.RunAsync(() => SetDispatchedByPhone(id, false, broker, clock, events, cancellationToken), cancellationToken))
             .WithName("ClearDispatchedByPhone")
             .WithSummary("Set a station to be dispatched with its tablet again")
             .Produces<DispatcherSummaryData>()
@@ -72,9 +78,9 @@ public static class DispatcherEndpoints
         return Results.Ok(dispatchers);
     }
 
-    private static async Task<IResult> SetDispatchedByPhone(int id, bool isDispatchedByPhone, IBroker broker, DispatchEventService events, CancellationToken cancellationToken)
+    private static async Task<IResult> SetDispatchedByPhone(int id, bool isDispatchedByPhone, IBroker broker, IClock clock, DispatchEventService events, CancellationToken cancellationToken)
     {
-        var result = await broker.SetDispatchedByPhoneAsync(id, isDispatchedByPhone, cancellationToken);
+        var result = await broker.SetDispatchedByPhoneAsync(id, isDispatchedByPhone, broker.OperatingTimeFrom(clock.Reading.Time).Value, cancellationToken);
         if (!result.HasValue)
         {
             return Results.NotFound(new { error = result.Error });
@@ -96,7 +102,10 @@ public static class DispatcherEndpoints
         return Results.Ok(dispatcher.ToSummaryData());
     }
 
-    private static IResult GetDispatcher(int id, string? max, string? per, IBroker broker, IClock clock)
+    private static Task<IResult> GetDispatcher(int id, string? max, string? per, IBroker broker, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
+        brokerLock.ReadAsync(() => DispatcherOf(id, max, per, broker, clock), cancellationToken);
+
+    private static IResult DispatcherOf(int id, string? max, string? per, IBroker broker, IClock clock)
     {
         if (TrainsAheadOf(max) is not { } maxAhead)
         {
@@ -121,7 +130,10 @@ public static class DispatcherEndpoints
         return Results.Ok(dispatcher.ToData(reading, now, maxAhead, panes));
     }
 
-    private static IResult GetStationDisplay(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IClock clock)
+    private static Task<IResult> GetStationDisplay(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
+        brokerLock.ReadAsync(() => StationDisplayOf(id, max, view, order, request, broker, clock), cancellationToken);
+
+    private static IResult StationDisplayOf(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IClock clock)
     {
         if (TrainsAheadOf(max) is not { } maxAhead)
         {
@@ -147,6 +159,14 @@ public static class DispatcherEndpoints
         var flipped = string.Equals(order, StationDisplayExtensions.Flipped, StringComparison.OrdinalIgnoreCase);
         return Results.Ok(data.ToDisplayData(stationView, flipped, Translations.For(data.PreferredLanguage, request.BrowserLanguages)));
     }
+
+    private static Task<IResult> GetTrainRegister(int id, HttpRequest request, IBroker broker, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
+        brokerLock.ReadAsync(() => TrainRegisterOf(id, request, broker, clock), cancellationToken);
+
+    private static IResult TrainRegisterOf(int id, HttpRequest request, IBroker broker, IClock clock) =>
+        broker.GetDispatchers().OfType<StationDispatcher>().FirstOrDefault(d => d.Id == id) is { } dispatcher
+            ? Results.Ok(dispatcher.ToRegisterDisplayData(clock.Reading, Translations.For(dispatcher.Station.PreferredLanguage, request.BrowserLanguages)))
+            : Results.NotFound(new { error = $"Dispatcher with id {id} not found" });
 
     private static Panes? PanesOf(string? per) =>
         string.IsNullOrWhiteSpace(per) ? Panes.Station :

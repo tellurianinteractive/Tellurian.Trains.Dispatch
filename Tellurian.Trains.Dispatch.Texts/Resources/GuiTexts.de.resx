@@ -97,4 +97,27 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Per Telefon abgefertigt: die Nachbarbahnhöfe übernehmen den Teil dieses Bahnhofs.</value></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>Per Telefon</value></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Kein Tablet im Bahnhof: er wird per Telefon abgefertigt, und die Nachbarbahnhöfe übernehmen seinen Teil.</value></data>
+  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="TrainRegister" xml:space="preserve"><value>Zugmeldebuch</value></data>
+  <data name="NoRegisterEntries" xml:space="preserve"><value>Noch nichts eingetragen.</value></data>
+  <data name="RegisterWhat" xml:space="preserve"><value>Vorgang</value></data>
+  <data name="RegisterBetween" xml:space="preserve"><value>Zwischen</value></data>
+  <data name="RegisterBy" xml:space="preserve"><value>Durch</value></data>
+  <data name="BackToTrains" xml:space="preserve"><value>Zurück zu den Zügen</value></data>
+  <data name="Register_request" xml:space="preserve"><value>Angeboten</value></data>
+  <data name="Register_accept" xml:space="preserve"><value>Angenommen</value></data>
+  <data name="Register_reject" xml:space="preserve"><value>Abgelehnt</value></data>
+  <data name="Register_revoke" xml:space="preserve"><value>Widerrufen</value></data>
+  <data name="Register_depart" xml:space="preserve"><value>Abgefahren</value></data>
+  <data name="Register_pass" xml:space="preserve"><value>{0} passiert</value></data>
+  <data name="Register_arrive" xml:space="preserve"><value>Angekommen</value></data>
+  <data name="Register_clear" xml:space="preserve"><value>Strecke geräumt</value></data>
+  <data name="Register_assigndriver" xml:space="preserve"><value>Besetzt</value></data>
+  <data name="Register_start" xml:space="preserve"><value>Gestartet</value></data>
+  <data name="Register_cancel" xml:space="preserve"><value>Zug ausgefallen</value></data>
+  <data name="Register_abort" xml:space="preserve"><value>Zug ab hier ausgefallen</value></data>
+  <data name="Register_complete" xml:space="preserve"><value>Beendet</value></data>
+  <data name="Register_undotrainstate" xml:space="preserve"><value>Rückgängig gemacht</value></data>
+  <data name="Register_byphone" xml:space="preserve"><value>{0} per Telefon abgefertigt</value></data>
+  <data name="Register_bytablet" xml:space="preserve"><value>{0} wieder mit Tablet abgefertigt</value></data>
 </root>

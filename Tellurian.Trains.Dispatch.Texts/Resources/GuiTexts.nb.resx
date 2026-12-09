@@ -97,4 +97,27 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Klareres per telefon: nabostasjonene gjør stasjonens del.</value></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>Per telefon</value></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Ingen nettbrett på stasjonen: den klareres per telefon, og nabostasjonene gjør dens del.</value></data>
+  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="TrainRegister" xml:space="preserve"><value>Togjournal</value></data>
+  <data name="NoRegisterEntries" xml:space="preserve"><value>Ingenting er gjort ennå.</value></data>
+  <data name="RegisterWhat" xml:space="preserve"><value>Handling</value></data>
+  <data name="RegisterBetween" xml:space="preserve"><value>Mellom</value></data>
+  <data name="RegisterBy" xml:space="preserve"><value>Av</value></data>
+  <data name="BackToTrains" xml:space="preserve"><value>Tilbake til togene</value></data>
+  <data name="Register_request" xml:space="preserve"><value>Bedt om</value></data>
+  <data name="Register_accept" xml:space="preserve"><value>Godtatt</value></data>
+  <data name="Register_reject" xml:space="preserve"><value>Avvist</value></data>
+  <data name="Register_revoke" xml:space="preserve"><value>Tilbakekalt</value></data>
+  <data name="Register_depart" xml:space="preserve"><value>Avgått</value></data>
+  <data name="Register_pass" xml:space="preserve"><value>Passert {0}</value></data>
+  <data name="Register_arrive" xml:space="preserve"><value>Ankommet</value></data>
+  <data name="Register_clear" xml:space="preserve"><value>Ryddet fra strekningen</value></data>
+  <data name="Register_assigndriver" xml:space="preserve"><value>Bemannet</value></data>
+  <data name="Register_start" xml:space="preserve"><value>Startet</value></data>
+  <data name="Register_cancel" xml:space="preserve"><value>Toget innstilt</value></data>
+  <data name="Register_abort" xml:space="preserve"><value>Toget innstilt herfra</value></data>
+  <data name="Register_complete" xml:space="preserve"><value>Fullført</value></data>
+  <data name="Register_undotrainstate" xml:space="preserve"><value>Angret</value></data>
+  <data name="Register_byphone" xml:space="preserve"><value>{0} klareres per telefon</value></data>
+  <data name="Register_bytablet" xml:space="preserve"><value>{0} klareres med nettbrett igjen</value></data>
 </root>

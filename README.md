@@ -4,7 +4,7 @@ A modern .NET library for dispatching trains between stations on a model railway
 
 > **Translations:** [Dansk](README.da.md) | [Deutsch](README.de.md) | [Norsk](README.nb.md) | [Svenska](README.sv.md)
 >
-> **For detailed technical information**, see the [Specification](SPECIFICATION.md).
+> **For detailed technical information**, see the [Specification](Specifications/SPECIFICATION.md).
 
 ## Why This Library?
 
@@ -144,9 +144,17 @@ Supplies initial data in a specific order:
 4. Trains
 5. TrainStationCalls (the timetable)
 
-### IBrokerStateProvider
-Handles persistence of dispatch state for save/restore functionality
-in case of application restart or crash.
+### ITrainRegisterProvider
+Keeps the train register: every action done, and every station set to be dispatched by phone, with the fast clock time
+it was done at. Each entry is recorded before the broker acts on it, and replaying the register in order when the server
+starts again brings back the state of every train and section, so a restart or crash continues where it stopped. The
+server keeps it in a CSV file (`CsvTrainRegisterProvider`, `train-register.csv` in the `State` folder of the setup
+folder, or `DispatchState:Folder`). Each station's page links to its register, the latest entry first. A register
+recorded for another timetable is not replayed; loading a new plan starts from scratch. The times of departures and
+arrivals in it also tell how many minutes late each train is, shown under its time on the station's page.
+
+`ICompositeStateProvider`, which records the state itself rather than the actions, can still be given to the broker
+instead.
 
 ### ITime
 The time as input, independent of any particular clock: a clock reports each new fast time as a `ClockTime`, the time of day and its day: a session number, a weekday, or none when the clock does not use days. `DispatchTime` keeps the latest (`IClock.Reading`), and `broker.OperatingTimeFrom(clock.Reading.Time)` decides which trains are delayed and which are ahead; a weekday counts as the session from the timetable's start day.
@@ -155,7 +163,7 @@ The time as input, independent of any particular clock: a clock reports each new
 
 ```csharp
 // Create the broker with your implementations
-var broker = new Broker(dataProvider, stateProvider, logger);
+var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
 // Get a station dispatcher

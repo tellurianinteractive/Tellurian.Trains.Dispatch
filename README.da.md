@@ -140,9 +140,18 @@ Leverer initialdata i en specifik rækkefølge:
 4. Tog
 5. Togstationsopkald (køreplanen)
 
-### IBrokerStateProvider
-Håndterer persistens af togledningstilstand for gem/gendan-funktionalitet
-i tilfælde af, at applikationen skal genstartes.
+### ITrainRegisterProvider
+Holder togjournalen: hver handling, der udføres, og hver station, der sættes til ekspedition pr. telefon, med
+hurtigtiden, da det skete. Hver post registreres, før brokeren udfører den, og når serveren startes igen, afspilles
+journalen i rækkefølge, så hvert togs og hver strækningsdels tilstand kommer tilbage, og en genstart eller et nedbrud
+fortsætter, hvor det slap. Serveren gemmer den i en CSV-fil (`CsvTrainRegisterProvider`, `train-register.csv` i
+mappen `State` i opsætningsmappen, eller `DispatchState:Folder`). Hver stations side linker til dens journal, den
+seneste post først. En journal registreret for en anden køreplan afspilles ikke; indlæses en ny plan, begynder man
+forfra. Tiderne for afgange og ankomster i den viser også, hvor mange minutter forsinket hvert tog er, under dets tid på
+stationens side.
+
+`ICompositeStateProvider`, som registrerer selve tilstanden i stedet for handlingerne, kan stadig gives til brokeren i
+stedet.
 
 ### ITime
 Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et sessionsnummer, en ugedag eller ingen, når uret ikke bruger dage. `DispatchTime` holder den seneste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` afgør, hvilke tog der er forsinkede, og hvilke der kommer; en ugedag regnes som sessionen fra køreplanens startdag.
@@ -151,7 +160,7 @@ Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny hurtigti
 
 ```csharp
 // Opret broker med dine implementeringer
-var broker = new Broker(dataProvider, stateProvider, logger);
+var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
 // Hent en stationstogleder (Station Dispatcher)

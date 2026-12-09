@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Tellurian.Trains.Dispatch;
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Register;
 using Tellurian.Trains.Dispatch.Trains;
 using Tellurian.Trains.Dispatch.Utilities;
 
@@ -9,17 +10,13 @@ namespace Tellurian.Trains.Dispatch.Brokers;
 /// <summary>
 /// Central broker for train dispatch operations.
 /// </summary>
-/// <param name="configuration">Data provider for layout and train configuration.</param>
-/// <param name="compositeStateProvider">State provider for event-sourced state persistence.</param>
-/// <param name="logger">Logger instance.</param>
-public class Broker(
-    IBrokerDataProvider configuration,
-    ICompositeStateProvider compositeStateProvider,
-    ILogger<Broker> logger) : IBroker
+public partial class Broker : IBroker
 {
-    private readonly IBrokerDataProvider _configuration = configuration;
-    private readonly ICompositeStateProvider _compositeStateProvider = compositeStateProvider;
-    private readonly ILogger<Broker> _logger = logger;
+    private readonly IBrokerDataProvider _configuration;
+    private readonly ICompositeStateProvider? _compositeStateProvider;
+    private readonly ITrainRegisterProvider? _registerProvider;
+    private readonly ILogger<Broker> _logger;
+    private readonly TimeProvider _timeProvider = TimeProvider.System;
     private static readonly object NoPane = new(); // The pane of trains when there is only one.
 
     private ActionStateMachine ActionStateMachine => field ??= new(() => _trainSections.Values);
@@ -27,14 +24,48 @@ public class Broker(
     private Dictionary<int, DispatchStretch> _dispatchStretches = [];
     private Dictionary<int, TrainSection> _trainSections = [];
     private Dictionary<int, StationDispatcher> _dispatchers = [];
+    private List<TrainRegisterEntry> _register = [];
+    private int _lastSequence;
+
+    /// <summary>
+    /// Creates a broker that records the state of trains and sections as it changes, and applies it on a restart.
+    /// </summary>
+    /// <param name="configuration">Data provider for layout and train configuration.</param>
+    /// <param name="compositeStateProvider">State provider for event-sourced state persistence.</param>
+    /// <param name="logger">Logger instance.</param>
+    public Broker(IBrokerDataProvider configuration, ICompositeStateProvider compositeStateProvider, ILogger<Broker> logger)
+    {
+        _configuration = configuration;
+        _compositeStateProvider = compositeStateProvider;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Creates a broker that records the train register, every action done, and replays it on a restart to bring back
+    /// the state of trains and sections. Each entry is recorded before it is acted on.
+    /// </summary>
+    /// <param name="configuration">Data provider for layout and train configuration.</param>
+    /// <param name="registerProvider">Keeps the train register.</param>
+    /// <param name="logger">Logger instance.</param>
+    /// <param name="timeProvider">The real time entries are recorded at; the system's when null.</param>
+    public Broker(IBrokerDataProvider configuration, ITrainRegisterProvider registerProvider, ILogger<Broker> logger, TimeProvider? timeProvider = null)
+    {
+        _configuration = configuration;
+        _registerProvider = registerProvider;
+        _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
     /// <inheritdoc/>
     public TimeSpan ScheduleStartTime { get; private set; }
 
     /// <summary>
-    /// Gets the composite state provider for recording state changes.
+    /// Gets the composite state provider for recording state changes; null when the broker records the train register.
     /// </summary>
-    public ICompositeStateProvider StateProvider => _compositeStateProvider;
+    public ICompositeStateProvider? StateProvider => _compositeStateProvider;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TrainRegisterEntry> Register => _register;
 
     public IEnumerable<TrainSection> TrainSections => _trainSections.Values;
 
@@ -116,15 +147,122 @@ public class Broker(
 
     public IEnumerable<IDispatcher> GetDispatchers() => _dispatchers.Values;
 
-    public async Task<Option<Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, CancellationToken cancellationToken = default)
+    public Task<Option<Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, CancellationToken cancellationToken = default) =>
+        SetDispatchedByPhoneAsync(dispatcherId, isDispatchedByPhone, at: null, cancellationToken);
+
+    public async Task<Option<Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, OperatingTime? at, CancellationToken cancellationToken = default)
     {
         if (!_dispatchers.TryGetValue(dispatcherId, out var dispatcher))
             return Option<Station>.Fail($"Dispatcher with id {dispatcherId} not found");
         var station = dispatcher.Station;
         if (station.IsDispatchedByPhone == isDispatchedByPhone) return Option<Station>.Success(station);
+        var entry = new DispatchedByPhoneEntry
+        {
+            Sequence = _lastSequence + 1,
+            RecordedAt = _timeProvider.GetUtcNow(),
+            At = at,
+            StationId = station.Id,
+            IsDispatchedByPhone = isDispatchedByPhone,
+        };
+        if (_registerProvider is not null) await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
         station.IsDispatchedByPhone = isDispatchedByPhone;
-        await _compositeStateProvider.DispatchStateProvider.RecordDispatchedByPhoneAsync(station.Id, isDispatchedByPhone, cancellationToken).ConfigureAwait(false);
+        if (_compositeStateProvider is not null)
+            await _compositeStateProvider.DispatchStateProvider.RecordDispatchedByPhoneAsync(station.Id, isDispatchedByPhone, cancellationToken).ConfigureAwait(false);
+        Enter(entry);
         return Option<Station>.Success(station);
+    }
+
+    public async Task<Option<ActionContext>> ExecuteAsync(ActionContext action, OperatingTime? at, CancellationToken cancellationToken = default)
+    {
+        var entry = new TrainActionEntry
+        {
+            Sequence = _lastSequence + 1,
+            RecordedAt = _timeProvider.GetUtcNow(),
+            At = at,
+            SectionId = action.Section.Id,
+            Action = action.Action,
+            DispatcherId = action.Dispatcher.Id,
+            PassedPlaceId = action.PassTarget?.Id,
+        };
+        Option<ActionContext> result;
+        if (_registerProvider is not null)
+        {
+            // Recorded before it is done: what dispatchers are shown is never more than a restart can replay.
+            await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
+            result = action.Execute();
+        }
+        else
+        {
+            result = await action.ExecuteAndRecordAsync(_compositeStateProvider, cancellationToken).ConfigureAwait(false);
+        }
+        if (!result.HasValue) return result;
+        SetObservedTimes(action, at);
+        Enter(entry);
+        return result;
+    }
+
+    private async Task RecordAsync(TrainRegisterEntry entry, CancellationToken cancellationToken)
+    {
+        await _registerProvider!.RecordAsync(entry, cancellationToken).ConfigureAwait(false);
+        _lastSequence = entry.Sequence;
+    }
+
+    private void Enter(TrainRegisterEntry entry)
+    {
+        _register.Add(entry);
+        _lastSequence = Math.Max(_lastSequence, entry.Sequence);
+    }
+
+    // A departure and an arrival get the time they were marked at, which tells how late the train is.
+    private void SetObservedTimes(ActionContext action, OperatingTime? at)
+    {
+        if (at is null) return;
+        var section = action.Section;
+        var moment = at.InPeriod(ScheduleStartTime);
+        // Accepting is the go where the driver calls or the other station is dispatched by phone: the train has departed.
+        if (action.Action == DispatchAction.Depart || action.Action == DispatchAction.Accept && section.State == DispatchState.Departed)
+            section.Departure.DepartedAt = moment;
+        else if (action.Action == DispatchAction.Arrive)
+            section.Arrival.ArrivedAt = moment;
+    }
+
+    // Does again what the entries of the register tell, in order, as it was done before a restart. An entry that cannot be
+    // done, which also failed when it was recorded, is left out.
+    private async Task ReplayRegisterAsync(CancellationToken cancellationToken)
+    {
+        var entries = await _registerProvider!.ReadAsync(cancellationToken).ConfigureAwait(false);
+        var skipped = 0;
+        foreach (var entry in entries)
+        {
+            _lastSequence = Math.Max(_lastSequence, entry.Sequence);
+            if (Replay(entry)) Enter(entry);
+            else skipped++;
+        }
+        LogRegisterReplayed(entries.Count - skipped, skipped);
+    }
+
+    private bool Replay(TrainRegisterEntry entry) => entry switch
+    {
+        TrainActionEntry done => Replay(done),
+        DispatchedByPhoneEntry byPhone => Replay(byPhone),
+    };
+
+    private bool Replay(TrainActionEntry done)
+    {
+        if (!_trainSections.TryGetValue(done.SectionId, out var section) || !_dispatchers.TryGetValue(done.DispatcherId, out var dispatcher))
+            return false;
+        var passTarget = done.PassedPlaceId is { } placeId ? section.IntermediateControlPoints.FirstOrDefault(p => p.Id == placeId) : null;
+        var action = new ActionContext(section, done.Action, dispatcher, passTarget);
+        if (!action.Execute().HasValue) return false;
+        SetObservedTimes(action, done.At);
+        return true;
+    }
+
+    private bool Replay(DispatchedByPhoneEntry byPhone)
+    {
+        if (!_dispatchers.TryGetValue(byPhone.StationId, out var dispatcher)) return false;
+        dispatcher.Station.IsDispatchedByPhone = byPhone.IsDispatchedByPhone;
+        return true;
     }
 
     public async Task InitAsync(bool isRestart, CancellationToken cancellationToken = default)
@@ -155,8 +293,15 @@ public class Broker(
         DependsOnOperatingDay = HasDifferentTrainsOnDifferentDays(_trainSections.Values);
         LinkTrainsInDuties(_trainSections.Values);
 
-        // On restart, apply saved state from composite state provider
-        if (isRestart && _compositeStateProvider.HasAnySavedState)
+        _register = [];
+        _lastSequence = 0;
+
+        // On restart, replay the train register, or apply saved state from the composite state provider.
+        if (isRestart && _registerProvider is { HasEntries: true })
+        {
+            await ReplayRegisterAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (isRestart && _compositeStateProvider is { HasAnySavedState: true })
         {
             // Build dictionaries for trains and calls once
             var trainsById = _trainSections.Values
@@ -175,7 +320,7 @@ public class Broker(
                 operationPlaces,
                 trackStretches,
                 cancellationToken).ConfigureAwait(false);
-            _logger.LogInformation("Restored state from composite state provider");
+            LogStateRestored(_compositeStateProvider.GetType().Name);
         }
 
         static void ResolveSignalControlledPlaceControlledBy(Dictionary<int, StationDispatcher> _dispatchers, Dictionary<int, OperationPlace> operationPlaces)
@@ -244,5 +389,10 @@ public class Broker(
             return sections;
         }
     }
-}
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Replayed {EntryCount} entries of the train register; {SkippedCount} could not be done and were left out.")]
+    private partial void LogRegisterReplayed(int entryCount, int skippedCount);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Restored the dispatch state from {StateProvider}.")]
+    private partial void LogStateRestored(string stateProvider);
+}

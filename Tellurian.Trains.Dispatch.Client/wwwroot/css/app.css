@@ -195,6 +195,12 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
 .connection.lost::before { color: var(--lost); }
 
 .change-station { margin-left: auto; }
+.register-link { margin-left: auto; }
+.register-link + .change-station { margin-left: 0; }
+
+/* The train register: one table, the latest entry first. */
+.register-heading { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--muted); }
+.train-list.register td.between, .train-list.register td.by { white-space: nowrap; }
 
 .train-lists { display: grid; gap: 1rem; }
 /* Three panes side by side on a tablet in landscape, down to an iPad mini (1133 px). */

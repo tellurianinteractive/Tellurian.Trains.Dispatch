@@ -10,6 +10,18 @@ public record TrainStationCall(Train Train, OperationPlace At, CallTime Schedule
     public StationTrack PlannedTrack { get; init; } = default!;
     public StationTrack? NewTrack { get; internal set; }
     public CallTime Observed { get; internal set; }
+
+    /// <summary>
+    /// When the train was marked as arrived here, in the whole period of operating days (see
+    /// <see cref="OperatingTime.InPeriod"/>); null until then, or when the clock's time was not known.
+    /// </summary>
+    public TimeSpan? ArrivedAt { get; internal set; }
+
+    /// <summary>
+    /// When the train was marked as departed from here, in the whole period of operating days (see
+    /// <see cref="OperatingTime.InPeriod"/>); null until then, or when the clock's time was not known.
+    /// </summary>
+    public TimeSpan? DepartedAt { get; internal set; }
     public bool IsArrival { get; init; } = true;
     public bool IsDeparture { get; init; } = true;
     public int SequenceNumber { get; init; }

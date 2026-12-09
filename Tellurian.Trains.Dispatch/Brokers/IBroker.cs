@@ -1,3 +1,4 @@
+using Tellurian.Trains.Dispatch.Register;
 using Tellurian.Trains.Dispatch.Utilities;
 
 namespace Tellurian.Trains.Dispatch.Brokers;
@@ -83,5 +84,34 @@ public interface IBroker
     /// support it.</returns>
     Task<Option<Trains.Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, CancellationToken cancellationToken = default) =>
         Task.FromResult(Option<Trains.Station>.Fail("Dispatching by phone is not supported."));
+
+    /// <summary>
+    /// Sets whether a station is dispatched by phone, as <see cref="SetDispatchedByPhoneAsync(int, bool, CancellationToken)"/>,
+    /// and enters it in the train register with the moment it was done.
+    /// </summary>
+    /// <param name="dispatcherId">The id of the station's dispatcher.</param>
+    /// <param name="isDispatchedByPhone">True when dispatched by phone, false when with a tablet.</param>
+    /// <param name="at">The moment of operation, or null when the clock's time is not known.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task<Option<Trains.Station>> SetDispatchedByPhoneAsync(int dispatcherId, bool isDispatchedByPhone, OperatingTime? at, CancellationToken cancellationToken = default) =>
+        SetDispatchedByPhoneAsync(dispatcherId, isDispatchedByPhone, cancellationToken);
+
+    /// <summary>
+    /// The train register: every action done and station set to be dispatched by phone, in the order they were done.
+    /// </summary>
+    IReadOnlyList<TrainRegisterEntry> Register => [];
+
+    /// <summary>
+    /// Executes an action, one the dispatcher can take now (see <see cref="GetActionsFor"/>), and enters it in the train
+    /// register with the moment it was done. A departure and an arrival also get their time, which tells how late the
+    /// train is (<see cref="TrainSectionExtensions"/>). With a <see cref="ITrainRegisterProvider"/>, the entry is
+    /// recorded before the action is done, so a restart can replay it.
+    /// </summary>
+    /// <param name="action">The action.</param>
+    /// <param name="at">The moment of operation, or null when the clock's time is not known.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The action done, or the reason it could not be.</returns>
+    Task<Option<ActionContext>> ExecuteAsync(ActionContext action, OperatingTime? at, CancellationToken cancellationToken = default) =>
+        Task.FromResult(action.Execute());
     Task InitAsync(bool isRestart, CancellationToken cancellationToken = default);
 }

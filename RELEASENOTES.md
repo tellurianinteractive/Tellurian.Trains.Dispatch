@@ -1,5 +1,15 @@
 # Release Notes
 
+## Release 5.2.0
+Released 2026-12-09
+
+- Each station has a train register: what was done with its trains, and when by the clock, the latest first. It is
+  linked from the station's page.
+- A late train shows how many minutes late it is under its time: as it departed or arrived, or as expected now.
+- The server keeps the dispatch state when it is restarted: the train register is recorded as dispatching goes on, each
+  action before it is done, and replayed when the server starts again. Loading a new plan starts from scratch.
+- Two dispatchers acting on the same train at the same moment can no longer both have their action done.
+
 ## Release 5.1.0
 Released 2026-12-09
 

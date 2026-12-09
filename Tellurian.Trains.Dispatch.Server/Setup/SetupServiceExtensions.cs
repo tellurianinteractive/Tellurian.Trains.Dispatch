@@ -1,4 +1,5 @@
 using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Data.Csv;
 using Tellurian.Trains.Dispatch.Data.Timetable;
 using Tellurian.Trains.Dispatch.Server.Services;
 
@@ -13,6 +14,21 @@ public static class SetupServiceExtensions
         {
             services.AddSingleton<SetupStore>();
             services.AddSingleton<PlanSetupService>();
+            return services;
+        }
+
+        // The broker, and the train register: every action, recorded in a CSV file in the state folder before it is done
+        // and replayed when the server starts, so a restart continues where it stopped. The lock lets one request at a
+        // time use the broker.
+        public IServiceCollection AddDispatchState()
+        {
+            services.AddSingleton<BrokerLock>();
+            services.AddSingleton<ITrainRegisterProvider>(sp => new CsvTrainRegisterProvider(sp.GetRequiredService<SetupStore>().StateFolder));
+            services.AddSingleton<IBroker>(sp => new Broker(
+                sp.GetRequiredService<IBrokerDataProvider>(),
+                sp.GetRequiredService<ITrainRegisterProvider>(),
+                sp.GetRequiredService<ILogger<Broker>>(),
+                sp.GetRequiredService<TimeProvider>()));
             return services;
         }
 

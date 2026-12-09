@@ -18,7 +18,15 @@ Provides initial layout and train configuration to the Broker.
   - `ImportPlanFileAsync` imports a Timetable Planner plan file (JSON); `CreateBrokerDataProvider` runs the broker from the database.
   - Test data: `Tellurian.Trains.Dispatch.Data.Tests/TestData/Varnamo-Moduldagar.json` is a real Planner plan file (schema 5).
 
+### ITrainRegisterProvider
+Keeps the train register, the record the broker replays on a restart (see root CLAUDE.md).
+
+**Implementations:**
+- **CsvTrainRegisterProvider** - `train-register.csv`, each entry written through to disk before it is acted on
+- **InMemoryTrainRegisterProvider** - In-memory register for testing
+
 ### ICompositeStateProvider / IStateProvider
+Not used by the server since the train register; kept for brokers made with it.
 Persists and restores dispatch and train state changes.
 
 **Implementations:**

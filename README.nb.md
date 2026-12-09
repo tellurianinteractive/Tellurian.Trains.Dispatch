@@ -140,9 +140,17 @@ Leverer initialdata i en spesifikk rekkefølge:
 4. Tog
 5. Togstasjonsanrop (rutetabellen)
 
-### IBrokerStateProvider
-Håndterer persistens av togledningstilstand for lagre/gjenopprett-funksjonalitet
-i tilfelle applikasjonen må startes på nytt.
+### ITrainRegisterProvider
+Holder togjournalen: hver handling som gjøres, og hver stasjon som settes til klarering per telefon, med hurtigtiden
+da det skjedde. Hver post registreres før brokeren utfører den, og når serveren startes igjen, spilles journalen av i
+rekkefølge, slik at hvert togs og hver strekningsdels tilstand kommer tilbake, og en omstart eller et krasj fortsetter
+der det slapp. Serveren lagrer den i en CSV-fil (`CsvTrainRegisterProvider`, `train-register.csv` i mappen `State` i
+oppsettmappen, eller `DispatchState:Folder`). Hver stasjons side lenker til dens journal, den siste posten først. En
+journal registrert for en annen ruteplan spilles ikke av; lastes en ny plan inn, begynner man på nytt. Tidene for
+avganger og ankomster i den viser også hvor mange minutter forsinket hvert tog er, under dets tid på stasjonens side.
+
+`ICompositeStateProvider`, som registrerer selve tilstanden i stedet for handlingene, kan fortsatt gis til brokeren i
+stedet.
 
 ### ITime
 Tiden som inndata, uavhengig av en bestemt klokke: klokken rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et øktnummer, en ukedag eller ingen når klokken ikke bruker dager. `DispatchTime` holder den siste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` avgjør hvilke tog som er forsinket og hvilke som kommer; en ukedag regnes som økten fra ruteplanens startdag.
@@ -151,7 +159,7 @@ Tiden som inndata, uavhengig av en bestemt klokke: klokken rapporterer hver ny h
 
 ```csharp
 // Opprett broker med dine implementasjoner
-var broker = new Broker(dataProvider, stateProvider, logger);
+var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
 // Hent en stasjonstogleder (Station Dispatcher)

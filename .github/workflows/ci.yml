@@ -1,0 +1,38 @@
+name: Build and test
+
+# Builds and tests the whole solution on every push and pull request, as Release builds do, so a change is known to work
+# before it is merged or released. Publishes nothing and uses no secrets, so pull requests from forks are safe.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The GUI is AOT-compiled to WebAssembly in Release builds.
+      - name: Install the wasm-tools workload
+        run: dotnet workload install wasm-tools
+
+      - name: Test
+        run: dotnet test --solution Tellurian.Trains.Dispatch.slnx --configuration Release

@@ -43,10 +43,11 @@ public sealed class JsonSourceTests
         }
     }
 
-    private sealed class JsonSourceServer(string databasePath) : WebApplicationFactory<Program>
+    private sealed class JsonSourceServer(string databasePath) : IsolatedServer
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            base.ConfigureWebHost(builder);
             builder.UseSetting("DataProvider:Source", "Json");
             builder.UseSetting("DataProvider:Json:FilePath", Path.Combine(AppContext.BaseDirectory, PlanFilePath));
             builder.UseSetting("DataProvider:Json:DatabaseFilePath", databasePath);

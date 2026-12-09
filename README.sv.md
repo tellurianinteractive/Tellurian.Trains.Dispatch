@@ -140,9 +140,18 @@ Tillhandahåller initialdata i en specifik ordning:
 4. Tåg
 5. Tågstationsanrop (tidtabellen)
 
-### IBrokerStateProvider
-Hanterar persistens av tågledningstillstånd för spara/återställ-funktionalitet
-i den händelse av att applikationen behöver startas om.
+### ITrainRegisterProvider
+Håller tågjournalen: varje åtgärd som görs, och varje station som ställs om till klarering per telefon, med snabbtiden
+då den gjordes. Varje post registreras innan brokern utför den, och när servern startas igen spelas journalen upp i
+ordning, så att varje tågs och sträckas tillstånd kommer tillbaka och en omstart eller krasch fortsätter där den
+slutade. Servern sparar den i en CSV-fil (`CsvTrainRegisterProvider`, `train-register.csv` i mappen `State` i
+inställningsmappen, eller `DispatchState:Folder`). Varje stations sida länkar till dess journal, den senaste posten
+först. En journal registrerad för en annan tidtabell spelas inte upp; laddas en ny plan börjar man om från början.
+Tiderna för avgångar och ankomster i den visar också hur många minuter försenat varje tåg är, under dess tid på
+stationens sida.
+
+`ICompositeStateProvider`, som registrerar själva tillståndet i stället för åtgärderna, kan fortfarande ges till
+brokern i stället.
 
 ### ITime
 Tiden som indata, oberoende av en viss klocka: klockan rapporterar varje ny snabbtid som en `ClockTime`, tiden på dygnet och dess dag: ett passnummer, en veckodag eller ingen när klockan inte använder dagar. `DispatchTime` håller den senaste (`IClock.Reading`), och `broker.OperatingTimeFrom(clock.Reading.Time)` avgör vilka tåg som är försenade och vilka som kommer; en veckodag räknas som passet från tidtabellens startdag.
@@ -151,7 +160,7 @@ Tiden som indata, oberoende av en viss klocka: klockan rapporterar varje ny snab
 
 ```csharp
 // Skapa broker med dina implementationer
-var broker = new Broker(dataProvider, stateProvider, logger);
+var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
 // Hämta en stationstågklarerare (Station Dispatcher)

@@ -7,6 +7,7 @@ public interface IDispatchApi
 {
     Task<IReadOnlyList<DispatcherSummaryData>> GetDispatchersAsync(CancellationToken cancellationToken = default);
     Task<StationDisplayData?> GetStationAsync(int id, string trainsAhead, string? view, string? order, CancellationToken cancellationToken = default);
+    Task<TrainRegisterDisplayData?> GetRegisterAsync(int id, CancellationToken cancellationToken = default);
     Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default);
     Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default);
     Task SetDispatchedByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone, CancellationToken cancellationToken = default);

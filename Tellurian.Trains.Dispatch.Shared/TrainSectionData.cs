@@ -134,6 +134,13 @@ public record TrainSectionData
     public bool? IsDelayed { get; init; }
 
     /// <summary>
+    /// In a dispatcher's lists, how many minutes late the train arrives at or departs from the dispatcher's station:
+    /// as it was marked arrived or departed, or as expected from how late it is now. Null when it is not late by a
+    /// whole minute, and outside a dispatcher's lists.
+    /// </summary>
+    public int? DelayMinutes { get; init; }
+
+    /// <summary>
     /// In a dispatcher's lists, the order of the section among all the dispatcher's arrivals and departures,
     /// by scheduled time at the station within the operating day, starting with 1. Null outside a dispatcher's lists.
     /// </summary>

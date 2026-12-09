@@ -18,11 +18,10 @@ if (args.Length > 0 && args[0].Equals(ScheduleImportCommand.Name, StringComparis
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, Tellurian.Trains.Dispatch.Shared.DispatchJsonContext.Default));
 builder.Services.AddSingleton<DispatchEventService>();
-builder.Services.AddSingleton<ICompositeStateProvider, InMemoryCompositeStateProvider>();
 builder.Services.AddClock(builder.Configuration);
 builder.Services.AddSetup();
+builder.Services.AddDispatchState();
 builder.Services.AddBrokerDataProvider(builder.Configuration);
-builder.Services.AddSingleton<IBroker, Broker>();
 
 // Add CORS for local development
 builder.Services.AddCors(options =>

@@ -7,6 +7,7 @@ public sealed partial class SetupStore(IConfiguration configuration, IWebHostEnv
 {
     private const string FileName = "setup.json";
     private const string DefaultFolder = "Data";
+    private const string StateFolderName = "State";
 
     private string Folder
     {
@@ -19,6 +20,17 @@ public sealed partial class SetupStore(IConfiguration configuration, IWebHostEnv
     }
 
     private string FilePath => Path.Combine(Folder, FileName);
+
+    // The folder the dispatch state is recorded in, kept for a restart: "DispatchState:Folder", by default State in the setup folder.
+    public string StateFolder
+    {
+        get
+        {
+            var folder = configuration["DispatchState:Folder"];
+            if (string.IsNullOrWhiteSpace(folder)) return Path.Combine(Folder, StateFolderName);
+            return Path.IsPathRooted(folder) ? folder : Path.Combine(environment.ContentRootPath, folder);
+        }
+    }
 
     public SetupState Load()
     {

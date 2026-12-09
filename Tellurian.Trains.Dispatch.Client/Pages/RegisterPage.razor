@@ -1,0 +1,195 @@
+@page "/stations/{Id:int}/register"
+@implements IAsyncDisposable
+@inject IDispatchApi Api
+@inject IJSRuntime JS
+@inject ILogger<DispatchEvents> EventsLogger
+@inject Texts T
+
+@* A station's train register: what was done with its trains, and when, the latest first, as the server words it.
+   Server-sent events tell when something has been done; the page then reloads the register. *@
+
+<PageTitle>@(_register is null ? T["TrainRegister"] : $"{T["TrainRegister"]} – {_register.StationName}")</PageTitle>
+
+@if (_notFound)
+{
+    <h1>@T["StationNotFound"]</h1>
+    <p><a href="">@T["ChangeStation"]</a></p>
+}
+else if (_register is null)
+{
+    <p class="message @(_failed ? "error" : null)" role="@(_failed ? "alert" : null)">@(_failed ? T["LoadFailed"] : T["Loading"])</p>
+}
+else
+{
+    <header class="station-header">
+        <h1><span class="signature">@_register.Signature</span> @_register.StationName</h1>
+        <h2 class="register-heading">@T["TrainRegister"]</h2>
+        @if (_register.Clock is { } clock)
+        {
+            <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
+                @if (clock.Day is not null)
+                {
+                    <span>@(clock.Day):</span>
+                }
+                <strong>@clock.Time</strong>
+                <span class="visually-hidden">@clock.State</span>
+            </span>
+        }
+        @if (_live is { } live)
+        {
+            <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
+        }
+        <a class="register-link" href="stations/@Id">@T["BackToTrains"]</a>
+        <a class="change-station" href="">@T["ChangeStation"]</a>
+    </header>
+
+    <section class="train-list register">
+        @if (_register.Rows.Count == 0)
+        {
+            <p class="message">@T["NoRegisterEntries"]</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th class="time">@T["Time"]</th>
+                        <th class="train">@T["Train"]</th>
+                        <th class="what">@T["RegisterWhat"]</th>
+                        <th class="between">@T["RegisterBetween"]</th>
+                        <th class="by">@T["RegisterBy"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _register.Rows)
+                    {
+                        <tr @key="row.Sequence">
+                            <td class="time">@row.Time</td>
+                            <td class="train">@row.Train</td>
+                            <td class="what">
+                                @row.Action
+                                <Notes Texts="row.Notes" />
+                            </td>
+                            <td class="between">@row.Between</td>
+                            <td class="by">@row.By</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private readonly CancellationTokenSource _cancellation = new();
+    private DispatchEvents _events = null!;
+    private TrainRegisterDisplayData? _register;
+    private int? _loadedId;
+    private bool _notFound;
+    private bool _failed;
+    private bool? _live; // Null until the stream of events has been opened or lost.
+    private bool _refreshing;
+    private bool _refreshPending;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _events = new DispatchEvents(JS, EventsLogger);
+        _events.Changed += OnChangedAsync;
+        _events.ConnectionChanged += OnConnectionChangedAsync;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == Id) return;
+        _loadedId = Id;
+        _register = null;
+        _notFound = _failed = false;
+        await LoadTextsAsync();
+        await RefreshAsync();
+        if (_register is null) return;
+        await _events.OpenAsync(_register.Events, _cancellation.Token);
+    }
+
+    // The texts in the station's language; in the browser's, when the station is not found.
+    private async Task LoadTextsAsync()
+    {
+        try
+        {
+            await T.LoadForStationAsync(Id, _cancellation.Token);
+        }
+        catch (HttpRequestException)
+        {
+            try
+            {
+                await T.LoadAsync(_cancellation.Token);
+            }
+            catch (HttpRequestException)
+            {
+                // The server cannot be reached; the page says so when it loads the register.
+            }
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            // The page is closed.
+        }
+    }
+
+    // Reloads the register. Changes that come while it is loading are taken in one more load afterwards.
+    private async Task RefreshAsync()
+    {
+        if (_refreshing)
+        {
+            _refreshPending = true;
+            return;
+        }
+        _refreshing = true;
+        try
+        {
+            do
+            {
+                _refreshPending = false;
+                try
+                {
+                    var register = await Api.GetRegisterAsync(Id, _cancellation.Token);
+                    _notFound = register is null;
+                    _register = register;
+                    _failed = false;
+                }
+                catch (HttpRequestException)
+                {
+                    _failed = _register is null;
+                }
+                catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+                {
+                    return; // The page is closed.
+                }
+            }
+            while (_refreshPending);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+        StateHasChanged();
+    }
+
+    private Task OnChangedAsync() => InvokeAsync(RefreshAsync);
+
+    private Task OnConnectionChangedAsync(bool isLive) => InvokeAsync(() =>
+    {
+        _live = isLive;
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _events.Changed -= OnChangedAsync;
+        _events.ConnectionChanged -= OnConnectionChangedAsync;
+        await _cancellation.CancelAsync();
+        await _events.DisposeAsync();
+        _cancellation.Dispose();
+    }
+}

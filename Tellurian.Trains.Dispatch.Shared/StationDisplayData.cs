@@ -21,6 +21,9 @@ public sealed record StationDisplayData
     /// <summary>The href of the server-sent events that tell when the page is to be reloaded.</summary>
     public required string Events { get; init; }
 
+    /// <summary>The href of the station's train register, as the GUI shows it (<see cref="TrainRegisterDisplayData"/>).</summary>
+    public required string Register { get; init; }
+
     /// <summary>The clock, or null while its time is not known.</summary>
     public ClockDisplayData? Clock { get; init; }
 

@@ -23,6 +23,7 @@ public static class StationDisplayExtensions
             StationName = dispatcher.StationName,
             PreferredLanguage = dispatcher.PreferredLanguage,
             Events = dispatcher.Events,
+            Register = $"{dispatcher.Self}/register",
             Clock = dispatcher.Clock.ToDisplayData(texts),
             Problem = dispatcher.Problem is { } problem ? new MessageData(texts[problem], problem == OperatingDayUnknown ? "error" : "notice") : null,
             Notice = dispatcher.IsDispatchedByPhone ? new MessageData(texts["DispatchedByPhone"], "notice") : null,
@@ -69,7 +70,7 @@ public static class StationDisplayExtensions
 
     extension(ClockData clock)
     {
-        private ClockDisplayData? ToDisplayData(Translations texts) => clock.Time is { } time
+        public ClockDisplayData? ToDisplayData(Translations texts) => clock.Time is { } time
             ? new()
             {
                 Day = clock.OperatingDay > 0 ? texts.Format("Day", clock.OperatingDay)
@@ -108,12 +109,14 @@ public static class StationDisplayExtensions
             {
                 Key = $"{section.Id}-{(item.IsArrival ? "a" : "d")}",
                 IsArrival = item.IsArrival,
-                IsDelayed = section.IsDelayed == true,
+                IsDelayed = section.IsDelayed == true || section.DelayMinutes is not null,
                 DispatchState = section.State,
                 TrainState = section.TrainState,
                 ArrivalOrDeparture = item.IsArrival ? texts["Arrival"] : texts["Departure"],
                 Time = item.Time,
-                TimeNotes = section.IsDelayed == true ? [texts["Delayed"]] : [],
+                TimeNotes = section.DelayMinutes is { } minutes ? [texts.Format("MinutesLate", minutes)]
+                    : section.IsDelayed == true ? [texts["Delayed"]]
+                    : [],
                 Train = section.Train,
                 TrainNotes = section.OperatingDay > 1 ? [texts.Format("Day", section.OperatingDay)] : [],
                 OtherEnd = item.Terminus is { } terminus ? texts.Format(item.IsArrival ? "FromPlace" : "ToPlace", terminus.Name) : null,

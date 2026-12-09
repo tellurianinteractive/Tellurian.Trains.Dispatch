@@ -23,7 +23,7 @@ public static class DataMappingExtensions
 
         // The dispatcher's lists at a moment of operation: every delayed train and at most maxAhead ahead. When the
         // moment cannot be decided, the problem is given instead: with an unknown clock time, the first maxAhead.
-        // Each section also gets its neighbour, direction, delay and order at the dispatcher's station.
+        // Each section also gets its neighbour, direction, delay, minutes late and order at the dispatcher's station.
         public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per)
         {
             var broker = dispatcher.Broker;
@@ -81,6 +81,7 @@ public static class DataMappingExtensions
                     Neighbour = section.NeighbourOf(station)?.ToData(),
                     Direction = directions.DirectionOf(section)?.ToData(),
                     IsDelayed = now.Value is { } moment && (isArrival ? section.IsDelayedArrivalAt(moment, dayStart) : section.IsDelayedDepartureAt(moment, dayStart)),
+                    DelayMinutes = WholeMinutesLate(isArrival ? section.ArrivalDelayAt(now.Value, dayStart) : section.DepartureDelayAt(now.Value, dayStart)),
                     Sequence = sequence[(section.Id, isArrival)]
                 };
         }
@@ -166,4 +167,8 @@ public static class DataMappingExtensions
     }
 
     private static string FormatTime(TimeSpan time) => $"{time.Hours:D2}:{time.Minutes:D2}";
+
+    // A delay in whole minutes, when it is at least one.
+    public static int? WholeMinutesLate(TimeSpan? delay) =>
+        delay is { } late && late >= TimeSpan.FromMinutes(1) ? (int)late.TotalMinutes : null;
 }

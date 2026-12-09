@@ -104,12 +104,13 @@ public sealed class FastclockSourceTests
         }
     }
 
-    private sealed class FastclockServer(EventStreamHandler clockServer) : WebApplicationFactory<Program>
+    private sealed class FastclockServer(EventStreamHandler clockServer) : IsolatedServer
     {
         private const string PlanFilePath = "TestData/Varnamo-Moduldagar.json";
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            base.ConfigureWebHost(builder);
             builder.UseSetting("DataProvider:Source", "None");
             builder.UseSetting("Clock:Source", "Fastclock");
             builder.UseSetting("Clock:ServerUrl", ClockServer);

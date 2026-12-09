@@ -55,6 +55,40 @@ public static class TrainSectionExtensions
             scheduled < now.InPeriod(dayStart) && trainSection.IsAwaitingDispatch;
 
         /// <summary>
+        /// How late the train departs in this section: once departed, by the time it was marked as departed; before
+        /// that, the most of how long its scheduled departure has passed <paramref name="now"/>, and how late it will be
+        /// ready to leave, arriving late from the section before (less the time it was to stand at the station).
+        /// Negative when it departed early; null when it is not known, such as before the train is late.
+        /// </summary>
+        /// <param name="now">The moment of operation, or null when the clock's time is not known.</param>
+        /// <param name="dayStart">The fast clock time each operating day starts at.</param>
+        public TimeSpan? DepartureDelayAt(OperatingTime? now, TimeSpan dayStart)
+        {
+            var scheduled = trainSection.ScheduledDepartureInPeriod(dayStart);
+            if (trainSection.Departure.DepartedAt is { } departed) return departed - scheduled;
+            if (trainSection.State >= DispatchState.Departed || !trainSection.IsAwaitingDispatch) return null;
+            var fromBefore = trainSection.Previous is { } previous && previous.ArrivalDelayAt(now, dayStart) is { } arrivalDelay
+                ? arrivalDelay - (scheduled - previous.ScheduledArrivalInPeriod(dayStart))
+                : (TimeSpan?)null;
+            return Latest(Overdue(scheduled, now, dayStart), fromBefore is { } late && late > TimeSpan.Zero ? late : null);
+        }
+
+        /// <summary>
+        /// How late the train arrives in this section: once arrived, by the time it was marked as arrived; before that,
+        /// the most of how late it departed (or will depart) and how long its scheduled arrival has passed
+        /// <paramref name="now"/>. Negative when it arrived early; null when it is not known.
+        /// </summary>
+        /// <param name="now">The moment of operation, or null when the clock's time is not known.</param>
+        /// <param name="dayStart">The fast clock time each operating day starts at.</param>
+        public TimeSpan? ArrivalDelayAt(OperatingTime? now, TimeSpan dayStart)
+        {
+            var scheduled = trainSection.ScheduledArrivalInPeriod(dayStart);
+            if (trainSection.Arrival.ArrivedAt is { } arrived) return arrived - scheduled;
+            var overdue = trainSection.IsAwaitingDispatch ? Overdue(scheduled, now, dayStart) : null;
+            return Latest(trainSection.DepartureDelayAt(now, dayStart), overdue);
+        }
+
+        /// <summary>
         /// The dispatcher at the train's start, who mans and cancels it: for its first section, the dispatcher of the
         /// station it starts at, or, where it starts at a place without a dispatcher, the dispatcher who lets it go
         /// (departs it, or accepts it when the driver calls). Where it starts at a station dispatched by phone, the
@@ -145,4 +179,11 @@ public static class TrainSectionExtensions
         }
 
     }
+
+    // How long a scheduled time has passed now; null before it has.
+    private static TimeSpan? Overdue(TimeSpan scheduled, OperatingTime? now, TimeSpan dayStart) =>
+        now?.InPeriod(dayStart) - scheduled is { } overdue && overdue > TimeSpan.Zero ? overdue : null;
+
+    private static TimeSpan? Latest(TimeSpan? one, TimeSpan? other) =>
+        one is null ? other : other is null ? one : one > other ? one : other;
 }

@@ -37,11 +37,23 @@ public static class TrainSectionEndpoints
         return app;
     }
 
-    private static async Task<IResult> ExecuteAction(
+    // Finding, checking and executing the action, and publishing it, is done under the broker's lock, so two
+    // dispatchers acting at the same moment cannot both take what only one may have.
+    private static Task<IResult> ExecuteAction(
         int id,
         string action,
         IBroker broker,
-        ICompositeStateProvider stateProvider,
+        BrokerLock brokerLock,
+        IClock clock,
+        DispatchEventService eventService,
+        CancellationToken cancellationToken) =>
+        brokerLock.RunAsync(() => ExecuteActionLocked(id, action, broker, clock, eventService, cancellationToken), cancellationToken);
+
+    private static async Task<IResult> ExecuteActionLocked(
+        int id,
+        string action,
+        IBroker broker,
+        IClock clock,
         DispatchEventService eventService,
         CancellationToken cancellationToken)
     {
@@ -79,8 +91,8 @@ public static class TrainSectionEndpoints
             });
         }
 
-        // Execute the action
-        var result = await actionContext.ExecuteAndRecordAsync(stateProvider, cancellationToken);
+        // Execute the action, entered in the train register with the clock's time
+        var result = await broker.ExecuteAsync(actionContext, broker.OperatingTimeFrom(clock.Reading.Time).Value, cancellationToken);
 
         if (!result.HasValue)
         {
@@ -103,11 +115,23 @@ public static class TrainSectionEndpoints
         });
     }
 
-    private static async Task<IResult> ExecutePassAction(
+    // Finding, checking and executing the action, and publishing it, is done under the broker's lock, so two
+    // dispatchers acting at the same moment cannot both take what only one may have.
+    private static Task<IResult> ExecutePassAction(
         int id,
         int controlPointIndex,
         IBroker broker,
-        ICompositeStateProvider stateProvider,
+        BrokerLock brokerLock,
+        IClock clock,
+        DispatchEventService eventService,
+        CancellationToken cancellationToken) =>
+        brokerLock.RunAsync(() => ExecutePassActionLocked(id, controlPointIndex, broker, clock, eventService, cancellationToken), cancellationToken);
+
+    private static async Task<IResult> ExecutePassActionLocked(
+        int id,
+        int controlPointIndex,
+        IBroker broker,
+        IClock clock,
         DispatchEventService eventService,
         CancellationToken cancellationToken)
     {
@@ -150,8 +174,8 @@ public static class TrainSectionEndpoints
             });
         }
 
-        // Execute the action
-        var result = await actionContext.ExecuteAndRecordAsync(stateProvider, cancellationToken);
+        // Execute the action, entered in the train register with the clock's time
+        var result = await broker.ExecuteAsync(actionContext, broker.OperatingTimeFrom(clock.Reading.Time).Value, cancellationToken);
 
         if (!result.HasValue)
         {

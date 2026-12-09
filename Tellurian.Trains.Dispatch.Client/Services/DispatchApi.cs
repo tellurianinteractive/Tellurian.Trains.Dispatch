@@ -30,6 +30,15 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
         return await response.Content.ReadFromJsonAsync(DispatchJsonContext.Default.StationDisplayData, cancellationToken);
     }
 
+    // The station's train register as the server lays it out, the latest entry first.
+    public async Task<TrainRegisterDisplayData?> GetRegisterAsync(int id, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.GetAsync($"{DispatchersPath}/{id}/register", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(DispatchJsonContext.Default.TrainRegisterDisplayData, cancellationToken);
+    }
+
     public async Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync(path, DispatchJsonContext.Default.TextsData, cancellationToken)
             ?? new TextsData { Language = string.Empty, Texts = new Dictionary<string, string>() };

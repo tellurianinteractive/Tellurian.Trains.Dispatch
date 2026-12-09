@@ -13,7 +13,7 @@ namespace Tellurian.Trains.Dispatch.Server.Tests;
 
 // The whole server in memory, with the Värnamo plan in place of the configured data source. Time comes only from what
 // the test pushes through ITime, as it would from any other clock, or from the manual clock when asked for.
-internal sealed class DispatchServer(bool manualClock = false, Action<Plan>? arrangePlan = null) : WebApplicationFactory<Program>
+internal sealed class DispatchServer(bool manualClock = false, Action<Plan>? arrangePlan = null) : IsolatedServer
 {
     private const string PlanFilePath = "TestData/Varnamo-Moduldagar.json";
 
@@ -39,6 +39,7 @@ internal sealed class DispatchServer(bool manualClock = false, Action<Plan>? arr
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        base.ConfigureWebHost(builder);
         builder.UseSetting("DataProvider:Source", "None");
         builder.UseSetting("Clock:Source", manualClock ? "Manual" : string.Empty);
         builder.ConfigureTestServices(services =>

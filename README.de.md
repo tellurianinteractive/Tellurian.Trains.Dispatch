@@ -142,9 +142,19 @@ Liefert Initialdaten in einer bestimmten Reihenfolge:
 4. Züge
 5. Zugfahrplaneinträge (der Fahrplan)
 
-### IBrokerStateProvider
-Gewährleistet die Persistenz des Dispatch-Status für die Speicher-/Wiederherstellungsfunktion
-im Falle eines Neustarts oder Absturzes der Anwendung.
+### ITrainRegisterProvider
+Führt das Zugmeldebuch: jede ausgeführte Handlung und jeden Bahnhof, der auf Abfertigung per Telefon umgestellt wird,
+mit der Modellzeit, zu der es geschah. Jeder Eintrag wird aufgezeichnet, bevor der Broker ihn ausführt, und beim
+erneuten Start des Servers wird das Zugmeldebuch der Reihe nach wiederholt, sodass der Zustand jedes Zuges und jedes
+Abschnitts zurückkehrt und ein Neustart oder Absturz dort weitermacht, wo er aufgehört hat. Der Server speichert es in
+einer CSV-Datei (`CsvTrainRegisterProvider`, `train-register.csv` im Ordner `State` des Setup-Ordners, oder
+`DispatchState:Folder`). Die Seite jedes Bahnhofs verweist auf sein Zugmeldebuch, den neuesten Eintrag zuerst. Ein für
+einen anderen Fahrplan aufgezeichnetes Zugmeldebuch wird nicht wiederholt; mit einem neu geladenen Plan beginnt alles
+von vorn. Die Zeiten der Abfahrten und Ankünfte darin zeigen auch, wie viele Minuten jeder Zug verspätet ist, unter
+seiner Zeit auf der Seite des Bahnhofs.
+
+`ICompositeStateProvider`, das den Zustand selbst statt der Handlungen aufzeichnet, kann dem Broker weiterhin
+stattdessen übergeben werden.
 
 ### ITime
 Die Zeit als Eingabe, unabhängig von einer bestimmten Uhr: Die Uhr meldet jede neue Modellzeit als `ClockTime`, die Tageszeit und ihren Tag: eine Sitzungsnummer, einen Wochentag oder keinen, wenn die Uhr keine Tage verwendet. `DispatchTime` hält die letzte (`IClock.Reading`), und `broker.OperatingTimeFrom(clock.Reading.Time)` entscheidet, welche Züge verspätet sind und welche kommen; ein Wochentag zählt als die Sitzung ab dem Starttag des Fahrplans.
@@ -153,7 +163,7 @@ Die Zeit als Eingabe, unabhängig von einer bestimmten Uhr: Die Uhr meldet jede 
 
 ```csharp
 // Erstellen Sie den Broker mit Ihren Implementierungen
-var broker = new Broker(dataProvider, stateProvider, logger);
+var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
 // Holen Sie einen Bahnhofs-Fahrdienstleiter (Station Dispatcher)

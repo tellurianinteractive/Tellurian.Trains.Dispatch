@@ -1,0 +1,127 @@
+using CsvHelper;
+using Tellurian.Trains.Dispatch.Register;
+
+namespace Tellurian.Trains.Dispatch.Data.Csv;
+
+/// <summary>
+/// The kind of an entry in the train register CSV file.
+/// </summary>
+public enum TrainRegisterEntryKind
+{
+    /// <summary>An action done on a train section (<see cref="TrainActionEntry"/>).</summary>
+    Action,
+    /// <summary>A station set to be dispatched by phone, or with its tablet again (<see cref="DispatchedByPhoneEntry"/>).</summary>
+    DispatchedByPhone
+}
+
+/// <summary>
+/// An entry of the train register as a row of its CSV file.
+/// </summary>
+/// <remarks>
+/// CSV format:
+/// Sequence,RecordedAt,OperatingDay,TimeOfDay,Kind,SectionId,Action,DispatcherId,PassedPlaceId,StationId,IsDispatchedByPhone
+/// OperatingDay and TimeOfDay are empty when the clock's time was not known.
+/// </remarks>
+[CsvRecord]
+public partial class CsvTrainRegisterRecord
+{
+    /// <summary>The entry's number in the register, from 1.</summary>
+    public int Sequence { get; set; }
+
+    /// <summary>The real time the entry was made.</summary>
+    public DateTimeOffset RecordedAt { get; set; }
+
+    /// <summary>The operating day it was done on; empty when the clock's time was not known.</summary>
+    public int? OperatingDay { get; set; }
+
+    /// <summary>The fast clock time of day it was done at; empty when the clock's time was not known.</summary>
+    public TimeSpan? TimeOfDay { get; set; }
+
+    /// <summary>The kind of entry.</summary>
+    public TrainRegisterEntryKind Kind { get; set; }
+
+    /// <summary>The train section the action was done on (for an Action).</summary>
+    public int? SectionId { get; set; }
+
+    /// <summary>The action (for an Action).</summary>
+    public DispatchAction? Action { get; set; }
+
+    /// <summary>The dispatcher the action was done as (for an Action).</summary>
+    public int? DispatcherId { get; set; }
+
+    /// <summary>The signal-controlled place passed (for an Action that is a Pass).</summary>
+    public int? PassedPlaceId { get; set; }
+
+    /// <summary>The station (for DispatchedByPhone).</summary>
+    public int? StationId { get; set; }
+
+    /// <summary>True when set to be dispatched by phone, false when with its tablet again (for DispatchedByPhone).</summary>
+    public bool? IsDispatchedByPhone { get; set; }
+
+    /// <summary>
+    /// Creates the row of an entry.
+    /// </summary>
+    public static CsvTrainRegisterRecord From(TrainRegisterEntry entry)
+    {
+        var record = new CsvTrainRegisterRecord
+        {
+            Sequence = entry.Sequence,
+            RecordedAt = entry.RecordedAt,
+            OperatingDay = entry.At?.OperatingDay,
+            TimeOfDay = entry.At?.TimeOfDay,
+        };
+        return entry switch
+        {
+            TrainActionEntry done => record.WithAction(done),
+            DispatchedByPhoneEntry byPhone => record.WithDispatchedByPhone(byPhone),
+        };
+    }
+
+    /// <summary>
+    /// The entry of the row; null when the row is not complete.
+    /// </summary>
+    public TrainRegisterEntry? ToEntry()
+    {
+        var at = OperatingDay is { } day && TimeOfDay is { } time ? new OperatingTime(day, time) : null;
+        return Kind switch
+        {
+            TrainRegisterEntryKind.Action when SectionId is { } sectionId && Action is { } action && DispatcherId is { } dispatcherId => new TrainActionEntry
+            {
+                Sequence = Sequence,
+                RecordedAt = RecordedAt,
+                At = at,
+                SectionId = sectionId,
+                Action = action,
+                DispatcherId = dispatcherId,
+                PassedPlaceId = PassedPlaceId,
+            },
+            TrainRegisterEntryKind.DispatchedByPhone when StationId is { } stationId && IsDispatchedByPhone is { } isDispatchedByPhone => new DispatchedByPhoneEntry
+            {
+                Sequence = Sequence,
+                RecordedAt = RecordedAt,
+                At = at,
+                StationId = stationId,
+                IsDispatchedByPhone = isDispatchedByPhone,
+            },
+            _ => null,
+        };
+    }
+
+    private CsvTrainRegisterRecord WithAction(TrainActionEntry done)
+    {
+        Kind = TrainRegisterEntryKind.Action;
+        SectionId = done.SectionId;
+        Action = done.Action;
+        DispatcherId = done.DispatcherId;
+        PassedPlaceId = done.PassedPlaceId;
+        return this;
+    }
+
+    private CsvTrainRegisterRecord WithDispatchedByPhone(DispatchedByPhoneEntry byPhone)
+    {
+        Kind = TrainRegisterEntryKind.DispatchedByPhone;
+        StationId = byPhone.StationId;
+        IsDispatchedByPhone = byPhone.IsDispatchedByPhone;
+        return this;
+    }
+}
