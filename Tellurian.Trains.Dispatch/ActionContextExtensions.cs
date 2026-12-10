@@ -9,6 +9,28 @@ public static class ActionContextExtensions
     extension(ActionContext context)
     {
         /// <summary>
+        /// The train's section before, whose arrival this action also marks; null when it marks none. Where a train
+        /// controller lets the train go from a location they work (<see cref="TrainSectionKind.TrainController"/>, or
+        /// the junction where the train comes off the controller's line), while the train is still marked on its way
+        /// there, the driver phones once, passing or ready to leave: the go tells that the train has arrived.
+        /// </summary>
+        public TrainSection? ArrivesAlso
+        {
+            get
+            {
+                var section = context.Section;
+                var isGo = context.Action == DispatchAction.Depart || context.Action == DispatchAction.Accept && section.IsAcceptTheGo;
+                return isGo &&
+                    section.Previous is { State: DispatchState.Departed } previous &&
+                    (section.Kind == TrainSectionKind.TrainController || previous.Kind == TrainSectionKind.TrainController) &&
+                    previous.IsOnLastTrackStretch &&
+                    previous.ArrivingDispatcher?.Id == context.Dispatcher.Id
+                        ? previous
+                        : null;
+            }
+        }
+
+        /// <summary>
         /// Executes the action represented by this context, updating the appropriate state.
         /// </summary>
         /// <returns>An Option indicating success or failure with error message.</returns>
@@ -50,10 +72,17 @@ public static class ActionContextExtensions
             ICompositeStateProvider? stateProvider,
             CancellationToken cancellationToken = default)
         {
+            var arrivesAlso = context.ArrivesAlso;
             var result = context.Execute();
 
             if (!result.HasValue || stateProvider is null)
                 return result;
+
+            if (arrivesAlso is not null)
+            {
+                await stateProvider.DispatchStateProvider.RecordDispatchStateChangeAsync(
+                    arrivesAlso.Id, DispatchState.Arrived, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
 
             // Record the state change based on action type
             await context.RecordStateChangeAsync(stateProvider, cancellationToken).ConfigureAwait(false);
@@ -179,6 +208,8 @@ public static class ActionContextExtensions
 
         private Option<ActionContext> ExecuteDepart()
         {
+            if (context.ArrivesAlso is { } previous) previous.State = DispatchState.Arrived;
+
             // On a branch outbound, the section is done when the train departs.
             context.Section.State = context.Section.Kind == TrainSectionKind.OneDispatcherOutbound
                 ? DispatchState.Arrived

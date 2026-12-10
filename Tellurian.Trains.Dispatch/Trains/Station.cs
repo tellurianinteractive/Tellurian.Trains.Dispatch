@@ -25,6 +25,13 @@ public record Station(string Name, string Signature)
     /// session, as the meeting is equipped, by <see cref="Brokers.IBroker.SetDispatchedByPhoneAsync"/>.
     /// </summary>
     public bool IsDispatchedByPhone { get; set; }
+
+    /// <summary>
+    /// True when this is not a place on the layout but the desk of a train controller, who works a line of unmanned
+    /// locations by phone (<see cref="Layout.OperationPlace.IsWorkedByTrainController"/>): a dispatcher of its own,
+    /// with no tracks. A train controller who sits at a station works from that station's dispatcher instead.
+    /// </summary>
+    public bool IsTrainController { get; init; }
     public override bool IsControlled => true;
 
     /// <summary>

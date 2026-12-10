@@ -151,10 +151,10 @@ public class TrainSection
 
     /// <summary>
     /// True when accepting the train is the go, and the train is on its way: when the driver calls from a place the
-    /// dispatcher alone clears, or when a phone station sends the train.
+    /// dispatcher alone clears, such as a location a train controller works, or when a phone station sends the train.
     /// </summary>
     public bool IsAcceptTheGo =>
-        Kind == TrainSectionKind.OneDispatcherInbound ||
+        Kind is TrainSectionKind.OneDispatcherInbound or TrainSectionKind.TrainController ||
         TabletDispatcher is not null && PlannedDepartingDispatcher.IsByPhone;
 
     /// <summary>
@@ -172,7 +172,7 @@ public class TrainSection
     /// </summary>
     public IDispatcher? AcceptingDispatcher => IsByPhone ? TabletDispatcher : Kind switch
     {
-        TrainSectionKind.Normal or TrainSectionKind.Leaving or TrainSectionKind.OneDispatcherInbound => ToStation?.Dispatcher,
+        TrainSectionKind.Normal or TrainSectionKind.Leaving or TrainSectionKind.OneDispatcherInbound or TrainSectionKind.TrainController => ToStation?.Dispatcher,
         TrainSectionKind.Entering => FromStation?.Dispatcher,
         _ => null
     };
@@ -187,7 +187,7 @@ public class TrainSection
     {
         TrainSectionKind.Normal or TrainSectionKind.Leaving or TrainSectionKind.OneDispatcherOutbound => FromStation?.Dispatcher,
         TrainSectionKind.Entering => ToStation?.Dispatcher,
-        _ => null // OneDispatcherInbound: accepting is the go.
+        _ => null // OneDispatcherInbound and TrainController: accepting is the go.
     };
 
     /// <summary>
@@ -195,7 +195,7 @@ public class TrainSection
     /// </summary>
     public IDispatcher? ArrivingDispatcher => IsByPhone ? TabletDispatcher : Kind switch
     {
-        TrainSectionKind.Normal or TrainSectionKind.Entering or TrainSectionKind.OneDispatcherInbound => ToStation?.Dispatcher,
+        TrainSectionKind.Normal or TrainSectionKind.Entering or TrainSectionKind.OneDispatcherInbound or TrainSectionKind.TrainController => ToStation?.Dispatcher,
         TrainSectionKind.Leaving => FromStation?.Dispatcher,
         _ => null // OneDispatcherOutbound: done when departed.
     };

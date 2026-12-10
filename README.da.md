@@ -118,6 +118,21 @@ dertil gør dens del i appen efter en telefonsamtale:
 - Flere telefonstationer kan ligge i træk eller på begge sider af en station: ingen markerer togene mellem to
   telefonstationer, og togets næste delstrækning venter ikke på dem.
 
+## Strækninger der betjenes af en togleder
+
+I Timetable Planner kan en strækning med ubemandede driftssteder, oftest en sidebane, betjenes af en **togleder**
+(Zugleitbetrieb): føreren ringer til toglederen ved hvert driftssted, toglederen betjener.
+
+- **Mellem to af toglederens driftssteder** giver toglederen kun tilladelse (**Må afgå**, når føreren spørger) og
+  markerer toget som **ankommet**, når føreren melder det. Et tog, der kører lige igennem et driftssted, meldes i én
+  samtale: tilladelsen videre markerer også ankomsten dér.
+- **Ved forbindelsesstationen**, mellem stationen hvor strækningen begynder og toglederens første driftssted, aftaler
+  stationens togekspeditør og toglederen som to togekspeditører: den ene anmoder, den anden godkender.
+- **Bemanding:** hvor en førertur begynder ved et af toglederens driftssteder, markerer toglederen toget som bemandet;
+  senere tog i samme tur regnes som bemandede med det.
+- En togleder **ved sit eget bord** har sin egen side blandt togekspeditørerne; en der sidder på en bemandet station,
+  arbejder fra stationens side.
+
 ## Kapacitetshåndtering
 
 Biblioteket håndhæver kapacitetsbegrænsninger på sporstrækningsniveau:

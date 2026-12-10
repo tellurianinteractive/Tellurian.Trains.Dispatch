@@ -56,6 +56,7 @@
   <data name="TrainsAhead" xml:space="preserve"><value>Kommende tog</value></data>
   <data name="AllTrainsAhead" xml:space="preserve"><value>Alle</value></data>
   <data name="ClearedInternally" xml:space="preserve"><value>klareres internt</value></data>
+  <data name="DriverPhones" xml:space="preserve"><value>føreren ringer</value></data>
   <data name="ClearedWith" xml:space="preserve"><value>klareres med {0}</value></data>
   <data name="MannedByDuty" xml:space="preserve"><value>Bemandet: førertjeneste {0}</value></data>
   <data name="Via" xml:space="preserve"><value>via {0}</value></data>
@@ -65,6 +66,7 @@
   <data name="ActionFailed" xml:space="preserve"><value>Handlingen kunne ikke udføres: {0}</value></data>
   <data name="Action_request" xml:space="preserve"><value>Anmod</value></data>
   <data name="Action_accept" xml:space="preserve"><value>Godkend</value></data>
+  <data name="Action_go" xml:space="preserve"><value>Må afgå</value></data>
   <data name="Action_reject" xml:space="preserve"><value>Afvis</value></data>
   <data name="Action_revoke" xml:space="preserve"><value>Tilbagekald</value></data>
   <data name="Action_depart" xml:space="preserve"><value>Afgået</value></data>

@@ -122,6 +122,21 @@ part in the app, after a phone call:
 - Several phone stations may be in a row, or on both sides of a station: no one marks the trains between two phone
   stations, and the train's next section does not wait for them.
 
+## Lines Worked by a Train Controller
+
+In the Timetable Planner, a line of unmanned locations, typically a branch, can be worked by a **train controller**
+(Zugleitbetrieb): the loco driver phones the controller at every location the controller works.
+
+- **Between two of the controller's locations** the controller only gives the go (**May depart**, after the driver
+  asks) and marks the train as **arrived** when the driver reports it. A train running straight through a location is
+  reported in one call: the go onward also marks its arrival there.
+- **At the junction**, between the station where the line begins and the controller's first location, the station's
+  dispatcher and the controller agree as any two dispatchers: one requests, the other accepts.
+- **Manning:** where a driver duty starts at one of the controller's locations, the controller marks the train as
+  manned; later trains of the same duty are regarded as manned with it.
+- A train controller **at a desk of its own** has a page of its own among the dispatchers; one sitting at a manned
+  station works from that station's page.
+
 ## Capacity Management
 
 The library enforces capacity constraints at the TrackStretch level:

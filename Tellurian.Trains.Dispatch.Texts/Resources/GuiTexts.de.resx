@@ -56,6 +56,7 @@
   <data name="TrainsAhead" xml:space="preserve"><value>Kommende Züge</value></data>
   <data name="AllTrainsAhead" xml:space="preserve"><value>Alle</value></data>
   <data name="ClearedInternally" xml:space="preserve"><value>Zugmeldung intern</value></data>
+  <data name="DriverPhones" xml:space="preserve"><value>Tf ruft an</value></data>
   <data name="ClearedWith" xml:space="preserve"><value>Zugmeldung mit {0}</value></data>
   <data name="MannedByDuty" xml:space="preserve"><value>Besetzt: Dienstplan {0}</value></data>
   <data name="Via" xml:space="preserve"><value>über {0}</value></data>
@@ -65,6 +66,7 @@
   <data name="ActionFailed" xml:space="preserve"><value>Die Aktion konnte nicht ausgeführt werden: {0}</value></data>
   <data name="Action_request" xml:space="preserve"><value>Anbieten</value></data>
   <data name="Action_accept" xml:space="preserve"><value>Annehmen</value></data>
+  <data name="Action_go" xml:space="preserve"><value>Fahrerlaubnis</value></data>
   <data name="Action_reject" xml:space="preserve"><value>Ablehnen</value></data>
   <data name="Action_revoke" xml:space="preserve"><value>Widerrufen</value></data>
   <data name="Action_depart" xml:space="preserve"><value>Abgefahren</value></data>

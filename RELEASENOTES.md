@@ -1,5 +1,17 @@
 # Release Notes
 
+## Release 5.3.0
+Released 2026-12-10
+
+- Lines worked by a train controller, as set in the Timetable Planner (Zugleitbetrieb): between two locations the
+  controller works, the driver phones, and the controller only gives the go (**May depart**) and marks the train as
+  arrived. A train running straight through a location is reported in one call: the go onward also marks its arrival.
+- At the junction where the controller's line begins, the station's dispatcher and the controller agree as two
+  dispatchers.
+- The controller marks a train as manned where its driver duty starts at one of the controller's locations.
+- A train controller at a desk of its own has a page of its own among the dispatchers; one sitting at a manned
+  station works from that station's page.
+
 ## Release 5.2.0
 Released 2026-12-09
 

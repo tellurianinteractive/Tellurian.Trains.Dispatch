@@ -4,18 +4,18 @@ using Tellurian.Trains.Models.Layouts;
 using Tellurian.Trains.Models.Timetables;
 using DispatchCompany = Tellurian.Trains.Dispatch.Trains.Company;
 using DispatchDispatchStretch = Tellurian.Trains.Dispatch.Layout.DispatchStretch;
+using DispatchExitSide = Tellurian.Trains.Dispatch.Layout.ExitSide;
 using DispatchStation = Tellurian.Trains.Dispatch.Trains.Station;
 using DispatchStationTrack = Tellurian.Trains.Dispatch.Trains.StationTrack;
 using DispatchTrackStretch = Tellurian.Trains.Dispatch.Layout.TrackStretch;
 using DispatchTrain = Tellurian.Trains.Dispatch.Trains.Train;
 using ModelDispatchStretch = Tellurian.Trains.Models.Timetables.DispatchStretch;
+using ModelExitSide = Tellurian.Trains.Models.Layouts.ExitSide;
 using ModelOperationLocation = Tellurian.Trains.Models.Layouts.OperationLocation;
 using ModelSignalControlledLocation = Tellurian.Trains.Models.Layouts.SignalControlledLocation;
 using ModelStationCall = Tellurian.Trains.Models.Timetables.StationCall;
 using ModelStationTrack = Tellurian.Trains.Models.Layouts.StationTrack;
 using ModelTrackStretch = Tellurian.Trains.Models.Layouts.TrackStretch;
-using ModelExitSide = Tellurian.Trains.Models.Layouts.ExitSide;
-using DispatchExitSide = Tellurian.Trains.Dispatch.Layout.ExitSide;
 using ModelTrain = Tellurian.Trains.Models.Timetables.Train;
 
 namespace Tellurian.Trains.Dispatch.Data.Timetable;
@@ -35,8 +35,12 @@ public static class TimetableConversionExtensions
         /// signal-controlled location, controlled by the station that works it or by the driver; otherwise an OtherPlace.
         /// </returns>
         /// <param name="language">The two-letter language of a station's dispatcher, or null when not known.</param>
-        public OperationPlace ToOperationPlace(string? language = null)
+        /// <param name="trainControllerDispatcherId">Where a train controller works the location, the id of the
+        /// controller's dispatcher: the station the controller sits at, or the controller's desk. The controller then
+        /// controls its signals, whatever the layout says; null where no train controller works it.</param>
+        public OperationPlace ToOperationPlace(string? language = null, int? trainControllerDispatcherId = null)
         {
+            var isWorkedByTrainController = trainControllerDispatcherId is not null;
             var tracks = location.Tracks
                 .Where(t => t.IsScheduled)
                 .Select(t => t.ToDispatchStationTrack())
@@ -47,13 +51,15 @@ public static class TimetableConversionExtensions
                 _ when location.HasDispatcher =>
                     new DispatchStation(location.Name, location.Signature) { Id = location.Id, IsManned = true, Tracks = tracks, PreferredLanguage = language },
                 ModelSignalControlledLocation signal =>
-                    new SignalControlledPlace(signal.Name, signal.Signature, signal.ControlledBy is { HasDispatcher: true } controller ? controller.Id : 0)
+                    new SignalControlledPlace(signal.Name, signal.Signature,
+                        trainControllerDispatcherId ?? (signal.ControlledBy is { HasDispatcher: true } controller ? controller.Id : 0))
                     {
                         Id = signal.Id,
                         Tracks = tracks,
-                        IsJunction = signal.IsJunction
+                        IsJunction = signal.IsJunction,
+                        IsWorkedByTrainController = isWorkedByTrainController,
                     },
-                _ => new OtherPlace(location.Name, location.Signature) { Id = location.Id, Tracks = tracks }
+                _ => new OtherPlace(location.Name, location.Signature) { Id = location.Id, Tracks = tracks, IsWorkedByTrainController = isWorkedByTrainController }
             };
         }
     }

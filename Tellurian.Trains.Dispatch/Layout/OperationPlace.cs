@@ -27,6 +27,12 @@ public abstract record OperationPlace(string Name, string Signature)
     public abstract bool IsControlled { get; }
 
     /// <summary>
+    /// True when a train controller works this place: the driver phones the controller to be let go from here, and
+    /// to report arriving here. See <see cref="TrainSectionKind.TrainController"/>.
+    /// </summary>
+    public bool IsWorkedByTrainController { get; init; }
+
+    /// <summary>
     /// Two OperationalPlaces are equal if they have the same Id.
     /// This overrides record equality to avoid issues with list comparison.
     /// </summary>

@@ -184,6 +184,7 @@ public partial class Broker : IBroker
             DispatcherId = action.Dispatcher.Id,
             PassedPlaceId = action.PassTarget?.Id,
         };
+        var arrivesAlso = action.ArrivesAlso;
         Option<ActionContext> result;
         if (_registerProvider is not null)
         {
@@ -196,7 +197,7 @@ public partial class Broker : IBroker
             result = await action.ExecuteAndRecordAsync(_compositeStateProvider, cancellationToken).ConfigureAwait(false);
         }
         if (!result.HasValue) return result;
-        SetObservedTimes(action, at);
+        SetObservedTimes(action, at, arrivesAlso);
         Enter(entry);
         return result;
     }
@@ -213,12 +214,14 @@ public partial class Broker : IBroker
         _lastSequence = Math.Max(_lastSequence, entry.Sequence);
     }
 
-    // A departure and an arrival get the time they were marked at, which tells how late the train is.
-    private void SetObservedTimes(ActionContext action, OperatingTime? at)
+    // A departure and an arrival get the time they were marked at, which tells how late the train is; so does the
+    // arrival the action also marks (ArrivesAlso).
+    private void SetObservedTimes(ActionContext action, OperatingTime? at, TrainSection? arrivesAlso)
     {
         if (at is null) return;
         var section = action.Section;
         var moment = at.InPeriod(ScheduleStartTime);
+        if (arrivesAlso is not null) arrivesAlso.Arrival.ArrivedAt = moment;
         // Accepting is the go where the driver calls or the other station is dispatched by phone: the train has departed.
         if (action.Action == DispatchAction.Depart || action.Action == DispatchAction.Accept && section.State == DispatchState.Departed)
             section.Departure.DepartedAt = moment;
@@ -253,8 +256,9 @@ public partial class Broker : IBroker
             return false;
         var passTarget = done.PassedPlaceId is { } placeId ? section.IntermediateControlPoints.FirstOrDefault(p => p.Id == placeId) : null;
         var action = new ActionContext(section, done.Action, dispatcher, passTarget);
+        var arrivesAlso = action.ArrivesAlso;
         if (!action.Execute().HasValue) return false;
-        SetObservedTimes(action, done.At);
+        SetObservedTimes(action, done.At, arrivesAlso);
         return true;
     }
 

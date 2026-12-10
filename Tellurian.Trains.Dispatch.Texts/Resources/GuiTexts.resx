@@ -56,6 +56,7 @@
   <data name="TrainsAhead" xml:space="preserve"><value>Trains ahead</value><comment>Label of the choice of how many trains ahead the lists show.</comment></data>
   <data name="AllTrainsAhead" xml:space="preserve"><value>All</value><comment>Choice: show all trains ahead.</comment></data>
   <data name="ClearedInternally" xml:space="preserve"><value>cleared internally</value><comment>Under where a train runs to or comes from: the station's dispatcher clears it alone, at both ends.</comment></data>
+  <data name="DriverPhones" xml:space="preserve"><value>driver phones</value><comment>Under where a train runs to or comes from: a train controller clears it, the driver asks and reports by phone.</comment></data>
   <data name="ClearedWith" xml:space="preserve"><value>cleared with {0}</value><comment>Under where a train runs to or comes from: the dispatcher it is cleared with, when another; {0} is that station.</comment></data>
   <data name="MannedByDuty" xml:space="preserve"><value>Manned: driver duty {0}</value><comment>Tooltip of the button that marks a train as manned; {0} is the driver duty, whose driver is called when missing.</comment></data>
   <data name="Via" xml:space="preserve"><value>via {0}</value><comment>Under a train's final destination or origin: the station it runs to or comes from next; {0} is that station.</comment></data>
@@ -65,6 +66,7 @@
   <data name="ActionFailed" xml:space="preserve"><value>The action could not be done: {0}</value><comment>When an action fails; {0} is the server's reason.</comment></data>
   <data name="Action_request" xml:space="preserve"><value>Request</value><comment>Button: ask the next dispatcher to accept the train.</comment></data>
   <data name="Action_accept" xml:space="preserve"><value>Accept</value><comment>Button: accept the train.</comment></data>
+  <data name="Action_go" xml:space="preserve"><value>May depart</value><comment>Button: a train controller lets the train go, as the driver asks by phone.</comment></data>
   <data name="Action_reject" xml:space="preserve"><value>Reject</value><comment>Button: reject the train.</comment></data>
   <data name="Action_revoke" xml:space="preserve"><value>Revoke</value><comment>Button: take back a request or an acceptance.</comment></data>
   <data name="Action_depart" xml:space="preserve"><value>Departed</value><comment>Button: the train has departed.</comment></data>

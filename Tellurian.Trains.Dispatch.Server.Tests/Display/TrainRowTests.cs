@@ -39,6 +39,25 @@ public sealed class TrainRowTests
         Assert.AreEqual((false, true, "None", "Canceled", "Afgang"), (row.IsArrival, row.IsDelayed, row.DispatchState, row.TrainState, row.ArrivalOrDeparture));
     }
 
+    [TestMethod]
+    public void ATrainControllersGo_IsMayDepart()
+    {
+        var go = Row(Section() with { Kind = "TrainController", IsGoByPhone = true, Neighbour = Fullerup, Actions = [new ActionData("accept", "Accept", "/x")] });
+        var departed = Row(Section() with { IsGoByPhone = true, Neighbour = Skovborg, Actions = [new ActionData("depart", "Depart", "/x")] });
+
+        Assert.AreEqual("Må afgå", go.Buttons.Single().Text);
+        Assert.AreEqual("føreren ringer", go.OtherEndNotes.Single(), "Rather than cleared internally.");
+        Assert.AreEqual("Må afgå", departed.Buttons.Single().Text, "The controller lets the train go from a location they work.");
+    }
+
+    [TestMethod]
+    public void AcceptingATrainFromALocationOfATrainController_IsAccepting()
+    {
+        var row = Row(Section() with { IsGoByPhone = true, Neighbour = Skovborg, Actions = [new ActionData("accept", "Accept", "/x")] });
+
+        Assert.AreEqual("Godkend", row.Buttons.Single().Text);
+    }
+
     private static TrainRowData Row(TrainSectionData section) => new TrainListItem(section, IsArrival: false, StationSignature: "Ful").ToRowData(Danish);
 
     private static TrainSectionData Section() => new()

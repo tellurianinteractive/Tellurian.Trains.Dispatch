@@ -40,4 +40,14 @@ public enum TrainSectionKind
     /// dispatcher accepts (which is the go, and the train is on its way) or rejects, and marks the arrival.
     /// </summary>
     OneDispatcherInbound,
+
+    /// <summary>
+    /// Cleared by a train controller alone, at a location they work and at the next: a branch line of unmanned
+    /// locations (Zugleitbetrieb). The driver phones the controller, who gives the go (accepting, which is the go: the
+    /// train is on its way) and is told when the train arrives, and marks the arrival. The controller is
+    /// <see cref="TrainSection.FromStation"/> and <see cref="TrainSection.ToStation"/>: a train controller at a desk
+    /// of its own (<see cref="Trains.Station.IsTrainController"/>), or the station the controller sits at. The section
+    /// is among the controller's departures and arrivals.
+    /// </summary>
+    TrainController,
 }

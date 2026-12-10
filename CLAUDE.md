@@ -49,7 +49,8 @@ and are only *consumed* here. Dispatch adds only rules that are solely about dis
 - who has a dispatcher (`HasDispatcher`), who works a place from afar (`Dispatcher`, `IsDispatchEndpoint`);
 - which sessions/days a train runs on, including the first session's start (`plan.SessionNumbersOf(train)`):
   with `RunsOverMidnight`, session 1 excludes trains of driver duties starting before `FirstSessionStartTime`;
-- who clears each part of a train's run (`train.DispatchLegs`: BetweenDispatchers, OneDispatcher, DriverCalls);
+- who clears each part of a train's run (`train.DispatchLegs`: BetweenDispatchers, OneDispatcher, DriverCalls,
+  TrainController), including the locations train controllers work (`timetable.TrainControllerOf`, `IsDispatchEndpoint`);
 - the train's company (`EffectiveCompany`) and the session start (`SessionStart`).
 
 ### Operating Day
@@ -91,6 +92,17 @@ Normal sections between consecutive calls at the stations of a `DispatchStretch`
 - **OneDispatcherOutbound / OneDispatcherInbound** - cleared by one dispatcher (a branch, an end where the driver works
   the points, a place the dispatcher works alone). Outbound: done when departed. Inbound: the driver phones;
   accepting is the go (state Departed), then arrive.
+- **TrainController** - between two places one train controller clears (Zugleitbetrieb, a branch of unmanned
+  locations): the driver phones; accepting is the go ("May depart"), then arrive. The section is both among the
+  controller's departures and arrivals; the departure row has the go, the arrival row the arrival. A go given while the
+  train is still marked on its way to that location also marks its arrival there (`ActionContext.ArrivesAlso`: running
+  through is one call). At the junction, the station and the controller agree as in a Normal section.
+
+### Train controllers
+A train controller at a desk of its own is a dispatcher of its own: a `Station` with `IsTrainController`, no tracks, an
+id after the layout's location ids and the initials of its name as signature. One sitting at a manned station works from
+that station's dispatcher. Places a controller works are `OperationPlace.IsWorkedByTrainController`; the controller marks
+the manning of a train whose duty starts there, and later trains of the duty are manned with it.
 
 ### Stations dispatched by phone
 A station whose dispatcher has no tablet is set to be dispatched by phone at run time (`Station.IsDispatchedByPhone`,

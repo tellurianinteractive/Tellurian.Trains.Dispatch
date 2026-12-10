@@ -76,7 +76,7 @@ public static class DataMappingExtensions
             };
 
             TrainSectionData ToStationData(TrainSection section, bool isArrival) =>
-                section.ToData(broker.GetActionsFor(section, dispatcher)) with
+                section.ToData(ActionsInRow(section, isArrival)) with
                 {
                     Neighbour = section.NeighbourOf(station)?.ToData(),
                     Direction = directions.DirectionOf(section)?.ToData(),
@@ -84,6 +84,16 @@ public static class DataMappingExtensions
                     DelayMinutes = WholeMinutesLate(isArrival ? section.ArrivalDelayAt(now.Value, dayStart) : section.DepartureDelayAt(now.Value, dayStart)),
                     Sequence = sequence[(section.Id, isArrival)]
                 };
+
+            // Where the dispatcher has the section both among the departures and the arrivals, as a train controller
+            // has between two locations they work, the arrival row has the actions of the train arriving, and the
+            // departure row all others.
+            IEnumerable<ActionContext> ActionsInRow(TrainSection section, bool isArrival)
+            {
+                var actions = broker.GetActionsFor(section, dispatcher);
+                if (section.DepartureDispatcher?.Id != dispatcher.Id || section.ArrivalDispatcher?.Id != dispatcher.Id) return actions;
+                return actions.Where(action => action.Action is DispatchAction.Arrive or DispatchAction.Pass == isArrival);
+            }
         }
     }
 
@@ -127,6 +137,7 @@ public static class DataMappingExtensions
                 CurrentTrackStretch = section.CurrentTrackStretchIndex,
                 TotalTrackStretches = section.TotalTrackStretches,
                 IsByPhone = section.IsByPhone,
+                IsGoByPhone = section.Kind == TrainSectionKind.TrainController || section.From.IsWorkedByTrainController,
                 Actions = [.. actions.Select(a => a.ToData())]
             };
         }

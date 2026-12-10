@@ -11,6 +11,7 @@ public static class StationDisplayExtensions
     private const string Unflipped = "";
     private const string OperatingDayUnknown = "OperatingDayUnknown";
     private const string Departed = "Departed";
+    private const string TrainController = "TrainController";
     private const string SidesSeparator = " – ";
     private const string PanesSeparator = "/";
 
@@ -130,6 +131,10 @@ public static class StationDisplayExtensions
                     {
                         ActionNames.Pass => texts.Format("Action_pass", action.Target),
                         ActionNames.AssignDriver when section.DriverDuty is { } duty => texts.Format("MannedByDuty", duty),
+                        // A train controller lets the train go by phone: accepting is the go between two locations
+                        // they work, and so is marking the train as departed from one of them.
+                        ActionNames.Accept when section.Kind == TrainController => texts["Action_go"],
+                        ActionNames.Depart when section.IsGoByPhone => texts["Action_go"],
                         _ => texts[$"Action_{action.Name}"],
                     },
                     Label = action.Name == ActionNames.AssignDriver ? section.DriverDuty : null,
@@ -143,6 +148,7 @@ public static class StationDisplayExtensions
             if (item.Via is { } via) yield return texts.Format("Via", via.Name);
             if (item.Elsewhere is { } elsewhere) yield return texts.Format(item.IsArrival ? "ToPlace" : "FromPlace", elsewhere.Name);
             if (item.ClearedWith is { } clearedWith) yield return texts.Format("ClearedWith", clearedWith.Name);
+            else if (item.Section.Kind == TrainController) yield return texts["DriverPhones"];
             else if (item.IsClearedInternally) yield return texts["ClearedInternally"];
             if (item.Section.IsByPhone) yield return texts["ByPhone"];
         }

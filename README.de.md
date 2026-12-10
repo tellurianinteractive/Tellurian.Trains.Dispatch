@@ -120,6 +120,22 @@ Fahrdienstleiter am anderen Ende jeder Strecke dorthin übernimmt nach einem Anr
 - Mehrere Telefonbahnhöfe können hintereinander oder auf beiden Seiten eines Bahnhofs liegen: Zwischen zwei
   Telefonbahnhöfen meldet niemand die Züge, und der nächste Abschnitt des Zuges wartet nicht auf sie.
 
+## Strecken im Zugleitbetrieb
+
+Im Timetable Planner kann eine Strecke mit unbesetzten Betriebsstellen, meist eine Nebenbahn, von einem **Zugleiter**
+betrieben werden: der Triebfahrzeugführer ruft den Zugleiter an jeder Betriebsstelle an, die dieser betreibt.
+
+- **Zwischen zwei Betriebsstellen des Zugleiters** erteilt der Zugleiter nur die Fahrerlaubnis (**Fahrerlaubnis**,
+  wenn der Triebfahrzeugführer fragt) und meldet den Zug als **angekommen**, wenn der Triebfahrzeugführer es meldet.
+  Ein Zug, der ohne Halt durchfährt, wird in einem Anruf gemeldet: die Fahrerlaubnis weiter meldet auch seine Ankunft.
+- **Am Anschlussbahnhof**, zwischen dem Bahnhof, an dem die Strecke beginnt, und der ersten Betriebsstelle des
+  Zugleiters, verständigen sich der Fahrdienstleiter und der Zugleiter wie zwei Fahrdienstleiter: einer bietet an, der
+  andere nimmt an.
+- **Besetzung:** wo ein Dienst an einer Betriebsstelle des Zugleiters beginnt, meldet der Zugleiter den Zug als besetzt;
+  spätere Züge desselben Dienstes gelten damit als besetzt.
+- Ein Zugleiter **mit eigenem Arbeitsplatz** hat eine eigene Seite unter den Fahrdienstleitern; einer, der auf einem
+  besetzten Bahnhof sitzt, arbeitet auf dessen Seite.
+
 ## Kapazitätsmanagement
 
 Die Bibliothek erzwingt Kapazitätsbeschränkungen auf Streckenabschnittsebene:

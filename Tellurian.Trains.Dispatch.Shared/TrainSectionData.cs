@@ -41,7 +41,8 @@ public record TrainSectionData
     /// <summary>
     /// How the section is cleared: Normal (between two dispatchers), Leaving or Entering (the train ends/starts or
     /// leaves/joins the line at a place along it without a dispatcher, cleared between the dispatchers at both ends),
-    /// OneDispatcherOutbound or OneDispatcherInbound (cleared by one dispatcher, such as to or from a branch).
+    /// OneDispatcherOutbound or OneDispatcherInbound (cleared by one dispatcher, such as to or from a branch), or
+    /// TrainController (cleared by a train controller alone, between two locations they work).
     /// </summary>
     public string Kind { get; init; } = "Normal";
 
@@ -151,6 +152,12 @@ public record TrainSectionData
     /// other end does its part, after a call.
     /// </summary>
     public bool IsByPhone { get; init; }
+
+    /// <summary>
+    /// True when the train is let go by phone from a location a train controller works: the driver asks the
+    /// controller, who gives the go, whether by accepting or by marking the train as departed.
+    /// </summary>
+    public bool IsGoByPhone { get; init; }
 
     /// <summary>
     /// Available actions for this train section. HATEOAS links - clients follow hrefs.

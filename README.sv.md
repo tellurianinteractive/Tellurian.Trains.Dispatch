@@ -118,6 +118,21 @@ del i appen, efter ett telefonsamtal:
 - Flera telefonstationer kan ligga i rad, eller på båda sidor om en station: ingen markerar tågen mellan två
   telefonstationer, och tågets nästa delsträcka väntar inte på dem.
 
+## Linjer som sköts av en tågledare
+
+I Timetable Planner kan en linje med obemannade driftplatser, oftast en bana som grenar av, skötas av en
+**tågledare** (Zugleitbetrieb): föraren ringer tågledaren vid varje driftplats som tågledaren sköter.
+
+- **Mellan två av tågledarens driftplatser** ger tågledaren bara klartecken (**Får avgå**, när föraren frågar) och
+  markerar tåget som **ankommet** när föraren anmäler det. Ett tåg som kör rakt igenom en driftplats anmäls i ett
+  samtal: klartecknet vidare markerar också ankomsten där.
+- **Vid anslutningsstationen**, mellan stationen där linjen börjar och tågledarens första driftplats, kommer stationens
+  tågklarerare och tågledaren överens som två tågklarerare: den ena begär, den andra godkänner.
+- **Bemanning:** där en förartur börjar vid någon av tågledarens driftplatser markerar tågledaren tåget som bemannat;
+  senare tåg i samma tur räknas som bemannade med det.
+- En tågledare **vid ett eget bord** har en egen sida bland tågklarerarna; en som sitter på en bemannad station
+  arbetar från den stationens sida.
+
 ## Kapacitetshantering
 
 Biblioteket upprätthåller kapacitetsbegränsningar på spårsträckenivå:

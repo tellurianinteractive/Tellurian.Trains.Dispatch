@@ -38,6 +38,7 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
     private Plan? _plan;
 
     private Dictionary<int, OperationPlace>? _placesByModelId;
+    private Dictionary<int, DispatchStation>? _desksByControllerId;
     private List<DispatchTrackStretch>? _trackStretches;
     private List<DispatchStretch>? _dispatchStretches;
     private List<DispatchTrain>? _trains;
@@ -80,10 +81,14 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         _planLoader = () => Task.FromResult(_plan);
     }
 
+    /// <summary>
+    /// The plan's operation locations, and the desk of every train controller who has one of its own: a dispatcher
+    /// that is no place on the layout (<see cref="DispatchStation.IsTrainController"/>).
+    /// </summary>
     public async Task<IEnumerable<OperationPlace>> GetOperationPlacesAsync(CancellationToken cancellationToken = default)
     {
         await EnsureLoadedAsync().ConfigureAwait(false);
-        return _placesByModelId!.Values;
+        return [.. _placesByModelId!.Values, .. _desksByControllerId!.Values];
     }
 
     public async Task<IEnumerable<DispatchTrackStretch>> GetTrackStretchesAsync(CancellationToken cancellationToken = default)
@@ -154,12 +159,59 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
 
         var timetable = _plan.Timetable;
         var layout = timetable.Layout;
-        _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace(LanguageOf(l, timetable)));
+        _desksByControllerId = DesksOf(timetable);
+        _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace(LanguageOf(l, timetable), TrainControllerDispatcherIdOf(l)));
         _trackStretches = [.. layout.TrackStretches.Select(s => s.ToDispatchTrackStretch(_placesByModelId)).OfType<DispatchTrackStretch>()];
         var stations = _placesByModelId.Values.OfType<DispatchStation>().ToDictionary(s => s.Id);
         _dispatchStretches = [.. _plan.Timetable.DispatchStretches.Select(s => s.ToDispatchStretch(stations, _trackStretches)).OfType<DispatchStretch>()];
         ConvertTrains();
     }
+
+    /// <summary>
+    /// A dispatcher for every train controller with a desk of its own (the model's <c>HasDispatchListOfItsOwn</c>),
+    /// by the controller's id. Its id follows the ids of the layout's locations, so that it is the same each time the
+    /// plan is loaded; its signature is the initials of its name, made unique among the locations' signatures.
+    /// </summary>
+    private static Dictionary<int, DispatchStation> DesksOf(ModelTimetable timetable)
+    {
+        var firstId = timetable.Layout.OperationLocations.Select(l => l.Id).DefaultIfEmpty(0).Max();
+        var signatures = timetable.Layout.OperationLocations.Select(l => l.Signature).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var desks = new Dictionary<int, DispatchStation>();
+        foreach (var controller in timetable.TrainControllersWithDispatchListOfTheirOwn)
+        {
+            var signature = UniqueSignature(Initials(controller.Name), signatures);
+            signatures.Add(signature);
+            desks[controller.Id] = new DispatchStation(controller.Name, signature)
+            {
+                Id = firstId + controller.Id,
+                IsManned = true,
+                IsTrainController = true,
+                PreferredLanguage = timetable.DefaultLanguage,
+            };
+        }
+        return desks;
+
+        static string Initials(string name) =>
+            string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0]))) is { Length: > 0 } initials
+                ? initials
+                : "TC";
+
+        static string UniqueSignature(string signature, HashSet<string> taken)
+        {
+            if (!taken.Contains(signature)) return signature;
+            for (var n = 2; ; n++)
+                if (!taken.Contains($"{signature}{n}")) return $"{signature}{n}";
+        }
+    }
+
+    /// <summary>
+    /// The id of the dispatcher of the train controller working a location: the station the controller sits at, or
+    /// the controller's desk; null where no train controller works it.
+    /// </summary>
+    private int? TrainControllerDispatcherIdOf(ModelOperationLocation location) =>
+        _plan!.Timetable.TrainControllerOf(location) is { } controller
+            ? _plan.Timetable.StationOf(controller)?.Id ?? _desksByControllerId!.GetValueOrDefault(controller.Id)?.Id
+            : null;
 
     /// <summary>
     /// Creates a train of its own for every session or day each train runs on, with its calls and sections.
@@ -232,27 +284,29 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         foreach (var leg in legs)
         {
             if (!calls.TryGetValue(leg.From, out var departure) || !calls.TryGetValue(leg.To, out var arrival)) continue;
-            _sections!.Add(new TrainSectionDefinition(departure, arrival, KindOf(leg))
+            _sections!.Add(new TrainSectionDefinition(departure, arrival, KindOf(_plan!.Timetable, leg))
             {
-                FromStation = StationOf(leg.FromDispatcher),
-                ToStation = StationOf(leg.ToDispatcher),
+                FromStation = StationOf(leg.FromDispatcher, leg.FromController),
+                ToStation = StationOf(leg.ToDispatcher, leg.ToController),
                 TrackStretches = TrackStretchesBetween(run, leg.From, leg.To)
             });
         }
     }
 
     /// <summary>
-    /// How dispatchers act on a leg of the model.
+    /// How dispatchers act on a leg of the model. The places where someone clears trains include the locations train
+    /// controllers work (the timetable's <c>IsDispatchEndpoint</c>).
     /// </summary>
-    private static TrainSectionKind KindOf(DispatchLeg leg) => leg.Kind switch
+    private static TrainSectionKind KindOf(ModelTimetable timetable, DispatchLeg leg) => leg.Kind switch
     {
-        DispatchLegKind.BetweenDispatchers => (leg.From.OperationLocation.Dispatcher, leg.To.OperationLocation.Dispatcher) switch
+        DispatchLegKind.BetweenDispatchers => (timetable.IsDispatchEndpoint(leg.From.OperationLocation), timetable.IsDispatchEndpoint(leg.To.OperationLocation)) switch
         {
-            (not null, not null) => TrainSectionKind.Normal,
-            (null, not null) => TrainSectionKind.Entering,
+            (true, true) => TrainSectionKind.Normal,
+            (false, true) => TrainSectionKind.Entering,
             _ => TrainSectionKind.Leaving
         },
-        DispatchLegKind.DriverCalls => leg.FromDispatcher is not null ? TrainSectionKind.OneDispatcherOutbound : TrainSectionKind.OneDispatcherInbound,
+        DispatchLegKind.DriverCalls => leg.FromDispatcher is not null || leg.FromController is not null ? TrainSectionKind.OneDispatcherOutbound : TrainSectionKind.OneDispatcherInbound,
+        DispatchLegKind.TrainController => TrainSectionKind.TrainController,
         _ => leg.From.OperationLocation.HasDispatcher ? TrainSectionKind.OneDispatcherOutbound : TrainSectionKind.OneDispatcherInbound
     };
 
@@ -292,12 +346,24 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         static DispatchLeg Merge(DispatchLeg first, DispatchLeg second)
         {
             var other = first.Kind == DispatchLegKind.OneDispatcher ? second : first;
-            return new DispatchLeg(first.From, second.To, other.Kind) { FromDispatcher = other.FromDispatcher, ToDispatcher = other.ToDispatcher };
+            return new DispatchLeg(first.From, second.To, other.Kind)
+            {
+                FromDispatcher = other.FromDispatcher,
+                ToDispatcher = other.ToDispatcher,
+                FromController = other.FromController,
+                ToController = other.ToController,
+            };
         }
     }
 
-    private DispatchStation? StationOf(ModelStation? station) =>
-        station is not null && _placesByModelId!.TryGetValue(station.Id, out var place) ? place as DispatchStation : null;
+    /// <summary>
+    /// The dispatcher clearing an end of a leg: the station whose dispatcher does, or else the desk of the train
+    /// controller who does.
+    /// </summary>
+    private DispatchStation? StationOf(ModelStation? station, TrainController? controller) =>
+        station is not null && _placesByModelId!.TryGetValue(station.Id, out var place) ? place as DispatchStation :
+        controller is not null ? _desksByControllerId!.GetValueOrDefault(controller.Id) :
+        null;
 
     /// <summary>
     /// The track stretches the train runs on from <paramref name="from"/> to <paramref name="to"/>, in the order of
