@@ -23,6 +23,8 @@ internal sealed class ShownStretches
 
     public LayoutTopology Topology { get; }
 
+    public LayoutTopology WholeTopology => _map.Topology;
+
     public bool IsSelected(LayoutMapStretch stretch) => _selected.Contains(stretch.Id);
 
     // The page address's value when the stretch is turned on or off; null for the whole layout.

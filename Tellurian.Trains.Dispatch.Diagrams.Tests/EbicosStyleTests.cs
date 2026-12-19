@@ -42,7 +42,7 @@ public class EbicosStyleTests
         [.. diagram.Shapes.OfType<DiagramRectangle>().Where(rectangle => rectangle.StrokeWidth > 0)];
 
     private static DiagramText TextOf(Diagram diagram, string text) =>
-        diagram.Shapes.OfType<DiagramText>().Single(t => t.Text.Trim('▶', '◀', '▲', '▼', '\uFE0E') == text);
+        diagram.Shapes.OfType<DiagramText>().Single(t => string.Concat(t.Text.Where(c => c is not ('▶' or '◀' or '▲' or '▼' or '\uFE0E'))) == text);
 
     [TestMethod]
     public void EverySectionHasTheColourOfItsState()
@@ -158,6 +158,58 @@ public class EbicosStyleTests
     [DataRow(2, 4, 2, "◀123")]
     public void ArrowOnALineIsTheWayTheTrainGoes(int from, int to, int towards, string expected) =>
         Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.LineBetween(from, to)!.Tracks[0]) { TowardsLocationId = towards })));
+
+    [TestMethod]
+    [DataRow(2, "123▶ +5")]
+    [DataRow(1, "◀123 +5")]
+    public void ArrowIsBesideTheNumberAndNotTheDelay(int towards, string expected) =>
+        Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", AB1) { TowardsLocationId = towards, DelayMinutes = 5 })));
+
+    // B is to the right of A, to the left of C and above D.
+    [TestMethod]
+    [DataRow(1, 2, "123◀ +5")]
+    [DataRow(3, 2, "▶123 +5")]
+    [DataRow(4, 2, "▼123 +5")]
+    [DataRow(1, null, "123 +5")]
+    public void ArrowWhereATrainEndsIsAtTheSideItCameFrom(int at, int? comesFrom, string expected) =>
+        Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.PlaceOf(at)!.Tracks[0]) { ComesFromLocationId = comesFrom, DelayMinutes = 5 })));
+
+    // Only A and B are drawn: C is to the right of B, and D is below it. One of those is where the train goes to or comes from.
+    [TestMethod]
+    [DataRow(null, 4, "123▼")]
+    [DataRow(null, 3, "123▶")]
+    [DataRow(3, null, "123◀")]
+    [DataRow(4, null, "▲123")]
+    public void ArrowIsAlsoForPlacesBeyondThePartDrawn(int? comesFrom, int? towards, string expected)
+    {
+        var track = new StationTrackSection(2, 21, "1");
+        var part = new LayoutTopology([Topology.PlaceOf(1)!, Topology.PlaceOf(2)! with { Tracks = [track] }], [Topology.LineBetween(1, 2)!]);
+        var content = new DiagramContent { Trains = [new("123", track) { ComesFromLocationId = comesFrom, TowardsLocationId = towards }] };
+
+        var diagram = DispatchDiagramStyles.Ebicos900PartOf(Topology).Draw(part, content);
+
+        Assert.Contains(expected, TextsOf(diagram));
+        Assert.HasCount(2, BoxesOf(diagram));
+        Assert.Contains("123", TextsOf(DispatchDiagramStyles.Ebicos900.Draw(part, content)), "Not known without the whole topology.");
+    }
+
+    [TestMethod]
+    public void ATrainThatGoesOnHasItsArrowTheWayItLeaves() =>
+        Assert.Contains("123▶", TextsOf(Draw(new DiagramTrain("123", A1) { TowardsLocationId = 2, ComesFromLocationId = 2 })));
+
+    [TestMethod]
+    public void AreaOfATrainIsWhereItsNumberIs()
+    {
+        var first = new DiagramTrain("1", A1);
+        var second = new DiagramTrain("2", A1);
+        var other = new DiagramTrain("3", BC) { TowardsLocationId = 3 };
+        var content = new DiagramContent { Trains = [first, other, second] };
+
+        var areas = DispatchDiagramStyles.TrainAreasOf(Topology, content);
+
+        Assert.AreSequenceEqual(new[] { first, second }, areas[0].Trains);
+        Assert.AreEqual(TextOf(DispatchDiagramStyles.Ebicos900.Draw(Topology, content), "3").Bounds, areas.Single(area => area.Trains.Contains(other)).Area);
+    }
 
     private static IEnumerable<string> TextsOf(Diagram diagram) => diagram.Shapes.OfType<DiagramText>().Select(t => t.Text.Replace("\uFE0E", "", StringComparison.Ordinal));
 

@@ -1,0 +1,43 @@
+@using System.Globalization
+
+@* The diagram of the tracks as the server draws it, as large as there is room for, with the trains on top as buttons that
+   tell more about them when pointed at, tapped or focused. The buttons are the page's own, so that what is told stays
+   while the diagram is drawn anew. *@
+
+<div class="train-diagram" style="--zoom: @Zoom.Factor; --width: @Number(Diagram.Width); --height: @Number(Diagram.Height)">
+    <div class="room">
+        <div class="drawing">
+            @((MarkupString)Diagram.Svg)
+            @foreach (var spot in Diagram.Trains)
+            {
+                <button type="button" class="train-spot @(spot.Left > Far ? "to-left" : null) @(spot.Top > Far ? "upwards" : null)" @key="spot.Key"
+                        style="left: @Number(spot.Left)%; top: @Number(spot.Top)%; width: @Number(spot.Width)%; height: @Number(spot.Height)%">
+                    <span class="train-info">
+                        @foreach (var train in spot.Trains)
+                        {
+                            <span>
+                                <strong>@train.Identity</strong>
+                                <span>@train.Operator</span>
+                                <span>@train.Destination</span>
+                            </span>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    // Beyond this many percent, what is told is shown to the left of the train, or above it, to stay inside the diagram.
+    private const double Far = 70;
+
+    [Parameter, EditorRequired]
+    public TrainDiagramData Diagram { get; set; } = null!;
+
+    [Parameter]
+    public Zoom Zoom { get; set; }
+
+    // A number as CSS takes it, whatever the browser's language.
+    private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

@@ -16,10 +16,12 @@ internal sealed class EbicosLayout
     private readonly Dictionary<int, EbicosPlace> _places;
     private readonly Dictionary<(TopologyLine Line, int LocationId), double> _offsets = [];
     private readonly LayoutTopology _topology;
+    private readonly LayoutTopology? _whole;
 
-    public EbicosLayout(LayoutTopology topology)
+    public EbicosLayout(LayoutTopology topology, LayoutTopology? whole)
     {
         _topology = topology;
+        _whole = whole;
         _places = topology.Places.ToDictionary(place => place.LocationId, place => new EbicosPlace(place));
         PlaceColumns();
         PlaceLinesAlongBoxes();
@@ -29,6 +31,9 @@ internal sealed class EbicosLayout
     public IReadOnlyCollection<EbicosPlace> Places => _places.Values;
 
     public EbicosPlace PlaceOf(int locationId) => _places[locationId];
+
+    // A place of the whole topology, also when it isn't drawn.
+    public TopologyPlace? PlaceBeyond(int locationId) => _whole?.PlaceOf(locationId);
 
     public bool HasUprightLine(EbicosPlace place) => LinesOf(place).Any(IsUpright);
 

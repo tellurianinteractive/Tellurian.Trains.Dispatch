@@ -3,7 +3,8 @@ using Tellurian.Trains.Models.Timetables;
 
 namespace Tellurian.Trains.Dispatch.Diagrams;
 
-internal sealed class EbicosStyle : IDiagramStyle
+// whole: the topology that a part of is drawn, or null when all of it is.
+internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
 {
     // As in the Yard Controller, where the numbers of trains are equally wide.
     private const string NumberFont = "ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace";
@@ -21,7 +22,7 @@ internal sealed class EbicosStyle : IDiagramStyle
 
     public Diagram Draw(LayoutTopology topology, DiagramContent content)
     {
-        var layout = new EbicosLayout(topology);
+        var layout = new EbicosLayout(topology, whole);
         // Where lines cross, the one with a train is seen.
         var lines = topology.Lines
             .SelectMany(line => line.Tracks.Select(track => (Track: track, Path: layout.PathOf(line, track))))
@@ -30,10 +31,13 @@ internal sealed class EbicosStyle : IDiagramStyle
             [
                 .. lines.SelectMany(line => line.Path.Pieces.Select(piece => TrackOf(piece.From, piece.To, content.StateOf(line.Track)))),
                 .. layout.Places.SelectMany(place => ShapesOf(place, layout.HasUprightLine(place), content)),
-                .. NumbersOf(topology, layout, content),
+                .. NumbersOf(topology, layout, content).Select(number => number.Text),
             ],
             EbicosColors.Background, Margin);
     }
+
+    public IReadOnlyList<TrainArea> TrainAreasOf(LayoutTopology topology, DiagramContent content) =>
+        [.. NumbersOf(topology, new EbicosLayout(topology, whole), content).Select(number => new TrainArea(number.Trains, number.Text.Bounds))];
 
     private static DiagramLine TrackOf(Point from, Point to, SectionState state) =>
         new(from.X, from.Y, to.X, to.Y, state.Color, TrackWidth) { HasRoundEnds = true };
@@ -72,33 +76,38 @@ internal sealed class EbicosStyle : IDiagramStyle
     }
 
     // Trains on the same section, on the same side of its track, are written after each other.
-    private static IEnumerable<DiagramShape> NumbersOf(LayoutTopology topology, EbicosLayout layout, DiagramContent content) =>
+    private static IEnumerable<(IReadOnlyList<DiagramTrain> Trains, DiagramText Text)> NumbersOf(LayoutTopology topology, EbicosLayout layout, DiagramContent content) =>
         content.Trains
             .Select(train => (Train: train, Position: PositionOf(train, topology, layout)))
             .Where(train => train.Position is not null)
             .GroupBy(train => (train.Train.Section, train.Position!.Value.At, train.Position.Value.Angle))
-            .Select(trains => NumberAt(
+            .Select(trains => ((IReadOnlyList<DiagramTrain>)[.. trains.Select(train => train.Train)], NumberAt(
                 trains.Key.At,
                 trains.Key.Angle,
-                string.Join("  ", trains.Select(train => TextOf(train.Train, train.Position!.Value.Direction))),
-                content.StateOf(trains.Key.Section).Color));
+                string.Join("  ", trains.Select(train => TextOf(train.Train, train.Position!.Value))),
+                content.StateOf(trains.Key.Section).Color)));
 
-    // The number and the delay, with an arrow at the end that goes first.
-    private static string TextOf(DiagramTrain train, TrainDirection direction)
+    // The number with an arrow beside it, and then the delay. The arrow is at the side that goes first, or, where the train
+    // ends, at the side it came from.
+    private static string TextOf(DiagramTrain train, TrainNumberPosition position)
     {
-        var text = train.DelayMinutes switch
+        var number = position.Direction switch
         {
-            > 0 => $"{train.Number} +{train.DelayMinutes}",
-            < 0 => $"{train.Number} −{-train.DelayMinutes}",
+            TrainDirection.Forward when position.IsArriving => $"▶{AsText}{train.Number}",
+            TrainDirection.Backward when position.IsArriving => $"{train.Number}◀{AsText}",
+            TrainDirection.Up when position.IsArriving => $"▲{AsText}{train.Number}",
+            TrainDirection.Down when position.IsArriving => $"▼{AsText}{train.Number}",
+            TrainDirection.Forward => $"{train.Number}▶{AsText}",
+            TrainDirection.Backward => $"◀{AsText}{train.Number}",
+            TrainDirection.Up => $"{train.Number}▲{AsText}",
+            TrainDirection.Down => $"{train.Number}▼{AsText}",
             _ => train.Number,
         };
-        return direction switch
+        return train.DelayMinutes switch
         {
-            TrainDirection.Forward => $"{text}▶{AsText}",
-            TrainDirection.Backward => $"◀{AsText}{text}",
-            TrainDirection.Up => $"{text}▲{AsText}",
-            TrainDirection.Down => $"{text}▼{AsText}",
-            _ => text,
+            > 0 => $"{number} +{train.DelayMinutes}",
+            < 0 => $"{number} −{-train.DelayMinutes}",
+            _ => number,
         };
     }
 
@@ -113,31 +122,53 @@ internal sealed class EbicosStyle : IDiagramStyle
     // Null for a train on a section that isn't in the diagram.
     private static TrainNumberPosition? PositionOf(DiagramTrain train, LayoutTopology topology, EbicosLayout layout) => train.Section switch
     {
-        StationTrackSection track => PositionAt(track, train.TowardsLocationId, topology, layout),
+        StationTrackSection track => PositionAt(track, train, topology, layout),
         LineTrackSection track => PositionOn(track, train.TowardsLocationId, topology, layout),
     };
 
-    private static TrainNumberPosition? PositionAt(StationTrackSection track, int? towards, LayoutTopology topology, EbicosLayout layout)
+    private static TrainNumberPosition? PositionAt(StationTrackSection track, DiagramTrain train, LayoutTopology topology, EbicosLayout layout)
     {
         if (topology.PlaceOf(track.LocationId) is not { } found) return null;
         var place = layout.PlaceOf(found.LocationId);
         var index = found.Tracks.Index().Where(t => t.Item.StationTrackId == track.StationTrackId).Select(t => (int?)t.Index).FirstOrDefault();
         if (index is not { } row) return null;
-        var direction = DirectionFrom(place, towards, topology, layout);
+        var isArriving = train.TowardsLocationId is null;
+        var direction = isArriving
+            ? Opposite(DirectionFrom(place, train.ComesFromLocationId, topology, layout))
+            : DirectionFrom(place, train.TowardsLocationId, topology, layout);
         var middle = new Point(place.NumberX, place.TrackY(row));
-        return Beside(middle, middle + new Point(1, 0), isAbove: direction is not TrainDirection.Backward, direction);
+        return Beside(middle, middle + new Point(1, 0), isAbove: direction is not TrainDirection.Backward, direction) with { IsArriving = isArriving };
     }
 
-    // Out of the side of the box that the line to the next place leaves from; unknown when that place isn't shown.
+    private static TrainDirection Opposite(TrainDirection direction) => direction switch
+    {
+        TrainDirection.Forward => TrainDirection.Backward,
+        TrainDirection.Backward => TrainDirection.Forward,
+        TrainDirection.Up => TrainDirection.Down,
+        TrainDirection.Down => TrainDirection.Up,
+        _ => TrainDirection.Unknown,
+    };
+
+    // Out of the side of the box that the line to the next place leaves from. Where that place is beyond what is drawn, the
+    // way it is in the whole topology.
     private static TrainDirection DirectionFrom(EbicosPlace place, int? towards, LayoutTopology topology, EbicosLayout layout)
     {
-        if (towards is not { } id || topology.PlaceOf(id) is null) return TrainDirection.Unknown;
+        if (towards is not { } id) return TrainDirection.Unknown;
+        if (topology.PlaceOf(id) is null)
+        {
+            if (layout.PlaceBeyond(id) is not { } beyond) return TrainDirection.Unknown;
+            var (dx, dy) = (beyond.X - place.Place.X, beyond.Y - place.Place.Y);
+            return DirectionOf(dx, dy, isUpright: Math.Abs(dx) < Math.Abs(dy));
+        }
         var next = layout.PlaceOf(id);
         var isUpright = topology.LineBetween(place.Place.LocationId, id) is { } line ? layout.IsUpright(line) : next.X == place.X;
-        return isUpright
-            ? next.Y < place.Y ? TrainDirection.Up : TrainDirection.Down
-            : next.X < place.X ? TrainDirection.Backward : TrainDirection.Forward;
+        return DirectionOf(next.X - place.X, next.Y - place.Y, isUpright);
     }
+
+    private static TrainDirection DirectionOf(double dx, double dy, bool isUpright) =>
+        isUpright
+            ? dy < 0 ? TrainDirection.Up : TrainDirection.Down
+            : dx < 0 ? TrainDirection.Backward : TrainDirection.Forward;
 
     private static TrainNumberPosition? PositionOn(LineTrackSection track, int? towards, LayoutTopology topology, EbicosLayout layout)
     {

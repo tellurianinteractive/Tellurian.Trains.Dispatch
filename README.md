@@ -145,9 +145,11 @@ it is manned until some fast clock minutes after it has arrived at its final des
 to Rotebro is first between Gårdsjö and Tjärby, and when it has passed the junction Tjärby, between Tjärby and Rotebro.
 
 A station is a box with its scheduled tracks, placed as in the Timetable Planner but with room for train numbers. Track is green when it
-is cleared for a train, red where a train is, and grey when it is free. The track a train arrives at is red from when it
-departs. Beside its track, a train has its number, an arrow the way it goes, and how many minutes it is late (`+5`) or early (`−2`). The diagram is as large
+is cleared for a train, red where a train is, and grey when it is free. The number of a train is shown in green on every
+track and line it is cleared for, and in red where it is. Beside its track, a train has its number, an arrow the way it goes, and how many minutes it is late (`+5`) or early (`−2`). The diagram is as large
 as the window allows, and can be enlarged with the zoom buttons.
+Point at a train, or tap it, to see its operator, its whole identity and its destination.
+The flags choose the language of the overview and the start page; otherwise it is the browser's.
 
 One or several of the timetable stretches can be chosen, and then only they and the trains on them are shown; the choice is in
 the page address. In the library, `broker.TrainPositionsAt` gives the positions and `broker.TrackUsesAt` the track used.
@@ -155,8 +157,8 @@ the page address. In the library, `broker.TrainPositionsAt` gives the positions 
 ## Simulator
 
 With `"Clock": { "Source": "Simulator" }` the server dispatches by itself, to try out the station pages and the train
-overview without people at every station. The clock runs at `Simulator:Speed` times real time, 10 by default, and keys in
-the server's console still work: Space pauses, the arrow keys step the time. At each station a simulated dispatcher does
+overview without people at every station. The clock runs at `Simulator:Speed` times real time, 10 by default (one minute is then 6 seconds),
+and Space in the server's console pauses and resumes it. At each station a simulated dispatcher does
 what is due by the timetable: mans trains, requests, accepts, departs, passes signals and marks arrivals, all entered in
 the train register. It never rejects, revokes, cancels or aborts, and never sends a train against another on a single
 track or into a block a train ahead has not left.
@@ -173,6 +175,7 @@ track or into a block a train ahead has not left.
 | `Simulator:MinutesManningBeforeDeparture` | 15 | When a train is manned before it departs. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | When a train is requested before it is ready to depart. |
 | `Simulator:MinimumMinutesAtStation` | 1 | The least a late train stands at a station. |
+| `Simulator:MetresForTwoTrains` | 5 | How long a station track must be for two trains; otherwise the second changes to a free track or waits. |
 
 ## Capacity Management
 

@@ -40,7 +40,7 @@ public static class TrainOverviewEndpoints
             var shown = map is null ? null : new ShownStretches(map, stretches);
             return (reading, map, shown, shown is null ? null : broker.ToTrainDiagram(reading, shown, settings.Value));
         }, cancellationToken);
-        var svg = diagram is null ? null : await renderer.ToSvgAsync(diagram, texts["TrainOverview"]);
-        return Results.Ok(reading.ToOverviewDisplayData(map, shown, svg, texts));
+        var data = diagram?.ToData(await renderer.ToSvgAsync(diagram.Diagram, texts["TrainOverview"]), texts);
+        return Results.Ok(reading.ToOverviewDisplayData(map, shown, data, texts));
     }
 }

@@ -29,6 +29,7 @@ public sealed class CsvTrainRegisterProviderTests
             new TrainActionEntry { Sequence = 1, RecordedAt = Recorded, At = new OperatingTime(2, new TimeSpan(5, 20, 0)), SectionId = 17, Action = DispatchAction.Depart, DispatcherId = 3 },
             new TrainActionEntry { Sequence = 2, RecordedAt = Recorded.AddSeconds(5), At = new OperatingTime(2, new TimeSpan(5, 22, 0)), SectionId = 17, Action = DispatchAction.Pass, DispatcherId = 4, PassedPlaceId = 9 },
             new DispatchedByPhoneEntry { Sequence = 3, RecordedAt = Recorded.AddSeconds(9), StationId = 5, IsDispatchedByPhone = true },
+            new TrackChangedEntry { Sequence = 4, RecordedAt = Recorded.AddSeconds(12), SectionId = 18, IsAtDeparture = false, Track = "4b", DispatcherId = 3 },
         ];
         using (var writer = new CsvTrainRegisterProvider(_directory))
         {
@@ -52,6 +53,22 @@ public sealed class CsvTrainRegisterProviderTests
 
         var read = await new CsvTrainRegisterProvider(_directory).ReadAsync(Cancellation);
         Assert.AreEqual(entry, read.Single());
+    }
+
+    [TestMethod]
+    public async Task ARegisterFromBeforeTracksCouldBeChanged_IsReadAndContinued()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_directory, "train-register.csv"),
+            "Sequence,RecordedAt,OperatingDay,TimeOfDay,Kind,SectionId,Action,DispatcherId,PassedPlaceId,StationId,IsDispatchedByPhone\r\n1,2026-12-19T03:10:50.0000000+00:00,1,05:01:00,Action,7556,AssignDriver,8,,,\r\n", Cancellation);
+
+        var changed = new TrackChangedEntry { Sequence = 2, RecordedAt = Recorded, SectionId = 7556, IsAtDeparture = true, Track = "2", DispatcherId = 8 };
+        using (var writer = new CsvTrainRegisterProvider(_directory)) await writer.RecordAsync(changed, Cancellation);
+
+        var read = await new CsvTrainRegisterProvider(_directory).ReadAsync(Cancellation);
+
+        Assert.HasCount(2, read);
+        Assert.AreEqual((7556, DispatchAction.AssignDriver), (((TrainActionEntry)read[0]).SectionId, ((TrainActionEntry)read[0]).Action));
+        Assert.AreEqual(changed, read[1]);
     }
 
     [TestMethod]

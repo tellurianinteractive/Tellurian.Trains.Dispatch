@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Positions;
 using Tellurian.Trains.Dispatch.Register;
 using Tellurian.Trains.Dispatch.Server.Simulation;
 using Tellurian.Trains.Dispatch.Trains;
@@ -104,6 +105,7 @@ public sealed class SimulatorTests
         Assert.IsGreaterThan(start, clock.Reading.Time!.TimeOfDay, "The clock runs.");
         Assert.AreEqual(ClockState.Running, clock.Reading.State);
         Assert.IsNotEmpty(broker.Register, "Trains are dispatched.");
+        Assert.IsNull(server.Services.GetService<ManualClock>(), "The simulator has a clock of its own.");
     }
 
     private async Task<DispatchServer> StartedServerAsync()
@@ -125,6 +127,30 @@ public sealed class SimulatorTests
             var now = new OperatingTime(day, TimeSpan.FromTicks((dayStart + time).Ticks % TimeSpan.TicksPerDay));
             await simulator.DispatchAsync(now, Cancellation);
             AssertNoTrainsMeetOnSingleTrack(broker, now);
+            AssertOneTrainHasEachLineTrack(broker, now);
+            AssertTracksHaveRoom(broker, now);
+        }
+    }
+
+    // Between two stations without signals on the way, only one train each way is requested, accepted or on its way.
+    private static void AssertOneTrainHasEachLineTrack(IBroker broker, OperatingTime now)
+    {
+        var claims = broker.TrainSections
+            .Where(s => s.State is DispatchState.Requested or DispatchState.Accepted or DispatchState.Departed && s.TrackStretches.Count > 0 && !s.IntermediateControlPoints.Any())
+            .GroupBy(s => (s.From.Id, s.To.Id));
+        foreach (var claim in claims) Assert.HasCount(1, claim, $"At {now}: {string.Join(", ", claim)} have the same line track.");
+    }
+
+    // A station track has one train, or two when it is at least five metres. A train that has ended is the same as the one its
+    // driver leaves with.
+    private static void AssertTracksHaveRoom(IBroker broker, OperatingTime now)
+    {
+        var ended = broker.TrainPositionsAt(now, TimeSpan.Zero).OfType<TrainAtPlace>().Where(at => at.Next is null).Select(at => at.Train.Id).ToHashSet();
+        foreach (var track in broker.TrackUsesAt(now, TimeSpan.Zero).OfType<StationTrackUse>().Where(use => use.Place is Station).GroupBy(use => (use.Place.Id, use.Track.Number)))
+        {
+            var trains = track.Select(use => use.Train).DistinctBy(train => train.Id).Where(train => !ended.Contains(train.Id)).ToList();
+            Assert.IsLessThanOrEqualTo(track.First().Track.MaxLength >= 5 ? 2 : 1, trains.Count,
+                $"At {now}: {string.Join(", ", trains.Select(t => t.Identity))} on track {track.Key.Number} at {track.First().Place.Signature}.");
         }
     }
 

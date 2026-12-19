@@ -202,6 +202,32 @@ public partial class Broker : IBroker
         return result;
     }
 
+    /// <inheritdoc />
+    public async Task<Option<TrainStationCall>> ChangeTrackAsync(
+        TrainSection section, bool isAtDeparture, StationTrack track, IDispatcher dispatcher, OperatingTime? at, CancellationToken cancellationToken = default)
+    {
+        var call = isAtDeparture ? section.Departure : section.Arrival;
+        if ((isAtDeparture ? section.DepartureDispatcher : section.ArrivalDispatcher)?.Id != dispatcher.Id)
+            return Option<TrainStationCall>.Fail($"{dispatcher.Name} does not dispatch {section.Train.Identity} at {call.At.Name}.");
+        if (!call.At.Tracks.Contains(track))
+            return Option<TrainStationCall>.Fail($"{call.At.Name} has no track {track}.");
+        if (call.Track == track) return Option<TrainStationCall>.Success(call);
+        var entry = new TrackChangedEntry
+        {
+            Sequence = _lastSequence + 1,
+            RecordedAt = _timeProvider.GetUtcNow(),
+            At = at,
+            SectionId = section.Id,
+            IsAtDeparture = isAtDeparture,
+            Track = track.Number,
+            DispatcherId = dispatcher.Id,
+        };
+        if (_registerProvider is not null) await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
+        call.ChangeTrack(track);
+        Enter(entry);
+        return Option<TrainStationCall>.Success(call);
+    }
+
     private async Task RecordAsync(TrainRegisterEntry entry, CancellationToken cancellationToken)
     {
         await _registerProvider!.RecordAsync(entry, cancellationToken).ConfigureAwait(false);
@@ -248,6 +274,7 @@ public partial class Broker : IBroker
     {
         TrainActionEntry done => Replay(done),
         DispatchedByPhoneEntry byPhone => Replay(byPhone),
+        TrackChangedEntry changed => Replay(changed),
     };
 
     private bool Replay(TrainActionEntry done)
@@ -259,6 +286,15 @@ public partial class Broker : IBroker
         var arrivesAlso = action.ArrivesAlso;
         if (!action.Execute().HasValue) return false;
         SetObservedTimes(action, done.At, arrivesAlso);
+        return true;
+    }
+
+    private bool Replay(TrackChangedEntry changed)
+    {
+        if (!_trainSections.TryGetValue(changed.SectionId, out var section)) return false;
+        var call = changed.IsAtDeparture ? section.Departure : section.Arrival;
+        if (call.At.Tracks.FirstOrDefault(track => track.Number == changed.Track) is not { } track) return false;
+        call.ChangeTrack(track);
         return true;
     }
 

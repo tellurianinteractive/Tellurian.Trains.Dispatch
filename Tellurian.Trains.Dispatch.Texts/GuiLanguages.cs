@@ -17,6 +17,8 @@ public static class GuiLanguages
         ["de"] = "de-DE",
     };
 
+    public static bool Has(string? language) => language is not null && CultureByLanguage.ContainsKey(language);
+
     // The culture of the station's language, or, when the station has none the GUI has texts in, of the browser's
     // first language that it has (most preferred first); otherwise British English.
     public static CultureInfo Choose(string? stationLanguage, IEnumerable<string> browserLanguages)

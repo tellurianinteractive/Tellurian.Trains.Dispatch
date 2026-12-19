@@ -15,5 +15,6 @@ var diagram = DispatchDiagramStyles.Ebicos900.Draw(timetable.ToLayoutTopology(),
 - A section is grey when it is free, green when it is cleared for a train, and red when a train is on it.
 - A train number is written along the track of its train, with the minutes it is late (`+5`) or early (`−2`). It is above
   the track when the train runs the way the text is read, and below it otherwise; on double track it is outside the track used.
-- An arrow at the end of the number shows the way the train goes: along the track, or up or down out of a station.
+- An arrow beside the number shows the way the train goes: along the track, or up or down out of a station.
+- Where a train ends, the arrow is at the side it came from and points at the number: `▶3304` came from the left.
 - Places keep the order and the rows they have in the plan, but are moved apart where boxes and train numbers need room.

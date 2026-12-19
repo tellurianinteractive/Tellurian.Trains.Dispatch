@@ -8,5 +8,5 @@ namespace Tellurian.Trains.Dispatch.Positions;
 /// neighbouring places (<see cref="LineTrackUse"/>). See <see cref="TrainPositionExtensions"/>.
 /// </summary>
 /// <param name="Train">The train.</param>
-/// <param name="IsOccupied">True where the train is, or is on its way into; false for track cleared for it ahead.</param>
+/// <param name="IsOccupied">True where the train is; false for track cleared for it ahead.</param>
 public closed record TrackUse(Train Train, bool IsOccupied);

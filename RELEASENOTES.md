@@ -7,9 +7,11 @@ Released 2026-12-19
   mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
   (`TrainOverview:MinutesShownAfterArrival`).
 - The overview is a diagram of the tracks in the style of EBICOS 900: stations are boxes with their scheduled tracks, track is green
-  when it is cleared for a train and red where a train is, and each train has its number, an arrow the way it goes, and the minutes it is late or
+  when it is cleared for a train and red where a train is, with the number of the train in the same colour, and each train has its number, an arrow the way it goes, and the minutes it is late or
   early. One or several timetable stretches can be chosen to see only them and their trains. The
-  whole diagram is seen in the window, and can be enlarged.
+  whole diagram is seen in the window, and can be enlarged. Pointing at a train tells its operator, its whole identity and
+  its destination.
+- The language of the overview and the start page is chosen with flags, as in the Yard Controller, and kept for the browser.
 - The style is a package of its own, **Tellurian.Trains.Dispatch.Diagrams**, for the diagrams of
   `Tellurian.Trains.Models.Diagrams`.
 - The library tells which track each train uses (`broker.TrackUsesAt`), occupied or cleared for it.
@@ -19,6 +21,9 @@ Released 2026-12-19
   on the line. Some trains are late at random (`Simulator:DelayChance`, `Simulator:MaxDelayMinutes`), and stations
   can be left to people (`Simulator:StationsLeftToPeople`). Passenger trains are never early; freight trains may start
   early (`Simulator:FreightEarlyChance`, `Simulator:FreightMaxEarlyMinutes`) and keep as early.
+- The simulated dispatchers request a train only when no other has the line track, and give it a free station track when its own
+  is taken, or let it wait. Two trains share a station track only when it is long enough (`Simulator:MetresForTwoTrains`).
+- A change of a train's track can be entered in the train register (`IBroker.ChangeTrackAsync`, `TrackChangedEntry`).
 - After a restart, the manual and simulator clocks continue from the latest time in the train register, not from the
   start of the day, so trains are not shown where they were before what has been done.
 - A train knows whether it is a freight train (`Train.IsFreight`), from its category in the timetable.

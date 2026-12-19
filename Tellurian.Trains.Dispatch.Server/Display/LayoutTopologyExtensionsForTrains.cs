@@ -1,6 +1,7 @@
 using Tellurian.Trains.Dispatch.Positions;
 using Tellurian.Trains.Models.Diagrams;
 using Tellurian.Trains.Models.Timetables;
+using Train = Tellurian.Trains.Dispatch.Trains.Train;
 
 namespace Tellurian.Trains.Dispatch.Server.Display;
 
@@ -10,40 +11,48 @@ internal static class LayoutTopologyExtensionsForTrains
 {
     extension(LayoutTopology topology)
     {
-        public DiagramContent ContentOf(IEnumerable<TrainPosition> positions, IEnumerable<TrackUse> uses)
+        // Every train on each section it uses, with its delay only where it is. Also which train each one in the content is.
+        public (DiagramContent Content, IReadOnlyDictionary<DiagramTrain, Train> Trains) ContentOf(IEnumerable<TrainPosition> positions, IEnumerable<TrackUse> uses)
         {
             var states = new Dictionary<TrackSection, SectionState>();
+            var shown = new OrderedDictionary<(int TrainId, TrackSection Section), (Train Train, bool IsThere, int? Towards, int? ComesFrom)>();
             foreach (var use in uses)
             {
-                if (topology.SectionOf(use) is { } section) Use(section, use.IsOccupied ? SectionState.Occupied : SectionState.Reserved);
+                if (topology.SectionOf(use) is { } section) Use(use.Train, section, use.IsOccupied, TowardsOf(use), (use as StationTrackUse)?.Previous?.Id);
             }
-            var trains = new List<DiagramTrain>();
+            var delays = new Dictionary<int, int>();
             foreach (var position in positions)
             {
-                if (TrainOf(position) is not { } train) continue;
-                trains.Add(train);
-                Use(train.Section, SectionState.Occupied);
-            }
-            return new() { States = states, Trains = trains };
-
-            // An occupied section is so also when it is cleared for another train.
-            void Use(TrackSection section, SectionState state)
-            {
-                if (state > states.GetValueOrDefault(section)) states[section] = state;
+                delays[position.Train.Id] = (int)(position.Delay ?? TimeSpan.Zero).TotalMinutes;
+                // A train whose track is not known is shown on a free one.
+                if (position is TrainAtPlace at && !shown.Any(train => train.Key.TrainId == at.Train.Id && train.Value.IsThere) && topology.FreeTrackAt(at.Place.Id, states) is { } free)
+                    Use(at.Train, free, isThere: true, at.Next?.Id, at.Previous?.Id);
             }
 
-            DiagramTrain? TrainOf(TrainPosition position)
+            // A train that is to leave is told instead of one that has ended its run on the same track.
+            var departing = shown.Where(train => train.Value is { IsThere: true, Towards: not null }).Select(train => train.Key.Section).ToHashSet();
+            var trains = new OrderedDictionary<DiagramTrain, Train>(ReferenceEqualityComparer.Instance);
+            foreach (var ((trainId, section), (train, isThere, towards, comesFrom)) in shown)
             {
-                var (section, towards) = position switch
-                {
-                    TrainAtPlace at => (topology.SectionOf(at, states), at.Next?.Id),
-                    TrainBetweenPlaces between => topology.SectionOf(between),
-                };
-                return section is null ? null : new($"{position.Train.Identity.Number}", section)
+                // Where another train is, only that one is told.
+                if (!isThere && states[section] == SectionState.Occupied) continue;
+                if (towards is null && departing.Contains(section)) continue;
+                trains.Add(new($"{train.Identity.Number}", section)
                 {
                     TowardsLocationId = towards,
-                    DelayMinutes = (int)(position.Delay ?? TimeSpan.Zero).TotalMinutes,
-                };
+                    ComesFromLocationId = comesFrom,
+                    DelayMinutes = isThere ? delays.GetValueOrDefault(trainId) : 0,
+                }, train);
+            }
+            return (new() { States = states, Trains = [.. trains.Keys] }, trains);
+
+            // Where a train is, is occupied also when it is cleared for that train or another.
+            void Use(Train train, TrackSection section, bool isThere, int? towards, int? comesFrom)
+            {
+                var state = isThere ? SectionState.Occupied : SectionState.Reserved;
+                if (state > states.GetValueOrDefault(section)) states[section] = state;
+                var before = shown.GetValueOrDefault((train.Id, section));
+                shown[(train.Id, section)] = (train, isThere || before.IsThere, towards ?? before.Towards, comesFrom ?? before.ComesFrom);
             }
         }
 
@@ -53,21 +62,16 @@ internal static class LayoutTopologyExtensionsForTrains
             LineTrackUse line => topology.LineBetween(line.From.Id, line.To.Id)?.TrackFrom(line.From.Id),
         };
 
-        // A train whose track is not known is shown on a free one.
-        private StationTrackSection? SectionOf(TrainAtPlace at, Dictionary<TrackSection, SectionState> states) =>
-            (at.Track is { } track ? topology.TrackAt(at.Place.Id, track.Number) : null)
-            ?? topology.PlaceOf(at.Place.Id)?.Tracks.OrderBy(t => states.GetValueOrDefault(t)).FirstOrDefault();
-
-        // Midway among the lines shown, where the train runs through places no dispatcher marks.
-        private (TrackSection? Section, int? Towards) SectionOf(TrainBetweenPlaces between)
-        {
-            var lines = between.Route.Zip(between.Route.Skip(1), (from, to) => (From: from, To: to, Line: topology.LineBetween(from.Id, to.Id)))
-                .Where(leg => leg.Line is not null)
-                .ToList();
-            return lines.Count > 0 && lines[(lines.Count - 1) / 2] is var (from, to, line) ? (line!.TrackFrom(from.Id), to.Id) : (null, null);
-        }
+        private StationTrackSection? FreeTrackAt(int locationId, Dictionary<TrackSection, SectionState> states) =>
+            topology.PlaceOf(locationId)?.Tracks.OrderBy(track => states.GetValueOrDefault(track)).FirstOrDefault();
 
         private StationTrackSection? TrackAt(int locationId, string designation) =>
             topology.PlaceOf(locationId)?.Tracks.FirstOrDefault(track => track.Designation.Equals(designation, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static int? TowardsOf(TrackUse use) => use switch
+    {
+        StationTrackUse at => at.Next?.Id,
+        LineTrackUse line => line.To.Id,
+    };
 }

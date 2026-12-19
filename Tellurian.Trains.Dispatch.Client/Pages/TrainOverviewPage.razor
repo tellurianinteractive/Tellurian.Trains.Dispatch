@@ -35,7 +35,7 @@ else
             {
                 <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
             }
-            @if (_overview.DiagramSvg is not null)
+            @if (_overview.Diagram is not null)
             {
                 <span class="zoom">
                     <button type="button" disabled="@_zoom.IsAllSeen" aria-label="@T["ZoomOut"]" title="@T["ZoomOut"]" @onclick="() => _zoom = _zoom.Out()">−</button>
@@ -43,6 +43,7 @@ else
                     <button type="button" disabled="@_zoom.IsGreatest" aria-label="@T["ZoomIn"]" title="@T["ZoomIn"]" @onclick="() => _zoom = _zoom.In()">+</button>
                 </span>
             }
+            <LanguageSelector />
             <a class="change-station" href="">@T["Stations"]</a>
         </header>
 
@@ -62,11 +63,9 @@ else
             </nav>
         }
 
-        @if (_overview.DiagramSvg is { } diagram)
+        @if (_overview.Diagram is { } diagram)
         {
-            <div class="train-diagram" style="--zoom: @_zoom.Factor">
-                <div>@((MarkupString)diagram)</div>
-            </div>
+            <TrainDiagramView Diagram="diagram" Zoom="_zoom" />
         }
         else
         {

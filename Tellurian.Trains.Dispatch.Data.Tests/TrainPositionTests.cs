@@ -106,9 +106,9 @@ public sealed class TrainPositionTests
         await DoAsync(section, "R", DispatchAction.Accept);
         Assert.AreEqual("Gdö! Gdö-Tby R Tby Tby-R", Uses());
         await DoAsync(section, "Gdö", DispatchAction.Depart);
-        Assert.AreEqual("Gdö-Tby! R! Tby Tby-R", Uses());
+        Assert.AreEqual("Gdö-Tby! R Tby Tby-R", Uses());
         await DoAsync(section, "Gdö", DispatchAction.Pass);
-        Assert.AreEqual("R! Tby-R!", Uses());
+        Assert.AreEqual("R Tby-R!", Uses());
         await DoAsync(section, "R", DispatchAction.Arrive);
         Assert.AreEqual("R!", Uses());
         Assert.AreEqual(section.Arrival.Track, _broker.TrackUsesAt(Now, ActiveAfterArrival).OfType<StationTrackUse>().Single().Track);
@@ -126,7 +126,7 @@ public sealed class TrainPositionTests
         Assert.AreEqual("Ebh! Ebh-Ryt Gdö Hld Hld-Tby Ryt Ryt-Hld Tby Tby-Gdö", Uses());
 
         await DoAsync(sections[1], "Ebh", DispatchAction.Depart);
-        Assert.AreEqual("Ebh-Ryt! Gdö! Hld! Hld-Tby! Ryt! Ryt-Hld! Tby Tby-Gdö", Uses());
+        Assert.AreEqual("Ebh-Ryt! Gdö Hld! Hld-Tby! Ryt! Ryt-Hld! Tby Tby-Gdö", Uses());
 
         await DoAsync(sections[1], "Ebh", DispatchAction.Abort);
         Assert.AreEqual("Ebh-Ryt! Hld! Hld-Tby! Ryt! Ryt-Hld!", Uses(), "Canceled on the line, only where it is.");
@@ -163,6 +163,8 @@ public sealed class TrainPositionTests
         await DoAsync(section, "Rse", DispatchAction.Arrive);
 
         Assert.AreEqual("Tre", WhereIs(section));
+        var ended = Positions().OfType<TrainAtPlace>().Single(at => at.Train.Id == section.Departure.Train.Id);
+        Assert.AreEqual((null, "Rse"), (ended.Next, ended.Previous?.Signature));
         Assert.AreEqual("Tre", WhereIs(back));
         _now += ActiveAfterArrival;
         Assert.AreEqual("Tre", WhereIs(section));

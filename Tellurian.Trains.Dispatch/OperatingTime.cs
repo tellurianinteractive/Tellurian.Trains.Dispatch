@@ -28,4 +28,12 @@ public sealed record OperatingTime(int OperatingDay, TimeSpan TimeOfDay)
     /// <param name="dayStart">The fast clock time each operating day starts at.</param>
     public static OperatingTime FromClock(int clockDay, TimeSpan timeOfDay, TimeSpan dayStart) =>
         new(timeOfDay < dayStart ? clockDay - 1 : clockDay, timeOfDay);
+
+    /// <summary>
+    /// What a clock with sessions shows at this moment, the reverse of <see cref="FromClock"/>: before
+    /// <paramref name="dayStart"/> it is in the night after the operating day, when the clock's day has changed.
+    /// </summary>
+    /// <param name="dayStart">The fast clock time each operating day starts at.</param>
+    public ClockTime ToClockTime(TimeSpan dayStart) =>
+        ClockTime.InSession(TimeOfDay < dayStart ? OperatingDay + 1 : OperatingDay, TimeOfDay);
 }

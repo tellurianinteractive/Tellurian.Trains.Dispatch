@@ -14,8 +14,15 @@ public static class TextsEndpoints
         app.MapGet("/api/v1/texts", GetTexts)
             .WithTags("Texts")
             .WithName("GetTexts")
-            .WithSummary("Get the GUI's texts in the browser's language (Accept-Language)")
+            .WithSummary("Get the GUI's texts in the language chosen for this browser, or else the one it asks for (Accept-Language)")
             .Produces<TextsData>();
+
+        app.MapPost("/api/v1/texts/language/{language}", SetLanguage)
+            .WithTags("Texts")
+            .WithName("SetLanguage")
+            .WithSummary("Choose the language of the pages without a station, such as sv, for this browser: kept in a cookie")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
 
         app.MapGet("/api/v1/dispatchers/{id:int}/texts", GetStationTexts)
             .WithTags("Texts")
@@ -29,6 +36,9 @@ public static class TextsEndpoints
 
     private static IResult GetTexts(HttpRequest request) =>
         Results.Ok(Translations.For(null, request.BrowserLanguages).ToData());
+
+    private static IResult SetLanguage(string language, HttpResponse response) =>
+        response.TryKeepLanguage(language) ? Results.NoContent() : Results.NotFound(new { error = $"There are no texts in {language}" });
 
     private static IResult GetStationTexts(int id, HttpRequest request, IBroker broker) =>
         broker.GetDispatchers().OfType<StationDispatcher>().FirstOrDefault(d => d.Id == id) is { } dispatcher

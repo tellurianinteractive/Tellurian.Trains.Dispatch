@@ -38,6 +38,19 @@ public sealed class ManualClockTests
     }
 
     [TestMethod]
+    [DataRow(1, 5, 1)]
+    [DataRow(1, 23, 1)]
+    [DataRow(1, 1, 2)]
+    [DataRow(2, 4, 3)]
+    public void AMomentOfOperation_IsWhatTheClockShows_AndTheReverse(int operatingDay, int hour, int clockDay)
+    {
+        var moment = new OperatingTime(operatingDay, TimeSpan.FromHours(hour));
+
+        Assert.AreEqual(ClockTime.InSession(clockDay, TimeSpan.FromHours(hour)), moment.ToClockTime(DayStart));
+        Assert.AreEqual(moment, OperatingTime.FromClock(clockDay, TimeSpan.FromHours(hour), DayStart));
+    }
+
+    [TestMethod]
     public void ASteppedClock_PushesItsNewTime()
     {
         _clock.Step(TimeSpan.FromMinutes(10));

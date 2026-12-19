@@ -10,6 +10,7 @@ public interface IDispatchApi
     Task<TrainRegisterDisplayData?> GetRegisterAsync(int id, CancellationToken cancellationToken = default);
     Task<TrainOverviewDisplayData> GetTrainOverviewAsync(string? stretches, CancellationToken cancellationToken = default);
     Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default);
+    Task SetLanguageAsync(string language, CancellationToken cancellationToken = default);
     Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default);
     Task SetDispatchedByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone, CancellationToken cancellationToken = default);
     Task<SetupData> GetSetupAsync(CancellationToken cancellationToken = default);

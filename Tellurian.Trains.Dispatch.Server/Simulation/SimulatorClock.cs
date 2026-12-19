@@ -1,74 +1,49 @@
-using Microsoft.Extensions.Options;
-using Tellurian.Trains.Dispatch.Brokers;
-using Tellurian.Trains.Dispatch.Server.Services;
-using Tellurian.Trains.Dispatch.Server.Setup;
-
 namespace Tellurian.Trains.Dispatch.Server.Simulation;
 
-// The simulator ("Clock": { "Source": "Simulator" }): the manual clock, running by itself at Simulator:Speed times real
-// time, and after each fast minute the simulated dispatchers do what is due. The console's keys still work: Space
-// pauses, and the arrow keys step the time, after which the dispatchers catch up.
-internal sealed partial class SimulatorClock(
-    ManualClock clock,
-    IClock dispatchClock,
-    IBroker broker,
-    BrokerLock brokerLock,
-    DispatchSimulator simulator,
-    DispatchEventService eventService,
-    PlanSetupService setup,
-    IOptions<SimulatorSettings> options,
-    TimeProvider systemTime,
-    ILogger<SimulatorClock> logger) : BackgroundService
+// The simulator's clock: it only goes forward, a minute at a time, and can be paused. Its day changes at midnight, as a
+// real clock's does. It pushes each new time and state to ITime, as every source of time.
+internal sealed class SimulatorClock(ITime time)
 {
-    private static readonly TimeSpan FastMinute = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private readonly Lock _lock = new();
+    private int _session = 1;
+    private TimeSpan _timeOfDay;
+
+    public ClockState State { get; private set; } = ClockState.Stopped;
+
+    // Runs from a moment of operation.
+    public void RunFrom(OperatingTime start, TimeSpan dayStart)
     {
-        var speed = options.Value.Speed > 0 ? options.Value.Speed : new SimulatorSettings().Speed;
-        LogStarted(speed, options.Value.StationsLeftToPeople.Count == 0 ? "none" : string.Join(", ", options.Value.StationsLeftToPeople));
-        using var timer = new PeriodicTimer(FastMinute / speed, systemTime);
-        try
+        var first = start.ToClockTime(dayStart);
+        lock (_lock)
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
-            {
-                if (clock.State == ClockState.Running) clock.Step(FastMinute);
-                await DispatchAsync(stoppingToken);
-            }
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            // The server is stopping.
+            (_session, _timeOfDay) = (first.Day.SessionNumber ?? 1, first.TimeOfDay);
+            State = ClockState.Running;
+            time.Changed(first);
+            time.StateChanged(State);
         }
     }
 
-    private async Task DispatchAsync(CancellationToken cancellationToken)
+    // The next minute; nothing when it is paused.
+    public void Tick()
     {
-        if (!setup.IsPlanLoaded) return;
-        try
+        lock (_lock)
         {
-            await brokerLock.RunAsync(async () =>
-            {
-                if (broker.OperatingTimeFrom(dispatchClock.Reading.Time).Value is not { } now) return;
-                foreach (var action in await simulator.DispatchAsync(now, cancellationToken))
-                {
-                    await eventService.PublishAsync(action, cancellationToken);
-                    LogAction(action.Dispatcher.Signature, action.DisplayName, action.Section);
-                }
-            }, cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // The simulation goes on at the next minute; one that cannot be done is no reason to stop the server.
-            LogFailed(ex);
+            if (State != ClockState.Running) return;
+            _timeOfDay += Minute;
+            if (_timeOfDay >= Day) (_session, _timeOfDay) = (_session + 1, _timeOfDay - Day);
+            time.Changed(ClockTime.InSession(_session, _timeOfDay));
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Simulator: the clock runs at {Speed} times real time; stations left to people: {Stations}. Space pauses.")]
-    private partial void LogStarted(double speed, string stations);
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Simulator: {Dispatcher} {Action} {Section}")]
-    private partial void LogAction(string dispatcher, string action, TrainSection section);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Simulator: dispatching failed.")]
-    private partial void LogFailed(Exception exception);
+    public void PauseOrResume()
+    {
+        lock (_lock)
+        {
+            State = State == ClockState.Running ? ClockState.Stopped : ClockState.Running;
+            time.StateChanged(State);
+        }
+    }
 }

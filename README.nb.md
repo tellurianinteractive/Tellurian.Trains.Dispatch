@@ -141,9 +141,12 @@ normalt 10). Det er enten på et sted eller på linjen mellom to steder der toge
 til Rotebro er først mellom Gårdsjö og Tjärby, og når det har passert forgreningen Tjärby, mellom Tjärby og Rotebro.
 
 En stasjon er en boks med de planlagte sporene sine, plassert som i Timetable Planner, men med plass til tognumre. Spor er grønne når de er
-klarert for et tog, røde der et tog er, og grå når de er ledige. Sporet et tog ankommer til, er rødt fra toget kjører. Ved
+klarert for et tog, røde der et tog er, og grå når de er ledige. Nummeret til et tog vises i grønt på
+alle spor og linjer det er klarert for, og i rødt der det er. Ved
 sporet står togets nummer, en pil i den retningen det kjører, og hvor mange minutter det er forsinket (`+5`) eller for tidlig (`−2`). Planen er så stor som
 vinduet tillater, og kan forstørres med zoomknappene.
+Pek på et tog, eller trykk på det, for å se operatøren, hele identiteten og endestasjonen.
+Flaggene velger språk for oversikten og startsiden; ellers er det nettleserens.
 
 Én eller flere av rutestrekningene kan velges, og da vises bare de og togene på dem; valget står i sidens adresse. I
 biblioteket gir `broker.TrainPositionsAt` posisjonene og `broker.TrackUsesAt` sporene som brukes.
@@ -151,8 +154,8 @@ biblioteket gir `broker.TrainPositionsAt` posisjonene og `broker.TrackUsesAt` sp
 ## Simulator
 
 Med `"Clock": { "Source": "Simulator" }` ekspederer serveren selv, så stasjonssidene og togoversikten kan prøves uten folk
-på hver stasjon. Klokken går `Simulator:Speed` ganger raskere enn virkelig tid, normalt 10, og tastene i serverens konsoll
-virker fortsatt: mellomrom pauser, piltastene flytter tiden. På hver stasjon gjør en simulert togekspeditør det som er
+på hver stasjon. Klokken går `Simulator:Speed` ganger raskere enn virkelig tid, normalt 10 (ett minutt er da 6 sekunder),
+og mellomrom i serverens konsoll pauser og gjenopptar den. På hver stasjon gjør en simulert togekspeditør det som er
 tid for etter ruteplanen: bemanner tog, ber om, aksepterer, avsender, passerer signaler og melder ankomster, alt ført inn
 i togregisteret. Den avviser, tilbakekaller, innstiller og avbryter aldri, og sender aldri et tog mot et annet på enkeltspor
 eller inn i en blokkstrekning som et tog foran ikke har forlatt.
@@ -169,6 +172,7 @@ eller inn i en blokkstrekning som et tog foran ikke har forlatt.
 | `Simulator:MinutesManningBeforeDeparture` | 15 | Når et tog bemannes før avgang. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | Når det bes om et tog før det er klart til avgang. |
 | `Simulator:MinimumMinutesAtStation` | 1 | Det minste et forsinket tog står på en stasjon. |
+| `Simulator:MetresForTwoTrains` | 5 | Hvor mange meter et stasjonsspor må være for to tog; ellers bytter det andre til et ledig spor eller venter. |
 
 ## Kapasitetshåndtering
 

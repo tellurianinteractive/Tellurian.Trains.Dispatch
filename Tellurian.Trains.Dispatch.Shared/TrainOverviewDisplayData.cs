@@ -15,9 +15,6 @@ public sealed record TrainOverviewDisplayData
     /// <summary>The choices of timetable stretches to show: the whole layout first; empty when there are none.</summary>
     public IReadOnlyList<StretchChoiceData> Stretches { get; init; } = [];
 
-    /// <summary>
-    /// The diagram of the timetable stretches shown, with the trains: an SVG element, to be put in the page as it is.
-    /// Null when the layout has no track to show.
-    /// </summary>
-    public string? DiagramSvg { get; init; }
+    /// <summary>The diagram of the timetable stretches shown, with the trains; null when the layout has no track to show.</summary>
+    public TrainDiagramData? Diagram { get; init; }
 }

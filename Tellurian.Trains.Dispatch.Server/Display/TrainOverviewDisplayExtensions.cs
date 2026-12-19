@@ -5,7 +5,6 @@ using Tellurian.Trains.Dispatch.Positions;
 using Tellurian.Trains.Dispatch.Server.Mapping;
 using Tellurian.Trains.Dispatch.Shared;
 using Tellurian.Trains.Dispatch.Texts;
-using Tellurian.Trains.Models.Diagrams;
 
 namespace Tellurian.Trains.Dispatch.Server.Display;
 
@@ -14,26 +13,30 @@ internal static class TrainOverviewDisplayExtensions
 {
     extension(IBroker broker)
     {
-        public Diagram ToTrainDiagram(ClockReading clock, ShownStretches shown, TrainOverviewSettings settings)
+        public TrainDiagram ToTrainDiagram(ClockReading clock, ShownStretches shown, TrainOverviewSettings settings)
         {
             var now = broker.OperatingTimeFrom(clock.Time).Value;
             var activeAfterArrival = TimeSpan.FromMinutes(settings.MinutesShownAfterArrival);
             var positions = broker.TrainPositionsAt(now, activeAfterArrival).OrderBy(position => position.Train.Identity.Number).ThenBy(position => position.Train.Id);
-            return DispatchDiagramStyles.Ebicos900.Draw(shown.Topology, shown.Topology.ContentOf(positions, broker.TrackUsesAt(now, activeAfterArrival)));
+            var (content, trains) = shown.Topology.ContentOf(positions, broker.TrackUsesAt(now, activeAfterArrival));
+            return new(
+                DispatchDiagramStyles.Ebicos900PartOf(shown.WholeTopology).Draw(shown.Topology, content),
+                DispatchDiagramStyles.TrainAreasOf(shown.Topology, content, shown.WholeTopology),
+                trains);
         }
     }
 
     extension(ClockReading clock)
     {
-        // map and svg: null when the layout has no track to show.
-        public TrainOverviewDisplayData ToOverviewDisplayData(LayoutMap? map, ShownStretches? shown, string? svg, Translations texts) => new()
+        // map and diagram: null when the layout has no track to show.
+        public TrainOverviewDisplayData ToOverviewDisplayData(LayoutMap? map, ShownStretches? shown, TrainDiagramData? diagram, Translations texts) => new()
         {
             Events = "/api/v1/events",
             Clock = clock.ToData().ToDisplayData(texts),
             Stretches = map is { Stretches.Count: > 0 } && shown is not null
                 ? [new(null, texts["WholeLayout"], null, shown.IsWholeLayout), .. map.Stretches.Select(stretch => ChoiceOf(stretch, shown))]
                 : [],
-            DiagramSvg = svg,
+            Diagram = diagram,
         };
     }
 

@@ -120,6 +120,7 @@
   <data name="Register_abort" xml:space="preserve"><value>Toget innstilt herfra</value></data>
   <data name="Register_complete" xml:space="preserve"><value>Fullført</value></data>
   <data name="Register_undotrainstate" xml:space="preserve"><value>Angret</value></data>
+  <data name="Register_trackchanged" xml:space="preserve"><value>Endret til spor {0}</value></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} klareres per telefon</value></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} klareres med nettbrett igjen</value></data>
   <data name="TrainOverview" xml:space="preserve"><value>Togoversikt</value></data>

@@ -120,6 +120,7 @@
   <data name="Register_abort" xml:space="preserve"><value>Train canceled from here</value><comment>Train register: the rest of the train's run was canceled.</comment></data>
   <data name="Register_complete" xml:space="preserve"><value>Completed</value><comment>Train register: the train completed its run.</comment></data>
   <data name="Register_undotrainstate" xml:space="preserve"><value>Undone</value><comment>Train register: the last change of the train's state was undone.</comment></data>
+  <data name="Register_trackchanged" xml:space="preserve"><value>Changed to track {0}</value><comment>Train register: the train was given another track at the station; {0} is the track.</comment></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} dispatched by phone</value><comment>Train register: a station was set to be dispatched by phone; {0} is the station.</comment></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} dispatched with its tablet again</value><comment>Train register: a station was set to be dispatched with its tablet again; {0} is the station.</comment></data>
   <data name="TrainOverview" xml:space="preserve"><value>Train overview</value><comment>Link to, and heading of, the overview of where every train is.</comment></data>

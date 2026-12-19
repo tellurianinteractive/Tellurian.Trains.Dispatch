@@ -12,6 +12,7 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
 {
     private const string DispatchersPath = "api/v1/dispatchers";
     private const string OverviewPath = "api/v1/trains/overview";
+    private const string LanguagePath = "api/v1/texts/language";
     private const string SetupPath = "api/v1/setup";
     private const long MaxPlanFileSize = 50 * 1024 * 1024;
 
@@ -51,6 +52,13 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
     public async Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default) =>
         await http.GetFromJsonAsync(path, DispatchJsonContext.Default.TextsData, cancellationToken)
             ?? new TextsData { Language = string.Empty, Texts = new Dictionary<string, string>() };
+
+    // The language of the pages without a station, which the server keeps for this browser.
+    public async Task SetLanguageAsync(string language, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsync($"{LanguagePath}/{Uri.EscapeDataString(language)}", content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     public async Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default)
     {

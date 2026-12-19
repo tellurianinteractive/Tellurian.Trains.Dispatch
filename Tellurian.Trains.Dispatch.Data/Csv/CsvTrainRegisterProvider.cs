@@ -12,6 +12,8 @@ namespace Tellurian.Trains.Dispatch.Data.Csv;
 public sealed class CsvTrainRegisterProvider(string directoryPath) : ITrainRegisterProvider, IDisposable
 {
     private const string FileName = "train-register.csv";
+    private const string HeaderEndBeforeTrackChanges = ",IsDispatchedByPhone";
+    private const string TrackChangeColumns = ",Track,IsAtDeparture";
 
     private readonly string _filePath = Path.Combine(directoryPath, FileName);
     private readonly Lock _writeLock = new();
@@ -41,6 +43,10 @@ public sealed class CsvTrainRegisterProvider(string directoryPath) : ITrainRegis
     public async Task<IReadOnlyList<TrainRegisterEntry>> ReadAsync(CancellationToken cancellationToken = default)
     {
         if (!File.Exists(_filePath)) return [];
+        lock (_writeLock)
+        {
+            AddMissingColumns();
+        }
         using var reader = new StreamReader(new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
         await using var csv = CsvReader.Create(reader, CsvReaderOptions.Default);
         var entries = new List<TrainRegisterEntry>();
@@ -75,6 +81,7 @@ public sealed class CsvTrainRegisterProvider(string directoryPath) : ITrainRegis
     {
         if (_csvWriter is not null) return _csvWriter;
         Directory.CreateDirectory(directoryPath);
+        AddMissingColumns();
         var isNew = !HasEntries;
         _stream = new FileStream(_filePath, FileMode.Append, FileAccess.Write, FileShare.Read);
         _streamWriter = new StreamWriter(_stream);
@@ -84,6 +91,21 @@ public sealed class CsvTrainRegisterProvider(string directoryPath) : ITrainRegis
             _csvWriter.WriteHeader<CsvTrainRegisterRecord>();
         }
         return _csvWriter;
+    }
+
+    // A register begun before entries of track changes were added lacks their columns: it gets them, empty, so that it is
+    // read, and continued with rows as its header tells. Written beside it first, so that it is never half written.
+    private void AddMissingColumns()
+    {
+        if (_csvWriter is not null || !HasEntries) return;
+        using (var reader = new StreamReader(new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)))
+        {
+            if (reader.ReadLine()?.EndsWith(HeaderEndBeforeTrackChanges, StringComparison.Ordinal) != true) return;
+        }
+        var lines = File.ReadAllLines(_filePath);
+        var upgradedPath = $"{_filePath}.upgraded";
+        File.WriteAllLines(upgradedPath, lines.Select((line, i) => i == 0 ? $"{line}{TrackChangeColumns}" : line.Length == 0 ? line : $"{line},,"));
+        File.Move(upgradedPath, _filePath, overwrite: true);
     }
 
     private void CloseWriter()

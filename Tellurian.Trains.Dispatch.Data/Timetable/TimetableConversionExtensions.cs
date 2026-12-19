@@ -153,7 +153,10 @@ public static class TimetableConversionExtensions
         {
             var identity = new Identity(
                 modelTrain.Category?.Prefix ?? "",
-                modelTrain.Number);
+                modelTrain.Number)
+            {
+                FullText = modelTrain.Identity,
+            };
 
             var modelCompany = modelTrain.EffectiveCompany;
             var company = new DispatchCompany(

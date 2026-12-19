@@ -38,6 +38,9 @@ public static class TrainRegisterDisplayExtensions
                     DispatchedByPhoneEntry byPhone => (byPhone.StationId == station.Id || neighbours.Contains(byPhone.StationId)) && stations.TryGetValue(byPhone.StationId, out var other)
                         ? StationRowOf(byPhone, other)
                         : null,
+                    TrackChangedEntry changed => changed.DispatcherId == dispatcher.Id && sections.TryGetValue(changed.SectionId, out var section)
+                        ? TrackRowOf(changed, section)
+                        : null,
                 }).OfType<TrainRegisterRowData>()],
             };
 
@@ -57,6 +60,16 @@ public static class TrainRegisterDisplayExtensions
                 Between = $"{section.From.Name}{BetweenSeparator}{section.To.Name}",
                 By = stations.TryGetValue(done.DispatcherId, out var by) ? by.Name : null,
                 Notes = DataMappingExtensions.WholeMinutesLate(DelayOf(done, section)) is { } minutes ? [texts.Format("MinutesLate", minutes)] : [],
+            };
+
+            TrainRegisterRowData TrackRowOf(TrackChangedEntry changed, TrainSection section) => new()
+            {
+                Sequence = changed.Sequence,
+                Time = TimeOf(changed.At),
+                Train = section.Departure.Train.ToDisplayString(),
+                Action = texts.Format("Register_trackchanged", changed.Track),
+                Between = (changed.IsAtDeparture ? section.From : section.To).Name,
+                By = dispatcher.Name,
             };
 
             TrainRegisterRowData StationRowOf(DispatchedByPhoneEntry byPhone, Station other) => new()

@@ -145,10 +145,12 @@ melden: Ein Zug von Gårdsjö nach Rotebro ist zuerst zwischen Gårdsjö und Tj�
 passiert hat, zwischen Tjärby und Rotebro.
 
 Ein Bahnhof ist ein Kasten mit seinen planmäßigen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
-grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Das Gleis, auf dem ein Zug
-ankommt, ist rot, sobald er abfährt. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er zu spät (`+5`) oder
+grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Die Nummer eines Zuges steht in Grün an
+allen Gleisen und Strecken, für die er freigegeben ist, und in Rot dort, wo er ist. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er zu spät (`+5`) oder
 zu früh (`−2`) ist. Der Plan ist so groß, wie das Fenster es zulässt,
 und kann mit den Zoomtasten vergrößert werden.
+Zeige auf einen Zug oder tippe ihn an, um sein Unternehmen, seine ganze Bezeichnung und seinen Zielbahnhof zu sehen.
+Die Flaggen wählen die Sprache der Übersicht und der Startseite; sonst ist es die des Browsers.
 
 Eine oder mehrere der Fahrplanstrecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl
 steht in der Adresse der Seite. In der Bibliothek liefert `broker.TrainPositionsAt` die Positionen und `broker.TrackUsesAt`
@@ -158,8 +160,8 @@ die benutzten Gleise.
 
 Mit `"Clock": { "Source": "Simulator" }` lässt der Server die Züge selbst abfertigen, um die Bahnhofsseiten und die
 Zugübersicht ohne Personal an jedem Bahnhof auszuprobieren. Die Uhr läuft `Simulator:Speed` mal schneller als die
-Echtzeit, normalerweise 10, und die Tasten in der Konsole des Servers funktionieren weiterhin: Leertaste pausiert, die
-Pfeiltasten verstellen die Zeit. An jedem Bahnhof erledigt ein simulierter Fahrdienstleiter, was nach dem Fahrplan fällig
+Echtzeit, normalerweise 10 (eine Minute dauert dann 6 Sekunden), und die Leertaste in der Konsole des Servers hält sie an und
+setzt sie fort. An jedem Bahnhof erledigt ein simulierter Fahrdienstleiter, was nach dem Fahrplan fällig
 ist: besetzt Züge, bietet an, nimmt an, lässt abfahren, meldet Signale und Ankünfte, alles im Zugmeldebuch eingetragen. Er
 lehnt nie ab, widerruft, streicht oder bricht nie ab, und schickt nie einen Zug gegen einen anderen auf eingleisiger
 Strecke oder in einen Blockabschnitt, den ein vorausfahrender Zug nicht verlassen hat.
@@ -176,6 +178,7 @@ Strecke oder in einen Blockabschnitt, den ein vorausfahrender Zug nicht verlasse
 | `Simulator:MinutesManningBeforeDeparture` | 15 | Wann ein Zug vor der Abfahrt besetzt wird. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | Wann ein Zug angeboten wird, bevor er abfahrbereit ist. |
 | `Simulator:MinimumMinutesAtStation` | 1 | Wie lange ein verspäteter Zug mindestens an einem Bahnhof hält. |
+| `Simulator:MetresForTwoTrains` | 5 | Wie viele Meter ein Bahnhofsgleis für zwei Züge lang sein muss; sonst wechselt der zweite auf ein freies Gleis oder wartet. |
 
 ## Kapazitätsmanagement
 

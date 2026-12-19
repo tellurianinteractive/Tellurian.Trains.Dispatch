@@ -72,13 +72,16 @@ follows the Tellurian Fastclock's SSE events (`FastclockSource`, with the `Tellu
 `Clock:Name` or else the one set on the start page. `ManualClock` is a source stepped by hand, from keys in the server's console when
 `"Clock": { "Source": "Manual" }` (on in Development), for trying out the GUI. It starts at the plan's start, or after a
 restart at the latest time in the train register, so it is never before what has been done.
-`"Clock": { "Source": "Simulator" }` is that clock running by itself at `Simulator:Speed` (10 by default), with simulated
+`"Clock": { "Source": "Simulator" }` has a clock of its own, separate from the manual one (`SimulatorClock`, run by
+`SimulatorService`): it runs by itself at `Simulator:Speed` (10 by default) and can only be paused, with simulated
 dispatchers (`Server/Simulation`, `DispatchSimulator`, `SimulatorSettings`) at every station not in
 `Simulator:StationsLeftToPeople`: each fast minute they do what is due by the timetable (man, request, accept, depart,
 pass, arrive, through `IBroker.ExecuteAsync`, so in the register), never what a person must decide, with random delays.
 Passenger trains are never early; freight trains (`Train.IsFreight`, from the model's `IsCargo && !IsPassenger`) may
 start early and keep as early, standing their scheduled time at stations; a late train shortens its stand.
-The model does not stop a departure onto an occupied line, so the simulator keeps trains apart itself: no train against
+The model does not stop a departure onto an occupied line, so the simulator keeps trains apart itself: a train is requested
+only when no other has the line track (`IsLineUnclaimedFor`), and is accepted on a station track with room (`TrackFor`), changed to
+a free one when its own is taken (`IBroker.ChangeTrackAsync`, a `TrackChangedEntry` in the register), or waits; no train against
 another on a single track, none into a block a train ahead has not left. A train has ended when all its sections are
 arrived: nothing sets `TrainState.Completed`.
 Which trains a dispatcher is shown is decided from the **clock's operating day and time** (`OperatingTime`,
@@ -158,11 +161,10 @@ until some fast minutes after the final arrival (`TrainOverview:MinutesShownAfte
 active when the duty's train before it has ended; one starting at a phone station when it leaves; one canceled on the line
 until it is cleared. Where no one marks the arrival (OneDispatcherOutbound) it is taken to arrive as late as it departed.
 `broker.TrackUsesAt` gives the track each train uses (`TrackUse`: `StationTrackUse`, `LineTrackUse`), occupied or cleared: cleared
-when a departure is accepted (the line and the tracks at both ends); on departure the block the train is in and the arrival
-track are occupied; tracks at places no dispatcher marks (`TrainSection.PassedTracks`) follow the line through them.
+when a departure is accepted (the line and the tracks at both ends); on departure the block the train is in is occupied, and what is beyond it, with the arrival track, is still cleared; tracks at places no dispatcher marks (`TrainSection.PassedTracks`) follow the line through them.
 The server puts both on the sections of the model's `LayoutTopology` (`LayoutTopologyExtensionsForTrains`), given by
 `ILayoutMapProvider` in Dispatch.Data as a `LayoutMap`, for the chosen timetable stretches (`ShownStretches`), draws it in the
-EBICOS 900 style and sends it as SVG (`DiagramRenderer`), at `/api/v1/trains/overview?stretches=1,5`: the client has nothing of the
+EBICOS 900 style and sends it as SVG (`DiagramRenderer`) with where each train is in it (`TrainDiagram`, for what the page tells when one is pointed at), at `/api/v1/trains/overview?stretches=1,5`: the client has nothing of the
 plan model or the styles. There is no list of trains beside the diagram (the owner's decision).
 
 ## Architecture Patterns
@@ -189,7 +191,7 @@ HATEOAS API and SSE events like any external system, and reloads a station when 
 shows the texts as given and decides nothing from the state of trains. Icons and styling are the client's own
 (`ActionIcons`, `ActionStyles`, CSS from the raw states the rows carry).
 All texts are on the server too, in `Tellurian.Trains.Dispatch.Texts` (GuiTexts.<language>.resx, `Translations`), in one
-language per page: the station's, or the browser's (Accept-Language) when the station has none; British English
+language per page: the station's, or the browser's when the station has none (the one chosen with the flags, `LanguageSelector`, kept in a cookie, or else Accept-Language); British English
 otherwise (`GuiLanguages`). The client gets its fixed texts from `/api/v1/dispatchers/{id}/texts` or `/api/v1/texts`.
 The client is trimmed and AOT-compiled when published, so nothing in it or Shared may depend on reflection:
 JSON goes through the source-generated `DispatchJsonContext`, and the trim and AOT analyzers make any reflection a build error.

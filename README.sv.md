@@ -141,9 +141,11 @@ normalt 10). Det är antingen på en plats eller på linjen mellan två platser 
 Gårdsjö till Rotebro är först mellan Gårdsjö och Tjärby, och när det passerat förgreningen Tjärby, mellan Tjärby och Rotebro.
 
 En station är en ruta med sina schemalagda spår, placerad som i Timetable Planner men med plats för tågnummer. Spår är gröna när de är
-klarerade för ett tåg, röda där ett tåg är, och grå när de är lediga. Spåret som ett tåg ankommer till är rött från det att
-tåget avgår. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det är sent (`+5`) eller tidigt (`−2`). Planen är så stor som
+klarerade för ett tåg, röda där ett tåg är, och grå när de är lediga. Ett tågs nummer visas i grönt på alla
+spår och linjer som det är klarerat för, och i rött där det är. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det är sent (`+5`) eller tidigt (`−2`). Planen är så stor som
 fönstret tillåter och kan förstoras med zoomknapparna.
+Peka på ett tåg, eller tryck på det, för att se dess operatör, hela identitet och slutstation.
+Flaggorna väljer språk för översikten och startsidan; annars är det webbläsarens.
 
 En eller flera av tidtabellssträckorna kan väljas, och då visas bara de och tågen på dem; valet finns i sidans adress. I
 biblioteket ger `broker.TrainPositionsAt` positionerna och `broker.TrackUsesAt` de spår som används.
@@ -151,8 +153,8 @@ biblioteket ger `broker.TrainPositionsAt` positionerna och `broker.TrackUsesAt` 
 ## Simulator
 
 Med `"Clock": { "Source": "Simulator" }` klarerar servern själv, så att stationssidorna och tågöversikten kan provas utan
-folk på varje station. Klockan går `Simulator:Speed` gånger fortare än verklig tid, normalt 10, och tangenterna i serverns
-konsol fungerar fortfarande: mellanslag pausar, piltangenterna flyttar tiden. På varje station gör en simulerad
+folk på varje station. Klockan går `Simulator:Speed` gånger fortare än verklig tid, normalt 10 (en minut är då 6 sekunder),
+och mellanslag i serverns konsol pausar och återupptar den. På varje station gör en simulerad
 tågklarerare det som är dags enligt tidtabellen: bemannar tåg, begär, accepterar, avsänder, passerar signaler och anmäler
 ankomster, allt infört i tågregistret. Den avvisar, återkallar, ställer in och avbryter aldrig, och sänder aldrig ett tåg
 mot ett annat på enkelspår eller in i en blocksträcka som ett tåg före inte har lämnat.
@@ -169,6 +171,7 @@ mot ett annat på enkelspår eller in i en blocksträcka som ett tåg före inte
 | `Simulator:MinutesManningBeforeDeparture` | 15 | När ett tåg bemannas före avgång. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | När ett tåg begärs innan det är klart att avgå. |
 | `Simulator:MinimumMinutesAtStation` | 1 | Det minsta ett försenat tåg står vid en station. |
+| `Simulator:MetresForTwoTrains` | 5 | Hur många meter ett stationsspår måste vara för två tåg; annars byter det andra till ett ledigt spår eller väntar. |
 
 ## Kapacitetshantering
 

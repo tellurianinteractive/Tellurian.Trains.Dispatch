@@ -102,6 +102,20 @@ public interface IBroker
     IReadOnlyList<TrainRegisterEntry> Register => [];
 
     /// <summary>
+    /// Gives a train another track at a station, and enters it in the <see cref="Register"/>. A train that goes on from
+    /// the station departs from the same track.
+    /// </summary>
+    /// <param name="section">The section that ends at the station, or begins there for a train that starts its run.</param>
+    /// <param name="isAtDeparture">True for the station the section begins at, false for the one it ends at.</param>
+    /// <param name="track">The new track, one of the station's.</param>
+    /// <param name="dispatcher">The station's dispatcher.</param>
+    /// <param name="at">The operating day and time it is done at; null when not known.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task<Option<Trains.TrainStationCall>> ChangeTrackAsync(
+        TrainSection section, bool isAtDeparture, Trains.StationTrack track, IDispatcher dispatcher, OperatingTime? at, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Option<Trains.TrainStationCall>.Fail("Changing tracks is not supported."));
+
+    /// <summary>
     /// Executes an action, one the dispatcher can take now (see <see cref="GetActionsFor"/>), and enters it in the train
     /// register with the moment it was done. A departure and an arrival also get their time, which tells how late the
     /// train is (<see cref="TrainSectionExtensions"/>). With a <see cref="ITrainRegisterProvider"/>, the entry is

@@ -120,6 +120,7 @@
   <data name="Register_abort" xml:space="preserve"><value>Tåget inställt härifrån</value></data>
   <data name="Register_complete" xml:space="preserve"><value>Slutfört</value></data>
   <data name="Register_undotrainstate" xml:space="preserve"><value>Ångrat</value></data>
+  <data name="Register_trackchanged" xml:space="preserve"><value>Ändrat till spår {0}</value></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} klareras per telefon</value></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} klareras med surfplatta igen</value></data>
   <data name="TrainOverview" xml:space="preserve"><value>Tågöversikt</value></data>

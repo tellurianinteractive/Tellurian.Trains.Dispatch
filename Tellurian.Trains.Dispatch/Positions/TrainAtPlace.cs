@@ -14,6 +14,9 @@ public sealed record TrainAtPlace : TrainPosition
     /// </summary>
     public OperationPlace? Next { get; init; }
 
+    /// <summary>The place the train came from, the one before this; null where it starts.</summary>
+    public OperationPlace? Previous { get; init; }
+
     /// <summary>The track the train is on; null when it is not known, as at a place it is not dispatched at.</summary>
     public StationTrack? Track { get; init; }
 }

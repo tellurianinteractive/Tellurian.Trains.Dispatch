@@ -83,6 +83,7 @@ public class TimetableBrokerDataProviderTests
         Assert.HasCount(1, trainsList);
         Assert.AreEqual(101, trainsList[0].Identity.Number);
         Assert.AreEqual("Gt", trainsList[0].Identity.Prefix);
+        Assert.AreEqual("Gt 101 N", trainsList[0].Identity.FullText);
     }
 
     [TestMethod]
@@ -293,7 +294,7 @@ public class TimetableBrokerDataProviderTests
         {
             Id = 1,
             Prefix = "Gt",
-            Suffix = "",
+            Suffix = "N",
             Name = "Godståg",
             Content = TrainContent.Cargo
         };

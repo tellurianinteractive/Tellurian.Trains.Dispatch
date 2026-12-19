@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject IDispatchApi Api
+@inject NavigationManager Navigation
+@inject Texts T
+
+@* The choice of language for pages without a station, with flags as in the Yard Controller. The server keeps it in a cookie
+   and words the pages in it, so the page is loaded anew. *@
+
+<div class="language-selector">
+    @foreach (var language in Languages)
+    {
+        var isActive = T.Language == language.Code;
+        <button type="button" class="flag @(isActive ? "active" : null)" title="@language.Name" aria-pressed="@(isActive ? "true" : "false")"
+                @key="language.Code" @onclick="() => SelectAsync(language.Code)">
+            <img src="images/flags/@language.Flag" alt="@language.Name" width="22" height="15" />
+        </button>
+    }
+</div>
+
+@code {
+    private sealed record LanguageChoice(string Code, string Flag, string Name);
+
+    // Each in its own language, so that it is found whatever the language of the page.
+    private static readonly LanguageChoice[] Languages =
+    [
+        new("en", "uk.png", "English"),
+        new("sv", "se.png", "Svenska"),
+        new("da", "dk.png", "Dansk"),
+        new("nb", "no.png", "Norsk"),
+        new("de", "de.png", "Deutsch"),
+    ];
+
+    // The language is known when the texts are loaded, which may be after this is first shown.
+    protected override void OnInitialized() => T.Changed += OnTextsChanged;
+
+    private void OnTextsChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => T.Changed -= OnTextsChanged;
+
+    private async Task SelectAsync(string language)
+    {
+        try
+        {
+            await Api.SetLanguageAsync(language);
+        }
+        catch (HttpRequestException)
+        {
+            return; // The server is not reached: the page stays as it is, and shows that the connection is lost.
+        }
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}

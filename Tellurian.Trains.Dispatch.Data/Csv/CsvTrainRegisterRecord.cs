@@ -11,7 +11,9 @@ public enum TrainRegisterEntryKind
     /// <summary>An action done on a train section (<see cref="TrainActionEntry"/>).</summary>
     Action,
     /// <summary>A station set to be dispatched by phone, or with its tablet again (<see cref="DispatchedByPhoneEntry"/>).</summary>
-    DispatchedByPhone
+    DispatchedByPhone,
+    /// <summary>A train given another track (<see cref="TrackChangedEntry"/>).</summary>
+    TrackChanged
 }
 
 /// <summary>
@@ -19,7 +21,7 @@ public enum TrainRegisterEntryKind
 /// </summary>
 /// <remarks>
 /// CSV format:
-/// Sequence,RecordedAt,OperatingDay,TimeOfDay,Kind,SectionId,Action,DispatcherId,PassedPlaceId,StationId,IsDispatchedByPhone
+/// Sequence,RecordedAt,OperatingDay,TimeOfDay,Kind,SectionId,Action,DispatcherId,PassedPlaceId,StationId,IsDispatchedByPhone,Track,IsAtDeparture
 /// OperatingDay and TimeOfDay are empty when the clock's time was not known.
 /// </remarks>
 [CsvRecord]
@@ -58,6 +60,12 @@ public partial class CsvTrainRegisterRecord
     /// <summary>True when set to be dispatched by phone, false when with its tablet again (for DispatchedByPhone).</summary>
     public bool? IsDispatchedByPhone { get; set; }
 
+    /// <summary>The number of the new track (for TrackChanged).</summary>
+    public string? Track { get; set; }
+
+    /// <summary>True where the train starts its run, false where it arrives (for TrackChanged).</summary>
+    public bool? IsAtDeparture { get; set; }
+
     /// <summary>
     /// Creates the row of an entry.
     /// </summary>
@@ -74,6 +82,7 @@ public partial class CsvTrainRegisterRecord
         {
             TrainActionEntry done => record.WithAction(done),
             DispatchedByPhoneEntry byPhone => record.WithDispatchedByPhone(byPhone),
+            TrackChangedEntry changed => record.WithTrackChanged(changed),
         };
     }
 
@@ -103,6 +112,16 @@ public partial class CsvTrainRegisterRecord
                 StationId = stationId,
                 IsDispatchedByPhone = isDispatchedByPhone,
             },
+            TrainRegisterEntryKind.TrackChanged when SectionId is { } changedId && Track is { Length: > 0 } track && DispatcherId is { } by => new TrackChangedEntry
+            {
+                Sequence = Sequence,
+                RecordedAt = RecordedAt,
+                At = at,
+                SectionId = changedId,
+                IsAtDeparture = IsAtDeparture == true,
+                Track = track,
+                DispatcherId = by,
+            },
             _ => null,
         };
     }
@@ -114,6 +133,16 @@ public partial class CsvTrainRegisterRecord
         Action = done.Action;
         DispatcherId = done.DispatcherId;
         PassedPlaceId = done.PassedPlaceId;
+        return this;
+    }
+
+    private CsvTrainRegisterRecord WithTrackChanged(TrackChangedEntry changed)
+    {
+        Kind = TrainRegisterEntryKind.TrackChanged;
+        SectionId = changed.SectionId;
+        IsAtDeparture = changed.IsAtDeparture;
+        Track = changed.Track;
+        DispatcherId = changed.DispatcherId;
         return this;
     }
 

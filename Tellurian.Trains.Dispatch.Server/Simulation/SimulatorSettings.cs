@@ -20,6 +20,9 @@ public sealed record SimulatorSettings
     // The least a train stands at a station before it departs again, in fast clock minutes.
     public int MinimumMinutesAtStation { get; init; } = 1;
 
+    // How long, in metres, a station track must be for two trains to be on it. One whose length is not known has room for one.
+    public int MetresForTwoTrains { get; init; } = 5;
+
     // The chance, from 0 to 1, that a train starts late; half of it that it loses time on a section of the line.
     public double DelayChance { get; init; } = 0.2;
 

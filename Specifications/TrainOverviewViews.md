@@ -76,7 +76,7 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
     - On double track the section is the line track used, according to the traffic side.
 12. **EBICOS states.**
     - **Green:** when B accepts a train from A, the line A–B turns green, together with the station tracks planned (or changed). On double track, only the line track used turns green.
-    - **Departed:** when A reports the train departed, A's station track is released. The block the train is in and B's arrival track are red. Each block is released when the train has passed into the next one.
+    - **Departed:** when A reports the train departed, A's station track is released. The block the train is in is red. What is beyond it, with B's arrival track, stays green until the train is there (changed 2026-12-19, as in EBICOS). Each block is released when the train has passed into the next one.
     - **Arrived:** when B reports the train arrived, only that station track stays red.
     - **Releasing B's track:** the track stays red until the train departs B. At the end of its run, it stays red for `MinutesShownAfterArrival` (the time a train is still shown after arriving).
     - **First station:** a train standing at its first station is red from when it is manned.
@@ -94,7 +94,10 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
 19. **Places no dispatcher marks** (e.g. Tjärby between Gårdsjö and Rotebro). The tracks a train runs through there follow the block they are in: green when the block is, red when it is occupied, and released with it.
 20. **Scheduled tracks only.** The Dispatch overview shows only the station tracks trains are planned to use (`IsScheduled`).
 21. **The overview fits the window.** The whole diagram is seen without scrolling, and can be enlarged with zoom buttons.
-22. **Direction arrow.** A train number has an arrow the way the train goes, at stations and between them.
+22. **Direction arrow.** A train number has an arrow the way the train goes, at stations and between them. It is beside the number, before the delay. Where a train ends, the arrow is at the side it came from and points at the number (`▶3304` from the left, `3305◀` from the right).
+23. **More about a train.** Pointing at a train shows its operator, its whole identity (prefix, number, suffix) and its destination.
+24. **Train numbers as far as cleared.** As in EBICOS, the number of a train is shown on every section it is cleared for, in green, and in red with its delay where it is. Where another train is, only that train is shown. A train that is to leave is shown instead of one that has ended its run on the same track.
+25. **Language.** The overview and the start page have the language selection of the Yard Controller.
 
 ---
 
@@ -184,8 +187,8 @@ States are derived from dispatch states and never recorded, like the positions t
 |---|---|---|---|
 | Manned at the first station | – | Red | – |
 | B accepts | Green | Green, unless red (train standing) | Green |
-| A reports departed | First block red, the rest green | Released | Red |
-| Passes a block signal | Block behind released, block entered red | – | Red |
+| A reports departed | First block red, the rest green | Released | Green |
+| Passes a block signal | Block behind released, block entered red | – | Green |
 | B reports arrived | Released | – | Red |
 | Departs B onward | – | (B is now "A") Released | – |
 | Final arrival | – | – | Red for `MinutesShownAfterArrival`, then released |
