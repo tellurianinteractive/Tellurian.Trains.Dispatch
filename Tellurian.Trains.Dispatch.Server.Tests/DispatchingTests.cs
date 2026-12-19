@@ -66,6 +66,77 @@ public sealed class DispatchingTests
         static List<TrainSectionData> Ahead(DispatcherData data) => [.. data.Arrivals.Concat(data.Departures).Where(t => t.IsDelayed == false)];
     }
 
+    // Gårdsjö is in Sweden, Spiten in Norway.
+    [TestMethod]
+    public async Task Actions_AreNamedInTheStationsLanguage_AsOnItsPage()
+    {
+        await using var server = new DispatchServer();
+        server.Time.Changed(Day2At0800);
+        var gardsjo = await ActionsAsync("Gdö");
+        var spiten = await ActionsAsync("Spn");
+
+        Assert.Contains(action => action.Name == "cancel" && action.DisplayName == "Ställ in tåget", gardsjo);
+        Assert.DoesNotContain(action => action.DisplayName == "Ställ in tåget", spiten);
+
+        var result = await server.ExecuteAsync(gardsjo.First(action => action.Name == "cancel"), Cancellation);
+        Assert.IsTrue(result.Success, result.Error);
+        Assert.Contains(action => action is { Name: "undotrainstate", DisplayName: "Ångra" }, result.TrainSection!.Actions, "Also in the answer to an action.");
+
+        async Task<List<ActionData>> ActionsAsync(string signature)
+        {
+            var href = (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == signature).Href;
+            var data = await server.GetDispatcherAsync($"{href}?max=all", Cancellation);
+            var page = await server.GetStationDisplayAsync($"{href}/display?max=all", Cancellation);
+            var actions = data.Arrivals.Concat(data.Departures).SelectMany(section => section.Actions).ToList();
+            var buttons = page.Lists.SelectMany(list => list.Rows).SelectMany(row => row.Buttons).ToList();
+            Assert.IsNotEmpty(actions);
+            Assert.IsTrue(buttons.All(button => button.Text == button.Action.DisplayName), "The data says what the page says.");
+            return actions;
+        }
+    }
+
+    // A train arriving at Gårdsjö and going on from there.
+    [TestMethod]
+    public async Task AChangedArrivalTrack_ChangesTheDeparture_UntilThatIsChangedOnItsOwn()
+    {
+        await using var server = new DispatchServer();
+        server.Time.Changed(Day2At0800);
+        var (arrival, departure) = await TrainAsync(null);
+        var others = arrival.ArrivalTracks.Where(track => !track.IsSelected).ToList();
+        Assert.IsGreaterThan(1, others.Count);
+        Assert.AreEqual(arrival.ArrivalTrack, arrival.ArrivalTracks.Single(track => track.IsSelected).Track);
+
+        Assert.IsTrue((await ChangeAsync(others[0])).Success);
+        (arrival, departure) = await TrainAsync(arrival.Id);
+        Assert.AreEqual((others[0].Track, others[0].Track), (arrival.ArrivalTrack, departure.DepartureTrack));
+
+        Assert.IsTrue((await ChangeAsync(departure.DepartureTracks.Single(track => track.Track == others[1].Track))).Success);
+        Assert.IsTrue((await ChangeAsync(arrival.ArrivalTracks.Single(track => !others.Contains(track) && track.Track != others[0].Track && track.Track != others[1].Track))).Success);
+        (arrival, departure) = await TrainAsync(arrival.Id);
+        Assert.AreNotEqual(others[0].Track, arrival.ArrivalTrack);
+        Assert.AreEqual(others[1].Track, departure.DepartureTrack, "Changed on its own, it stays.");
+
+        var noTrack = await ChangeAsync(others[0] with { Href = $"{others[0].Href}x" });
+        Assert.IsFalse(noTrack.Success);
+        var page = await server.GetStationDisplayAsync((await StationAsync()).Display + "?max=all", Cancellation);
+        var row = page.Lists.SelectMany(list => list.Rows).Single(row => row.Key == $"{departure.Id}-d");
+        Assert.AreEqual(others[1].Track, row.Track);
+        Assert.AreEqual(row.Track, row.Tracks.Single(track => track.IsSelected).Track);
+
+        async Task<DispatcherSummaryData> StationAsync() => (await server.GetDispatchersAsync(Cancellation)).Single(d => d.Signature == "Gdö");
+
+        async Task<(TrainSectionData Arrival, TrainSectionData Departure)> TrainAsync(int? arrivalId)
+        {
+            var data = await server.GetDispatcherAsync($"{(await StationAsync()).Href}?max=all", Cancellation);
+            var arrival = data.Arrivals.First(a => (arrivalId is null || a.Id == arrivalId) && a.OperatingDay == 2 && a.ArrivalTracks.Count > 3 && data.Departures.Any(d => IsSameTrain(a, d)));
+            return (arrival, data.Departures.First(d => IsSameTrain(arrival, d)));
+        }
+
+        static bool IsSameTrain(TrainSectionData one, TrainSectionData other) => one.Train == other.Train && one.OperatingDay == other.OperatingDay;
+
+        Task<ActionResultData> ChangeAsync(TrackChoiceData track) => server.ExecuteAsync(new ActionData("", "", track.Href), Cancellation);
+    }
+
     [TestMethod]
     public async Task AStationDispatchedByPhone_HasItsPartDoneByTheOtherEnd()
     {

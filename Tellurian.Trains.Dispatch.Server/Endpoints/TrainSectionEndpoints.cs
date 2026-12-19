@@ -1,5 +1,6 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Server.Mapping;
 using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Shared;
@@ -24,15 +25,23 @@ public static class TrainSectionEndpoints
             .WithName("ExecuteAction")
             .WithSummary("Execute a dispatch or train action")
             .Produces<ActionResultData>()
-            .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces<ActionResultData>(StatusCodes.Status400BadRequest)
+            .Produces<ActionResultData>(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id:int}/actions/pass/{controlPointIndex:int}", ExecutePassAction)
             .WithName("ExecutePassAction")
             .WithSummary("Execute a pass action through a signal-controlled place")
             .Produces<ActionResultData>()
-            .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces<ActionResultData>(StatusCodes.Status400BadRequest)
+            .Produces<ActionResultData>(StatusCodes.Status404NotFound);
+
+        group.MapTrackChange("arrival", isAtDeparture: false)
+            .WithName("ChangeArrivalTrack")
+            .WithSummary("Have the train arrive at another track of the station; it also departs from there, unless its departure has been changed on its own");
+
+        group.MapTrackChange("departure", isAtDeparture: true)
+            .WithName("ChangeDepartureTrack")
+            .WithSummary("Have the train depart from another track of the station than it arrives at, as after shunting");
 
         return app;
     }
@@ -42,16 +51,18 @@ public static class TrainSectionEndpoints
     private static Task<IResult> ExecuteAction(
         int id,
         string action,
+        HttpRequest request,
         IBroker broker,
         BrokerLock brokerLock,
         IClock clock,
         DispatchEventService eventService,
         CancellationToken cancellationToken) =>
-        brokerLock.RunAsync(() => ExecuteActionLocked(id, action, broker, clock, eventService, cancellationToken), cancellationToken);
+        brokerLock.RunAsync(() => ExecuteActionLocked(id, action, request, broker, clock, eventService, cancellationToken), cancellationToken);
 
     private static async Task<IResult> ExecuteActionLocked(
         int id,
         string action,
+        HttpRequest request,
         IBroker broker,
         IClock clock,
         DispatchEventService eventService,
@@ -111,7 +122,7 @@ public static class TrainSectionEndpoints
         return Results.Ok(new ActionResultData
         {
             Success = true,
-            TrainSection = section.ToData(updatedActions)
+            TrainSection = section.ToData(updatedActions, request.BrowserLanguages)
         });
     }
 
@@ -120,16 +131,18 @@ public static class TrainSectionEndpoints
     private static Task<IResult> ExecutePassAction(
         int id,
         int controlPointIndex,
+        HttpRequest request,
         IBroker broker,
         BrokerLock brokerLock,
         IClock clock,
         DispatchEventService eventService,
         CancellationToken cancellationToken) =>
-        brokerLock.RunAsync(() => ExecutePassActionLocked(id, controlPointIndex, broker, clock, eventService, cancellationToken), cancellationToken);
+        brokerLock.RunAsync(() => ExecutePassActionLocked(id, controlPointIndex, request, broker, clock, eventService, cancellationToken), cancellationToken);
 
     private static async Task<IResult> ExecutePassActionLocked(
         int id,
         int controlPointIndex,
+        HttpRequest request,
         IBroker broker,
         IClock clock,
         DispatchEventService eventService,
@@ -194,9 +207,54 @@ public static class TrainSectionEndpoints
         return Results.Ok(new ActionResultData
         {
             Success = true,
-            TrainSection = section.ToData(updatedActions)
+            TrainSection = section.ToData(updatedActions, request.BrowserLanguages)
         });
     }
+
+    private static RouteHandlerBuilder MapTrackChange(this RouteGroupBuilder group, string at, bool isAtDeparture) =>
+        group.MapPost($"/{{id:int}}/tracks/{at}/{{track}}",
+                (int id, string track, HttpRequest request, IBroker broker, BrokerLock brokerLock, IClock clock, DispatchEventService eventService, CancellationToken cancellationToken) =>
+                    brokerLock.RunAsync(() => ChangeTrackLocked(id, track, isAtDeparture, request, broker, clock, eventService, cancellationToken), cancellationToken))
+            .Produces<ActionResultData>()
+            .Produces<ActionResultData>(StatusCodes.Status400BadRequest)
+            .Produces<ActionResultData>(StatusCodes.Status404NotFound);
+
+    private static async Task<IResult> ChangeTrackLocked(
+        int id,
+        string track,
+        bool isAtDeparture,
+        HttpRequest request,
+        IBroker broker,
+        IClock clock,
+        DispatchEventService eventService,
+        CancellationToken cancellationToken)
+    {
+        if (broker.TrainSections.FirstOrDefault(s => s.Id == id) is not { } section)
+            return Results.NotFound(Failed($"Train section with id {id} not found"));
+        var place = isAtDeparture ? section.From : section.To;
+        if (place.Tracks.FirstOrDefault(t => t.Number == track) is not { } newTrack)
+            return Results.BadRequest(Failed($"{place.Name} has no track {track}"));
+        if ((isAtDeparture ? section.DepartureTrackDispatcher : section.ArrivalTrackDispatcher) is not { } dispatcher)
+            return Results.BadRequest(Failed($"The track of the train at {place.Name} cannot be changed now"));
+
+        var result = await broker.ChangeTrackAsync(section, isAtDeparture, newTrack, dispatcher, broker.OperatingTimeFrom(clock.Reading.Time).Value, cancellationToken);
+        if (!result.HasValue) return Results.BadRequest(Failed(result.Error));
+
+        await eventService.PublishAsync(new TrackChangedEvent
+        {
+            EventType = DispatchEventTypes.TrackChanged,
+            Timestamp = DateTimeOffset.UtcNow,
+            TrainSectionId = section.Id,
+            Train = section.Departure.Train.ToDisplayString(),
+            Action = "ChangeTrack",
+            AffectedDispatcherIds = [.. section.Dispatchers.Append(dispatcher).Select(d => d.Id).Distinct()],
+            IsDeparture = isAtDeparture,
+            Track = newTrack.Number,
+        }, cancellationToken);
+        return Results.Ok(new ActionResultData { Success = true, TrainSection = section.ToData(GetAllAvailableActions(broker, section), request.BrowserLanguages) });
+    }
+
+    private static ActionResultData Failed(string? error) => new() { Success = false, Error = error };
 
     private static IEnumerable<ActionContext> GetAllAvailableActions(IBroker broker, TrainSection section) =>
         broker.GetDispatchers()

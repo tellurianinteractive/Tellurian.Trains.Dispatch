@@ -1,0 +1,2496 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Tellurian Train Dispatch",
+    "description": "Dispatching trains between the stations of a model railway. Follow the links (href) in the answers, and reload when an event tells that something has changed. The guide for writing a client: https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch/tree/master/Clients",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/trains/overview": {
+      "get": {
+        "tags": [
+          "Trains"
+        ],
+        "summary": "Get where every active train is as the GUI shows it, on a diagram of the tracks as SVG, in the browser's language (Accept-Language): stretches is the ids of the timetable stretches to show, such as 1,5; without it, the whole layout",
+        "operationId": "GetTrainOverview",
+        "parameters": [
+          {
+            "name": "stretches",
+            "in": "query",
+            "description": "The ids of the timetable stretches to show, such as 1,5; the whole layout when left out.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainOverviewDisplayData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Subscribe to real-time dispatch events via Server-Sent Events: the data of each is one of the events, as JSON; the first, connected, has no data",
+        "operationId": "GetEvents",
+        "parameters": [
+          {
+            "name": "dispatcherId",
+            "in": "query",
+            "description": "The dispatcher to get events for; every event when left out.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DispatchStateChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TrainStateChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ControlPointPassedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TrackChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClockChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DispatcherChangedEvent"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/texts": {
+      "get": {
+        "tags": [
+          "Texts"
+        ],
+        "summary": "Get the GUI's texts in the language chosen for this browser, or else the one it asks for (Accept-Language)",
+        "operationId": "GetTexts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextsData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/texts/language/{language}": {
+      "post": {
+        "tags": [
+          "Texts"
+        ],
+        "summary": "Choose the language of the pages without a station, such as sv, for this browser: kept in a cookie",
+        "operationId": "SetLanguage",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers/{id}/texts": {
+      "get": {
+        "tags": [
+          "Texts"
+        ],
+        "summary": "Get the GUI's texts in the station's language, or the browser's when the station has none",
+        "operationId": "GetStationTexts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextsData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "HealthCheck",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers": {
+      "get": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "List the stations that have a dispatcher",
+        "operationId": "GetDispatchers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DispatcherSummaryData"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers/{id}": {
+      "get": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Get a dispatcher with its delayed arrivals and departures and the next ones: max ahead (a number or all, by default 10) in each pane, per station (default), direction or neighbour",
+        "operationId": "GetDispatcher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per",
+            "in": "query",
+            "description": "What a pane is: station (when left out), direction or neighbour.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatcherData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers/{id}/display": {
+      "get": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Get a station's page as the dispatcher GUI shows it, in the station's language: view all (default), direction or neighbour; max ahead in each list; order flipped to lay the lists out from the other side",
+        "operationId": "GetStationDisplay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "description": "How the trains are put in lists: all (when left out), direction or neighbour.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "flipped to lay the lists out as seen from the other side.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationDisplayData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers/{id}/register": {
+      "get": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Get a station's train register as the dispatcher GUI shows it, in the station's language: what was done with the trains its dispatcher has a part in, and when, the latest first",
+        "operationId": "GetTrainRegister",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainRegisterDisplayData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dispatchers/{id}/by-phone": {
+      "post": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Set a station to be dispatched by phone, having no tablet: the dispatchers at the other end of its lines do its part",
+        "operationId": "SetDispatchedByPhone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatcherSummaryData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Set a station to be dispatched with its tablet again",
+        "operationId": "ClearDispatchedByPhone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatcherSummaryData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/train-sections/{id}/actions/{action}": {
+      "post": {
+        "tags": [
+          "Train Sections"
+        ],
+        "summary": "Execute a dispatch or train action",
+        "operationId": "ExecuteAction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/train-sections/{id}/actions/pass/{controlPointIndex}": {
+      "post": {
+        "tags": [
+          "Train Sections"
+        ],
+        "summary": "Execute a pass action through a signal-controlled place",
+        "operationId": "ExecutePassAction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "controlPointIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/train-sections/{id}/tracks/arrival/{track}": {
+      "post": {
+        "tags": [
+          "Train Sections"
+        ],
+        "summary": "Have the train arrive at another track of the station; it also departs from there, unless its departure has been changed on its own",
+        "operationId": "ChangeArrivalTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/train-sections/{id}/tracks/departure/{track}": {
+      "post": {
+        "tags": [
+          "Train Sections"
+        ],
+        "summary": "Have the train depart from another track of the station than it arrives at, as after shunting",
+        "operationId": "ChangeDepartureTrack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "track",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup": {
+      "get": {
+        "tags": [
+          "Setup"
+        ],
+        "summary": "Whether a timetable is loaded or can be loaded, and the clock to follow",
+        "operationId": "GetSetup",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupData"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Setup"
+        ],
+        "summary": "Upload a Timetable Planner plan file and set the clock (form fields planFile, clockServerUrl, clockName)",
+        "operationId": "LoadPlan",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "planFile": {
+                        "$ref": "#/components/schemas/IFormFile"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "clockServerUrl": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "clockName": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResultData"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionData": {
+        "required": [
+          "name",
+          "displayName",
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the action is, the same in every language, such as \"depart\"."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "What to call it for the dispatcher who does it, in the language of their station, such as \"Avgått\"."
+          },
+          "href": {
+            "type": "string",
+            "description": "Where to post to do it."
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For a pass action, the name of the signal-controlled place the train passes; otherwise null.\nLets a client word the action itself."
+          }
+        },
+        "description": "Represents a HATEOAS action link for executing dispatch or train actions.\nClients follow the href without constructing URLs themselves."
+      },
+      "ActionResultData": {
+        "required": [
+          "success"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether the action was successful."
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Error message if the action failed, null otherwise."
+          },
+          "trainSection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The updated train section after the action, null if action failed.",
+                "$ref": "#/components/schemas/TrainSectionData"
+              }
+            ]
+          }
+        },
+        "description": "Result of executing an action."
+      },
+      "ButtonData": {
+        "required": [
+          "text",
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The action's text, for the tooltip and screen readers."
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A short text beside the icon, or null."
+          },
+          "action": {
+            "description": "The action to take; its name tells the GUI which icon and style the button has.",
+            "$ref": "#/components/schemas/ActionData"
+          }
+        },
+        "description": "A button for an action, as the GUI shows it."
+      },
+      "ChoiceData": {
+        "required": [
+          "value",
+          "text",
+          "isSelected"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "isSelected": {
+            "type": "boolean"
+          }
+        },
+        "description": "A choice in a drop-down: the value to put in the page address, its text, and whether it is the current one."
+      },
+      "ClockChangedEvent": {
+        "required": [
+          "clock",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "clock": {
+            "type": "object",
+            "properties": {
+              "operatingDay": {
+                "type": "integer",
+                "description": "The clock's session, starting with 1, or 0 when the clock gives weekdays or does not use days.",
+                "format": "int32"
+              },
+              "weekday": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "The clock's weekday (Monday to Sunday), or null when the clock counts sessions or does not use days."
+              },
+              "time": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "description": "The time of day (HH:mm), or null when the clock's time is not known."
+              },
+              "state": {
+                "type": "string",
+                "description": "What the clock is doing: NotStarted, Running, Stopped, Paused, Break or Completed."
+              },
+              "isRunning": {
+                "type": "boolean",
+                "description": "True while the clock's time is running."
+              }
+            },
+            "description": "The clock as dispatching sees it: its day (session or weekday), time of day and state."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for a new clock time or state, for every dispatcher (IReadOnlyList&lt;int&gt; DispatchEvent.AffectedDispatcherIds is\nempty): which trains are delayed or ahead follows the time. It concerns no train section: TrainSectionId is 0."
+      },
+      "ClockData": {
+        "type": "object",
+        "properties": {
+          "operatingDay": {
+            "type": "integer",
+            "description": "The clock's session, starting with 1, or 0 when the clock gives weekdays or does not use days.",
+            "format": "int32"
+          },
+          "weekday": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The clock's weekday (Monday to Sunday), or null when the clock counts sessions or does not use days."
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The time of day (HH:mm), or null when the clock's time is not known."
+          },
+          "state": {
+            "type": "string",
+            "description": "What the clock is doing: NotStarted, Running, Stopped, Paused, Break or Completed."
+          },
+          "isRunning": {
+            "type": "boolean",
+            "description": "True while the clock's time is running."
+          }
+        },
+        "description": "The clock as dispatching sees it: its day (session or weekday), time of day and state."
+      },
+      "ClockDisplayData": {
+        "required": [
+          "time",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The clock's day: its session (\"Dag 2\") or short weekday (\"Ti\"), or null when the clock has no days. Shown before\nthe time as \"Dag 2: 12:40\" or \"Ti: 12:40\"."
+          },
+          "time": {
+            "type": "string",
+            "description": "The time, hh:mm."
+          },
+          "state": {
+            "type": "string",
+            "description": "The clock's state in words, for the tooltip and screen readers."
+          },
+          "isRunning": {
+            "type": "boolean",
+            "description": "True while the clock's time is running."
+          }
+        },
+        "description": "The clock as the GUI shows it."
+      },
+      "ControlPointPassedEvent": {
+        "required": [
+          "controlPointName",
+          "newTrackStretchIndex",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "controlPointName": {
+            "type": "string",
+            "description": "Name of the control point that was passed."
+          },
+          "newTrackStretchIndex": {
+            "type": "integer",
+            "description": "New track stretch index after passing.",
+            "format": "int32"
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for train passing a signal-controlled place."
+      },
+      "DispatcherChangedEvent": {
+        "required": [
+          "dispatcherId",
+          "isDispatchedByPhone",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "dispatcherId": {
+            "type": "integer",
+            "description": "The id of the station's dispatcher.",
+            "format": "int32"
+          },
+          "isDispatchedByPhone": {
+            "type": "boolean",
+            "description": "True when the station is now dispatched by phone."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for a station set to be dispatched by phone, or with a tablet again, for every dispatcher\n(IReadOnlyList&lt;int&gt; DispatchEvent.AffectedDispatcherIds is empty): who does what on the lines to it follows. It concerns\nno train section: TrainSectionId is 0."
+      },
+      "DispatcherData": {
+        "required": [
+          "id",
+          "signature",
+          "stationName",
+          "self",
+          "events",
+          "arrivals",
+          "departures"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Unique identifier for the dispatcher.",
+            "format": "int32"
+          },
+          "signature": {
+            "type": "string",
+            "description": "Station signature (e.g., \"A\", \"Stc\")."
+          },
+          "stationName": {
+            "type": "string",
+            "description": "Full station name."
+          },
+          "preferredLanguage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Preferred language for localization (e.g., \"en\", \"sv\", \"de\")."
+          },
+          "self": {
+            "type": "string",
+            "description": "HATEOAS link to this resource."
+          },
+          "events": {
+            "type": "string",
+            "description": "HATEOAS link to the SSE events stream for this dispatcher."
+          },
+          "isDispatchedByPhone": {
+            "type": "boolean",
+            "description": "True when the station has no tablet and is dispatched by phone: the neighbouring stations do its part, and\nits own lists have nothing to do."
+          },
+          "clock": {
+            "description": "The clock the lists are for: its operating day (session), time and state.",
+            "$ref": "#/components/schemas/ClockData"
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the lists could not be decided from the clock, or null. `OperatingDayUnknown`: the clock does not use\ndays but not all trains run every day or session, so the lists are empty. `ClockTimeUnknown`: the clock's\ntime is not known, so the lists hold the first trains and none is delayed."
+          },
+          "sides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaneSideData"
+            },
+            "description": "For panes per direction or neighbour, the panes laid out as a viewer sees them from left to right, by the sides\nof the station the lines leave from: left, up, down, right, and last unknown. Empty for one pane."
+          },
+          "arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainSectionData"
+            },
+            "description": "Train sections arriving at this station: every delayed one, and the next ones up to the limit."
+          },
+          "departures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainSectionData"
+            },
+            "description": "Train sections departing from this station."
+          }
+        },
+        "description": "Represents a station dispatcher with full details including arrivals and departures.\nUsed in the /dispatchers/{id} endpoint."
+      },
+      "DispatcherSummaryData": {
+        "required": [
+          "id",
+          "signature",
+          "stationName",
+          "href",
+          "display",
+          "byPhone"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Unique identifier for the dispatcher.",
+            "format": "int32"
+          },
+          "signature": {
+            "type": "string",
+            "description": "Station signature (e.g., \"A\", \"Stc\")."
+          },
+          "stationName": {
+            "type": "string",
+            "description": "Full station name."
+          },
+          "href": {
+            "type": "string",
+            "description": "HATEOAS link to the dispatcher's detailed view."
+          },
+          "display": {
+            "type": "string",
+            "description": "HATEOAS link to the station's page, laid out and worded in the station's language."
+          },
+          "isDispatchedByPhone": {
+            "type": "boolean",
+            "description": "True when the station has no tablet and is dispatched by phone: the neighbouring stations do its part."
+          },
+          "byPhone": {
+            "type": "string",
+            "description": "HATEOAS link to set whether the station is dispatched by phone: POST to set it, DELETE to dispatch with a\ntablet again."
+          }
+        },
+        "description": "Represents a station dispatcher with links to detailed views.\nUsed in the /dispatchers list endpoint."
+      },
+      "DispatchStateChangedEvent": {
+        "required": [
+          "previousState",
+          "newState",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "previousState": {
+            "type": "string",
+            "description": "The previous dispatch state."
+          },
+          "newState": {
+            "type": "string",
+            "description": "The new dispatch state."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for dispatch state changes (Request, Accept, Depart, Arrive, etc.)."
+      },
+      "ErrorData": {
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The reason; null when none is given."
+          }
+        },
+        "description": "Why a request could not be answered, in English."
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "MessageData": {
+        "required": [
+          "text",
+          "severity"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          }
+        },
+        "description": "A message to show, with its severity: error or notice."
+      },
+      "PaneSideData": {
+        "required": [
+          "side",
+          "panes"
+        ],
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "description": "The side the lines leave from: Left, Up, Down, Right, or Unknown when the plan does not say."
+          },
+          "panes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceData"
+            },
+            "description": "The directions or neighbours on that side, from left to right."
+          }
+        },
+        "description": "The panes on one side of a station, as a viewer sees them from left to right: the directions or neighbours whose\nlines leave the station on that side."
+      },
+      "PlaceData": {
+        "required": [
+          "signature",
+          "name",
+          "hasDispatcher"
+        ],
+        "type": "object",
+        "properties": {
+          "signature": {
+            "type": "string",
+            "description": "The place's signature (e.g., \"A\", \"Stc\")."
+          },
+          "name": {
+            "type": "string",
+            "description": "The place's full name."
+          },
+          "hasDispatcher": {
+            "type": "boolean",
+            "description": "True for a station with a dispatcher."
+          }
+        },
+        "description": "A place on the layout, such as a station, a junction or the end of a branch."
+      },
+      "PunctualityData": {
+        "required": [
+          "text",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The minutes with their sign: \"+2 min\" ahead of schedule, \"−10 min\" behind, \"−1:05\" from an hour, \"±0 min\" on time."
+          },
+          "kind": {
+            "type": "string",
+            "description": "For the GUI's styling: ahead, ontime or behind."
+          }
+        },
+        "description": "How a train keeps its time, as the GUI shows it."
+      },
+      "SetupData": {
+        "type": "object",
+        "properties": {
+          "isPlanLoaded": {
+            "type": "boolean",
+            "description": "True when a timetable is loaded, from a configured data source or uploaded."
+          },
+          "canLoadPlan": {
+            "type": "boolean",
+            "description": "True when a plan file can be uploaded: no data source is configured and no plan is loaded yet."
+          },
+          "planName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the uploaded plan, or null."
+          },
+          "clockServerUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address of the clock's server, or null when not set."
+          },
+          "clockName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the clock on its server, or null when not set."
+          }
+        },
+        "description": "The setup on the start page (`/api/v1/setup`): whether a timetable is loaded or can be loaded, and the clock to follow."
+      },
+      "SetupResultData": {
+        "required": [
+          "success"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether the plan was loaded."
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the plan was not loaded, or null."
+          },
+          "setup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The setup after loading, or null when it failed.",
+                "$ref": "#/components/schemas/SetupData"
+              }
+            ]
+          }
+        },
+        "description": "The result of loading a plan on the start page."
+      },
+      "StationDisplayData": {
+        "required": [
+          "id",
+          "signature",
+          "stationName",
+          "events",
+          "register",
+          "lists"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The dispatcher's id.",
+            "format": "int32"
+          },
+          "signature": {
+            "type": "string",
+            "description": "The station's signature."
+          },
+          "stationName": {
+            "type": "string",
+            "description": "The station's name."
+          },
+          "preferredLanguage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The language the texts are in, the station's preferred language; null when it has none."
+          },
+          "events": {
+            "type": "string",
+            "description": "The href of the server-sent events that tell when the page is to be reloaded."
+          },
+          "register": {
+            "type": "string",
+            "description": "The href of the station's train register, as the GUI shows it (TrainRegisterDisplayData)."
+          },
+          "clock": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The clock, or null while its time is not known.",
+                "$ref": "#/components/schemas/ClockDisplayData"
+              }
+            ]
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A problem to show above the lists, or null when there is none.",
+                "$ref": "#/components/schemas/MessageData"
+              }
+            ]
+          },
+          "notice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A notice to show above the lists, such as that the station is dispatched by phone; or null.",
+                "$ref": "#/components/schemas/MessageData"
+              }
+            ]
+          },
+          "paneOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoiceData"
+            },
+            "description": "The orders the lists can be shown in, from the station's sides; empty when there is nothing to choose."
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainListDisplayData"
+            },
+            "description": "The lists, from left to right."
+          }
+        },
+        "description": "A station's page as the dispatcher GUI shows it, laid out and worded by the server in the station's language: the\nGUI shows the texts as given and decides nothing from the state of trains; icons and styling are the GUI's own."
+      },
+      "StretchChoiceData": {
+        "required": [
+          "value",
+          "text",
+          "color",
+          "isSelected"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The value to put in the page address to make this choice: the stretches shown after it is turned\n            on or off; null to show the whole layout."
+          },
+          "text": {
+            "type": "string",
+            "description": "The stretch's number and description."
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The stretch's colour on the map; null for the whole layout."
+          },
+          "isSelected": {
+            "type": "boolean",
+            "description": "True when it is chosen now."
+          }
+        },
+        "description": "A timetable stretch to show or not, or the whole layout, in the overview of trains."
+      },
+      "TextsData": {
+        "required": [
+          "language",
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "The two-letter code of the language the texts are in."
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The texts, by their keys."
+          }
+        },
+        "description": "The dispatcher GUI's texts in one language, by their keys: the station's language, or the browser's when the\nstation has none."
+      },
+      "TrackChangedEvent": {
+        "required": [
+          "isDeparture",
+          "track",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "isDeparture": {
+            "type": "boolean",
+            "description": "True for the departure from the station, false for the arrival at it."
+          },
+          "track": {
+            "type": "string",
+            "description": "The number of the new track."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for a train given another track at a station."
+      },
+      "TrackChoiceData": {
+        "required": [
+          "track",
+          "href",
+          "isSelected"
+        ],
+        "type": "object",
+        "properties": {
+          "track": {
+            "type": "string",
+            "description": "The track's number or name, such as \"2\" or \"4a\"."
+          },
+          "href": {
+            "type": "string",
+            "description": "Where to post to give the train this track."
+          },
+          "isSelected": {
+            "type": "boolean",
+            "description": "True for the track the train has now."
+          }
+        },
+        "description": "A track a train can have at a station. HATEOAS link: a client follows the href to give the train the track."
+      },
+      "TrainDiagramData": {
+        "required": [
+          "svg",
+          "width",
+          "height",
+          "trains"
+        ],
+        "type": "object",
+        "properties": {
+          "svg": {
+            "type": "string",
+            "description": "The diagram: an SVG element, to be put in the page as it is."
+          },
+          "width": {
+            "type": "number",
+            "description": "The width of the diagram, in pixels at its normal size.",
+            "format": "double"
+          },
+          "height": {
+            "type": "number",
+            "description": "The height of the diagram, in pixels at its normal size.",
+            "format": "double"
+          },
+          "trains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainSpotData"
+            },
+            "description": "Where the trains are in the diagram, to tell more about them."
+          }
+        },
+        "description": "The diagram of the tracks with the trains."
+      },
+      "TrainInfoData": {
+        "required": [
+          "operator",
+          "identity",
+          "destination",
+          "punctuality"
+        ],
+        "type": "object",
+        "properties": {
+          "operator": {
+            "type": "string",
+            "description": "The name of the company that operates the train."
+          },
+          "identity": {
+            "type": "string",
+            "description": "The train's prefix, number and suffix."
+          },
+          "destination": {
+            "type": "string",
+            "description": "Where the train ends its run."
+          },
+          "punctuality": {
+            "type": "string",
+            "description": "How the train keeps its time, in words."
+          }
+        },
+        "description": "What is told about a train in the overview: each text as it is to be shown."
+      },
+      "TrainListDisplayData": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The heading (\"Mot Rise\"), or null for the combined list."
+          },
+          "subHeading": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A line under the heading, or null."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainRowData"
+            },
+            "description": "The trains, in the order of their time at the station."
+          }
+        },
+        "description": "One list of a station's trains, as the GUI shows it."
+      },
+      "TrainOverviewDisplayData": {
+        "required": [
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "string",
+            "description": "The href of the server-sent events that tell when the overview is to be reloaded."
+          },
+          "clock": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The clock, or null while its time is not known.",
+                "$ref": "#/components/schemas/ClockDisplayData"
+              }
+            ]
+          },
+          "stretches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StretchChoiceData"
+            },
+            "description": "The choices of timetable stretches to show: the whole layout first; empty when there are none."
+          },
+          "diagram": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The diagram of the timetable stretches shown, with the trains; null when the layout has no track to show.",
+                "$ref": "#/components/schemas/TrainDiagramData"
+              }
+            ]
+          }
+        },
+        "description": "Where every active train is, as the GUI shows it, laid out and worded by the server in the browser's language: on a\ndiagram of the tracks. A train is active from when it is manned until some minutes after its final arrival."
+      },
+      "TrainRegisterDisplayData": {
+        "required": [
+          "id",
+          "signature",
+          "stationName",
+          "events",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The dispatcher's id.",
+            "format": "int32"
+          },
+          "signature": {
+            "type": "string",
+            "description": "The station's signature."
+          },
+          "stationName": {
+            "type": "string",
+            "description": "The station's name."
+          },
+          "preferredLanguage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The language the texts are in, the station's preferred language; null when it has none."
+          },
+          "events": {
+            "type": "string",
+            "description": "The href of the server-sent events that tell when the register is to be reloaded."
+          },
+          "clock": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The clock, or null while its time is not known.",
+                "$ref": "#/components/schemas/ClockDisplayData"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainRegisterRowData"
+            },
+            "description": "The entries, the latest first."
+          }
+        },
+        "description": "A station's train register as the dispatcher GUI shows it, laid out and worded by the server in the station's\nlanguage: what was done with the trains the station dispatches, and when, the latest first."
+      },
+      "TrainRegisterRowData": {
+        "required": [
+          "sequence",
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "description": "Identifies the row: the entry's number in the register.",
+            "format": "int32"
+          },
+          "time": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was done, as the clock showed it (\"Dag 2: 12:40\" or \"12:40\"); null when not known."
+          },
+          "train": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The train; null for an entry about a station."
+          },
+          "action": {
+            "type": "string",
+            "description": "What was done, in words (\"Departed\", \"Passed Kyrkeby Ö\", \"Rise dispatched by phone\")."
+          },
+          "between": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the train runs in the section, from and to (\"Gårdsjö – Rotebro\"); null for an entry about a station."
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The station whose dispatcher did it."
+          },
+          "punctuality": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the train kept its time when it departed or arrived; null for other entries.",
+                "$ref": "#/components/schemas/PunctualityData"
+              }
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Small texts under what was done."
+          }
+        },
+        "description": "An entry in a station's train register, as the GUI shows it: each text as it is to be shown."
+      },
+      "TrainRowData": {
+        "required": [
+          "key",
+          "isArrival",
+          "dispatchState",
+          "trainState",
+          "arrivalOrDeparture",
+          "time",
+          "train",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Identifies the row among the station's rows."
+          },
+          "isArrival": {
+            "type": "boolean",
+            "description": "True for an arrival, false for a departure."
+          },
+          "isDelayed": {
+            "type": "boolean",
+            "description": "True when the train is delayed."
+          },
+          "dispatchState": {
+            "type": "string",
+            "description": "The section's dispatch state, by name (DispatchState), for the GUI's styling."
+          },
+          "trainState": {
+            "type": "string",
+            "description": "The train's state, by name (TrainState), for the GUI's styling."
+          },
+          "arrivalOrDeparture": {
+            "type": "string",
+            "description": "Arrival or departure in words, for the tooltip."
+          },
+          "time": {
+            "type": "string",
+            "description": "The scheduled time at the station."
+          },
+          "punctuality": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the train keeps its time, under the time; null when it is not known.",
+                "$ref": "#/components/schemas/PunctualityData"
+              }
+            ]
+          },
+          "timeNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Small texts under the time."
+          },
+          "train": {
+            "type": "string",
+            "description": "The train."
+          },
+          "trainNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Small texts under the train."
+          },
+          "otherEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the train comes from or runs to."
+          },
+          "otherEndNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Small texts under where the train comes from or runs to."
+          },
+          "track": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The track at the station, or null."
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackChoiceData"
+            },
+            "description": "The tracks the train can be given at the station, the present one included; empty when it cannot be changed."
+          },
+          "state": {
+            "type": "string",
+            "description": "The state in words."
+          },
+          "stateNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Small texts under the state."
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ButtonData"
+            },
+            "description": "The buttons, in order."
+          }
+        },
+        "description": "A train in a station's list, as the GUI shows it: each text as it is to be shown, the small texts under it in order."
+      },
+      "TrainSectionData": {
+        "required": [
+          "id",
+          "train",
+          "trainState",
+          "state",
+          "from",
+          "to",
+          "departureTrack",
+          "arrivalTrack",
+          "scheduledDeparture",
+          "scheduledArrival",
+          "currentTrackStretch",
+          "totalTrackStretches",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Unique identifier for the train section.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "The train identity (e.g., \"SJ IC 456\")."
+          },
+          "operatingDay": {
+            "type": "integer",
+            "description": "The operating day (or session) the train runs on, starting with 1.\nA train running on several days is a separate train each day, with its own state.",
+            "format": "int32"
+          },
+          "driverDuty": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The identity of the driver duty that works the train from its start, to call when the driver is missing;\nnull when not known."
+          },
+          "trainOrigin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Where the train starts its run, also beyond the places it is dispatched at; null when not known.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "trainDestination": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Where the train ends its run, its final destination, also beyond the places it is dispatched at; null when not known.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "How the section is cleared: Normal (between two dispatchers), Leaving or Entering (the train ends/starts or\nleaves/joins the line at a place along it without a dispatcher, cleared between the dispatchers at both ends),\nOneDispatcherOutbound or OneDispatcherInbound (cleared by one dispatcher, such as to or from a branch), or\nTrainController (cleared by a train controller alone, between two locations they work)."
+          },
+          "trainState": {
+            "type": "string",
+            "description": "The operational state of the train (Planned, Manned, Running, etc.)."
+          },
+          "state": {
+            "type": "string",
+            "description": "The dispatch state (None, Requested, Accepted, Departed, etc.)."
+          },
+          "from": {
+            "type": "string",
+            "description": "The departure station signature."
+          },
+          "to": {
+            "type": "string",
+            "description": "The arrival station signature."
+          },
+          "departureTrack": {
+            "type": "string",
+            "description": "The track at the departure station."
+          },
+          "arrivalTrack": {
+            "type": "string",
+            "description": "The track at the arrival station."
+          },
+          "scheduledDeparture": {
+            "type": "string",
+            "description": "Scheduled departure time (HH:mm format)."
+          },
+          "scheduledArrival": {
+            "type": "string",
+            "description": "Scheduled arrival time (HH:mm format)."
+          },
+          "currentTrackStretch": {
+            "type": "integer",
+            "description": "Current track stretch index (0-based). Indicates train progress along the route.",
+            "format": "int32"
+          },
+          "totalTrackStretches": {
+            "type": "integer",
+            "description": "Total number of track stretches to traverse.",
+            "format": "int32"
+          },
+          "neighbour": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "In a dispatcher's lists, the other end of the section seen from the dispatcher's station: the station of the\ndispatcher at the other end, or the place the train runs to or comes from where that end has no dispatcher.\nNull outside a dispatcher's lists.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "fromPlace": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The place the train departs from in this section, the one string TrainSectionData.From is the signature of.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "toPlace": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The place the train arrives at in this section, the one string TrainSectionData.To is the signature of. It differs from\nthe PlaceData? TrainSectionData.Neighbour when the train ends at a place along the line without a dispatcher: a train from Rise\nto Tremetsrud runs to Tremetsrud, and is cleared with Spiten.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "departedFrom": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Where a running train last departed from, when it has not yet departed in this section: shown instead of its\ntrain state (\"Departed from Skovborg\"). Null otherwise.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "direction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "In a dispatcher's lists, the direction the train runs in at the dispatcher's station: the place next to the\nstation on the line out of it. Trains to different dispatchers over a shared stretch have the same direction.\nNull outside a dispatcher's lists.",
+                "$ref": "#/components/schemas/PlaceData"
+              }
+            ]
+          },
+          "isDelayed": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "In a dispatcher's lists, true when the train is delayed: its scheduled time at the station has passed and it\nis still to be dispatched. Null outside a dispatcher's lists."
+          },
+          "delayMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "In a dispatcher's lists, how many whole minutes late the train arrives at or departs from the dispatcher's station,\nnegative when it is early and 0 when it is on time: as it was marked arrived or departed, or as expected from how late\nit is now. Null when it is not known yet, and outside a dispatcher's lists.",
+            "format": "int32"
+          },
+          "sequence": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "In a dispatcher's lists, the order of the section among all the dispatcher's arrivals and departures,\nby scheduled time at the station within the operating day, starting with 1. Null outside a dispatcher's lists.",
+            "format": "int32"
+          },
+          "isByPhone": {
+            "type": "boolean",
+            "description": "True when a station at an end of the section is dispatched by phone, without a tablet: the dispatcher at the\nother end does its part, after a call."
+          },
+          "isGoByPhone": {
+            "type": "boolean",
+            "description": "True when the train is let go by phone from a location a train controller works: the driver asks the\ncontroller, who gives the go, whether by accepting or by marking the train as departed."
+          },
+          "otherTrack": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "On double track, the other track than the one for the train's direction: Left or Right, as the train goes. Null on\nsingle track."
+          },
+          "isOnOtherTrack": {
+            "type": "boolean",
+            "description": "True when the train is requested on the string? TrainSectionData.OtherTrack."
+          },
+          "lineTakenBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "In a dispatcher's lists, the train that has the track of the line, when this one cannot be requested for it; null\nwhen it can, or when it is not for the dispatcher to request it now."
+          },
+          "arrivalTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackChoiceData"
+            },
+            "description": "In a dispatcher's lists, the tracks the dispatcher can have the train arrive at, the present one included; empty when\nit cannot be changed. A changed arrival also changes the departure, unless that has been changed on its own."
+          },
+          "departureTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackChoiceData"
+            },
+            "description": "In a dispatcher's lists, the tracks the dispatcher can have the train depart from, the present one included; empty\nwhen it cannot be changed."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionData"
+            },
+            "description": "Available actions for this train section. HATEOAS links - clients follow hrefs."
+          }
+        },
+        "description": "Represents a train section (movement between two stations) with its current state\nand available actions. Used in dispatcher arrivals/departures lists."
+      },
+      "TrainSpotData": {
+        "required": [
+          "key",
+          "left",
+          "top",
+          "width",
+          "height",
+          "trains"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Identifies the trains, also when they have moved."
+          },
+          "left": {
+            "type": "number",
+            "description": "The left edge, in percent of the diagram's width.",
+            "format": "double"
+          },
+          "top": {
+            "type": "number",
+            "description": "The top edge, in percent of the diagram's height.",
+            "format": "double"
+          },
+          "width": {
+            "type": "number",
+            "description": "The width, in percent of the diagram's width.",
+            "format": "double"
+          },
+          "height": {
+            "type": "number",
+            "description": "The height, in percent of the diagram's height.",
+            "format": "double"
+          },
+          "trains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainInfoData"
+            },
+            "description": "What to tell about each train."
+          }
+        },
+        "description": "Where the number of a train, or of several on the same track, is in the diagram."
+      },
+      "TrainStateChangedEvent": {
+        "required": [
+          "previousState",
+          "newState",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "previousState": {
+            "type": "string",
+            "description": "The previous train state."
+          },
+          "newState": {
+            "type": "string",
+            "description": "The new train state."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for train state changes (Manned, Running, Canceled, etc.)."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Dispatchers"
+    },
+    {
+      "name": "Events"
+    },
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Setup"
+    },
+    {
+      "name": "Texts"
+    },
+    {
+      "name": "Train Sections"
+    },
+    {
+      "name": "Trains"
+    }
+  ],
+  "externalDocs": {
+    "description": "Guide for writing a client",
+    "url": "https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch/tree/master/Clients"
+  }
+}

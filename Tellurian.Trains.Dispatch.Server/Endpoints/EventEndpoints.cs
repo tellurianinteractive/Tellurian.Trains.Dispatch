@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using System.ComponentModel;
 using System.Net.ServerSentEvents;
 using System.Text.Json;
 using Tellurian.Trains.Dispatch.Server.Services;
@@ -23,14 +24,14 @@ public static class EventEndpoints
         app.MapGet("/api/v1/events", GetEvents)
             .WithName("GetEvents")
             .WithTags("Events")
-            .WithSummary("Subscribe to real-time dispatch events via Server-Sent Events")
-            .Produces<DispatchEvent>(StatusCodes.Status200OK, contentType: "text/event-stream");
+            .WithSummary("Subscribe to real-time dispatch events via Server-Sent Events: the data of each is one of the events, as JSON; the first, connected, has no data")
+            .Produces<string>(StatusCodes.Status200OK, contentType: "text/event-stream");
 
         return app;
     }
 
     private static ServerSentEventsResult<string> GetEvents(
-        int? dispatcherId,
+        [Description("The dispatcher to get events for; every event when left out.")] int? dispatcherId,
         DispatchEventService eventService,
         CancellationToken cancellationToken)
     {

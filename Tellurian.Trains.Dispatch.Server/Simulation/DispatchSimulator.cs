@@ -89,7 +89,7 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         var section = action.Section;
         return action.Action switch
         {
-            DispatchAction.AssignDriver => moment >= ReadyAt(section) - Minutes(settings.MinutesManningBeforeDeparture) && TrackFor(section.Departure) is not null,
+            DispatchAction.AssignDriver => moment >= ReadyAt(section) - Minutes(settings.MinutesManningBeforeDeparture) && TrackFor(section.Departure, isAtDeparture: true) is not null,
             DispatchAction.Request => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && TrackFor(section.Arrival) is not null,
             // The driver or the phone station asks, and accepting is the go: as departing.
             DispatchAction.Accept when section.IsAcceptTheGo => IsReadyToDepart(section, moment) && TrackFor(section.Arrival) is not null,
@@ -155,12 +155,15 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         broker.TrainSections.Where(s => s.Departure.Train.Id == train.Id).All(s => s.State == DispatchState.Arrived || s.IsOnlyByPhone);
 
     // The track for a train at a station: its own when there is room, or else the nearest free one; null when none is.
-    private StationTrack? TrackFor(TrainStationCall call) =>
-        call.At is not Station || call.At.Tracks.Count == 0 || HasRoom(call, call.Track) ? call.Track
-        : call.At.Tracks
-            .Where(track => !HoldersOf(call, track).Any())
-            .OrderBy(track => Math.Abs(track.DisplayOrder - call.Track.DisplayOrder))
-            .FirstOrDefault();
+    private StationTrack? TrackFor(TrainStationCall call, bool isAtDeparture = false)
+    {
+        var current = isAtDeparture ? call.DepartureTrack : call.Track;
+        return call.At is not Station || call.At.Tracks.Count == 0 || HasRoom(call, current) ? current
+            : call.At.Tracks
+                .Where(track => !HoldersOf(call, track).Any())
+                .OrderBy(track => Math.Abs(track.DisplayOrder - current.DisplayOrder))
+                .FirstOrDefault();
+    }
 
     private bool HasRoom(TrainStationCall call, StationTrack track) =>
         HoldersOf(call, track).Count() < (track.MaxLength >= settings.MetresForTwoTrains ? 2 : 1);
@@ -189,7 +192,7 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         if (action.Action is not (DispatchAction.AssignDriver or DispatchAction.Accept)) return;
         var isAtDeparture = action.Action == DispatchAction.AssignDriver;
         var call = isAtDeparture ? action.Section.Departure : action.Section.Arrival;
-        if (TrackFor(call) is not { } track || track == call.Track) return;
+        if (TrackFor(call, isAtDeparture) is not { } track || track == (isAtDeparture ? call.DepartureTrack : call.Track)) return;
         await broker.ChangeTrackAsync(action.Section, isAtDeparture, track, action.Dispatcher, now, cancellationToken);
     }
 

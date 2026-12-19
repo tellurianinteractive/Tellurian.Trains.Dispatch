@@ -30,6 +30,9 @@ dotnet_diagnostic.CA1848.severity = suggestion
 # CA1707: Remove underscores from member names - allow in test methods (naming convention)
 dotnet_diagnostic.CA1707.severity = none
 
+# CS1591: Missing XML comment - the documentation file is only for the API description, which needs comments only where they tell something
+dotnet_diagnostic.CS1591.severity = none
+
 #### Core EditorConfig Options ####
 
 # Indentation and spacing

@@ -45,6 +45,9 @@ public sealed record TrainRowData
     /// <summary>The track at the station, or null.</summary>
     public string? Track { get; init; }
 
+    /// <summary>The tracks the train can be given at the station, the present one included; empty when it cannot be changed.</summary>
+    public IReadOnlyList<TrackChoiceData> Tracks { get; init; } = [];
+
     /// <summary>The state in words.</summary>
     public required string State { get; init; }
 

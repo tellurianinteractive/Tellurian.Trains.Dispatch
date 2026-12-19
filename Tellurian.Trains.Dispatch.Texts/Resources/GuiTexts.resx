@@ -24,6 +24,7 @@
   <data name="Train" xml:space="preserve"><value>Train</value><comment>Column heading: the train.</comment></data>
   <data name="FromOrTo" xml:space="preserve"><value>From / to</value><comment>Column heading: where the train comes from or goes to.</comment></data>
   <data name="Track" xml:space="preserve"><value>Track</value><comment>Column heading: track at the station.</comment></data>
+  <data name="ChangeTrack" xml:space="preserve"><value>Change track</value><comment>Label of the choice of another track for a train at the station.</comment></data>
   <data name="State" xml:space="preserve"><value>State</value><comment>Column heading: dispatch and train state.</comment></data>
   <data name="Actions" xml:space="preserve"><value>Actions</value><comment>Column heading: action buttons.</comment></data>
   <data name="NoTrains" xml:space="preserve"><value>No trains.</value><comment>When a list has no trains.</comment></data>

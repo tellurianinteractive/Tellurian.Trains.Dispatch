@@ -83,7 +83,7 @@ else
     <div class="train-lists @View.ToString().ToLowerInvariant()">
         @foreach (var list in _dispatcher.Lists)
         {
-            <TrainListView List="list" Busy="_busy" OnAction="ExecuteAsync" />
+            <TrainListView List="list" Busy="_busy" OnAction="ExecuteAsync" OnTrack="ChangeTrackAsync" />
         }
     </div>
 }
@@ -177,13 +177,17 @@ else
     private string HrefFor(StationView view) =>
         Navigation.GetUriWithQueryParameter(StationViewExtensions.QueryName, view.QueryValue);
 
-    private async Task ExecuteAsync(ActionData action)
+    private Task ExecuteAsync(ActionData action) => DoAsync(Api.ExecuteAsync(action, _cancellation.Token));
+
+    private Task ChangeTrackAsync(TrackChoiceData track) => DoAsync(Api.ChangeTrackAsync(track, _cancellation.Token));
+
+    private async Task DoAsync(Task<ActionResultData> doing)
     {
         _busy = true;
         _error = null;
         try
         {
-            var result = await Api.ExecuteAsync(action, _cancellation.Token);
+            var result = await doing;
             if (!result.Success) _error = T.Format("ActionFailed", result.Error);
         }
         catch (HttpRequestException)

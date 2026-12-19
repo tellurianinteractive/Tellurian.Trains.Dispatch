@@ -32,6 +32,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <!-- The description of the API for those who write clients (the folder Clients). -->
+	  <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
 	  <!-- The Fastclock's event stream, the source of time. -->
 	  <PackageReference Include="Tellurian.Trains.MeetingApp.Contracts" Version="4.1.1" />

@@ -18,6 +18,8 @@
 	<ItemGroup>
 		<!-- The Värnamo plan, a real Timetable Planner plan file, shared with the data tests. -->
 		<None Include="..\Tellurian.Trains.Dispatch.Data.Tests\TestData\Varnamo-Moduldagar.json" Link="TestData\Varnamo-Moduldagar.json" CopyToOutputDirectory="PreserveNewest" />
+		<!-- What those who write clients get, checked against the server. -->
+		<None Include="..\Clients\README.md;..\Clients\openapi.json" LinkBase="Clients" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 </Project>

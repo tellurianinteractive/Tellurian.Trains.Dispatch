@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- A small but complete dispatcher client: choose a station, see its trains, and act on them.
+     Open the file in a browser, and give the address of the Train Dispatch server.
+     All texts come from the server in the station's language. See README.md in this folder. -->
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Train Dispatch client</title>
+    <style>
+        body { font: 1rem/1.4 sans-serif; margin: 1rem; }
+        table { border-collapse: collapse; margin-bottom: 1rem; }
+        td { padding: .3rem .8rem .3rem 0; border-bottom: 1px solid #ccc; vertical-align: top; }
+        small { display: block; color: #555; }
+        .delayed { color: #b00020; }
+    </style>
+</head>
+<body>
+    <form id="connect"><label>Server <input id="server" value="http://localhost"></label> <button>Connect</button></form>
+    <p><select id="stations" aria-label="Station" hidden></select> <strong id="clock"></strong></p>
+    <p id="message" role="status"></p>
+    <main id="lists"></main>
+
+    <script type="module">
+        const $ = id => document.getElementById(id);
+        let server, station, events, isLoading = false, isLoadingAgain = false;
+
+        // The links in the answers (href) are addresses on the server: follow them, never make them up.
+        async function send(href, method = 'GET') {
+            const response = await fetch(new URL(href, server), { method });
+            const body = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(body?.error ?? `${response.status} ${response.statusText}`);
+            return body;
+        }
+
+        const tell = error => { $('message').textContent = error?.message ?? error ?? ''; };
+
+        $('connect').onsubmit = async e => {
+            e.preventDefault();
+            try {
+                server = $('server').value;
+                const stations = await send('/api/v1/dispatchers'); // The only address to know beforehand.
+                $('stations').replaceChildren(...stations.map(s => new Option(s.stationName, s.display)));
+                $('stations').hidden = false;
+                open();
+            } catch (error) { tell(error); }
+        };
+
+        $('stations').onchange = open;
+
+        function open() {
+            station = $('stations').value;
+            events?.close();
+            events = null;
+            load();
+        }
+
+        // Loads the whole page again. Changes that come meanwhile give one more load, not one each.
+        async function load() {
+            if (isLoading) { isLoadingAgain = true; return; }
+            isLoading = true;
+            try {
+                do {
+                    isLoadingAgain = false;
+                    const href = station;
+                    const page = await send(href);
+                    if (href !== station) { isLoadingAgain = true; continue; }
+                    show(page);
+                    listen(page.events);
+                } while (isLoadingAgain);
+            } catch (error) { tell(error); } finally { isLoading = false; }
+        }
+
+        // An event only tells that something has changed. The browser reconnects by itself, and loads again when it has,
+        // since events may have been missed.
+        function listen(href) {
+            if (events) return;
+            events = new EventSource(new URL(href, server));
+            events.onopen = load;
+            events.onmessage = load;
+            events.onerror = () => tell('…');
+        }
+
+        function show(page) {
+            tell(page.problem?.text ?? page.notice?.text);
+            $('clock').textContent = page.clock ? [page.clock.day, page.clock.time].filter(Boolean).join(': ') : '';
+            document.documentElement.lang = page.preferredLanguage ?? 'en';
+            $('lists').replaceChildren(...page.lists.map(list => {
+                const table = document.createElement('table');
+                if (list.heading) table.createCaption().textContent = list.heading;
+                for (const row of list.rows) {
+                    const tr = table.insertRow();
+                    if (row.isDelayed) tr.className = 'delayed';
+                    cell(tr, row.time, [row.punctuality?.text, ...row.timeNotes]);
+                    cell(tr, row.train, row.trainNotes);
+                    cell(tr, row.otherEnd, row.otherEndNotes);
+                    if (row.tracks.length) tr.insertCell().append(trackChoice(row)); else cell(tr, row.track);
+                    cell(tr, row.state, row.stateNotes);
+                    tr.insertCell().append(...row.buttons.map(button));
+                }
+                return table;
+            }));
+        }
+
+        function cell(tr, text, notes = []) {
+            const td = tr.insertCell();
+            td.append(text ?? '', ...notes.filter(Boolean).map(note => Object.assign(document.createElement('small'), { textContent: note })));
+        }
+
+        // What can be done now is what there are buttons for. When somebody else was first, the server says no: load again.
+        function button({ text, action }) {
+            const element = Object.assign(document.createElement('button'), { textContent: text });
+            element.dataset.action = action.name;
+            element.onclick = () => change(element, action.href);
+            return element;
+        }
+
+        // The tracks the train can be given, with the one it has chosen.
+        function trackChoice(row) {
+            const element = document.createElement('select');
+            element.append(...row.tracks.map(t => new Option(t.track, t.href, t.isSelected, t.isSelected)));
+            element.onchange = () => change(element, element.value);
+            return element;
+        }
+
+        async function change(element, href) {
+            element.disabled = true;
+            let problem;
+            try { await send(href, 'POST'); } catch (error) { problem = error; }
+            await load();
+            if (problem) tell(problem);
+        }
+    </script>
+</body>
+</html>

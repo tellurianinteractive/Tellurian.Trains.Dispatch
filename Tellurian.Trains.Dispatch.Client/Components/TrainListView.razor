@@ -48,7 +48,21 @@
                             @row.OtherEnd
                             <Notes Texts="row.OtherEndNotes" />
                         </td>
-                        <td class="track">@row.Track</td>
+                        <td class="track">
+                            @if (row.Tracks.Count == 0)
+                            {
+                                @row.Track
+                            }
+                            else
+                            {
+                                <select @key="_choices" disabled="@Busy" title="@T["ChangeTrack"]" aria-label="@($"{T["ChangeTrack"]} {row.Train}")" @onchange="e => ChooseTrackAsync(row, e)">
+                                    @foreach (var track in row.Tracks)
+                                    {
+                                        <option value="@track.Track" selected="@track.IsSelected">@track.Track</option>
+                                    }
+                                </select>
+                            }
+                        </td>
                         <td class="state">
                             <div class="state-content">
                                 <span class="dispatch-state">@row.State</span>
@@ -82,4 +96,16 @@
 
     [Parameter]
     public EventCallback<ActionData> OnAction { get; set; }
+
+    [Parameter]
+    public EventCallback<TrackChoiceData> OnTrack { get; set; }
+
+    private int _choices; // A new one makes the choices anew, to show the track the train has also when it was not changed.
+
+    private async Task ChooseTrackAsync(TrainRowData row, ChangeEventArgs e)
+    {
+        if (row.Tracks.FirstOrDefault(track => track.Track == e.Value as string) is not { IsSelected: false } chosen) return;
+        await OnTrack.InvokeAsync(chosen);
+        _choices++;
+    }
 }

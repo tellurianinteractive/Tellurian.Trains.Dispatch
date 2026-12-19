@@ -123,21 +123,12 @@ public static class StationDisplayExtensions
                 OtherEnd = item.Terminus is { } terminus ? texts.Format(item.IsArrival ? "FromPlace" : "ToPlace", terminus.Name) : null,
                 OtherEndNotes = [.. item.OtherEndNotes(texts)],
                 Track = item.Track,
+                Tracks = item.Tracks,
                 State = item.IsNotManned ? texts["NotManned"] : texts[$"DispatchState_{section.State}"],
                 StateNotes = [.. item.StateNotes(texts)],
                 Buttons = [.. section.Actions.Select(action => new ButtonData
                 {
-                    Text = action.Name switch
-                    {
-                        ActionNames.Pass => texts.Format("Action_pass", action.Target),
-                        ActionNames.AssignDriver when section.DriverDuty is { } duty => texts.Format("MannedByDuty", duty),
-                        // A train controller lets the train go by phone: accepting is the go between two locations
-                        // they work, and so is marking the train as departed from one of them.
-                        ActionNames.Accept when section.Kind == TrainController => texts["Action_go"],
-                        ActionNames.Depart when section.IsGoByPhone => texts["Action_go"],
-                        ActionNames.RequestOtherTrack => texts[section.OtherTrack == LeftTrack ? "Action_requestlefttrack" : "Action_requestrighttrack"],
-                        _ => texts[$"Action_{action.Name}"],
-                    },
+                    Text = texts.NameOf(action.Name, action.Target, section),
                     Label = action.Name == ActionNames.AssignDriver ? section.DriverDuty : null,
                     Action = action,
                 })],

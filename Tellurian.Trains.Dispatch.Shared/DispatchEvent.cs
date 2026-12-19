@@ -8,6 +8,7 @@ public static class DispatchEventTypes
     public const string DispatchStateChanged = "DispatchStateChanged";
     public const string TrainStateChanged = "TrainStateChanged";
     public const string ControlPointPassed = "ControlPointPassed";
+    public const string TrackChanged = "TrackChanged";
     public const string TrainSectionCleared = "TrainSectionCleared";
     public const string ClockChanged = "ClockChanged";
     public const string DispatcherChanged = "DispatcherChanged";
@@ -126,4 +127,20 @@ public record ControlPointPassedEvent : DispatchEvent
     /// New track stretch index after passing.
     /// </summary>
     public required int NewTrackStretchIndex { get; init; }
+}
+
+/// <summary>
+/// Event for a train given another track at a station.
+/// </summary>
+public record TrackChangedEvent : DispatchEvent
+{
+    /// <summary>
+    /// True for the departure from the station, false for the arrival at it.
+    /// </summary>
+    public required bool IsDeparture { get; init; }
+
+    /// <summary>
+    /// The number of the new track.
+    /// </summary>
+    public required string Track { get; init; }
 }

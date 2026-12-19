@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Extensions.Options;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Timetable;
@@ -22,7 +23,7 @@ public static class TrainOverviewEndpoints
     }
 
     private static async Task<IResult> GetTrainOverviewAsync(
-        string? stretches,
+        [Description("The ids of the timetable stretches to show, such as 1,5; the whole layout when left out.")] string? stretches,
         HttpRequest request,
         IBroker broker,
         IBrokerDataProvider dataProvider,

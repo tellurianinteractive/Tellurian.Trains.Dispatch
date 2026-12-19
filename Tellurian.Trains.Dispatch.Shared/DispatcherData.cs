@@ -27,6 +27,11 @@ public record DispatcherSummaryData
     public required string Href { get; init; }
 
     /// <summary>
+    /// HATEOAS link to the station's page, laid out and worded in the station's language.
+    /// </summary>
+    public required string Display { get; init; }
+
+    /// <summary>
     /// True when the station has no tablet and is dispatched by phone: the neighbouring stations do its part.
     /// </summary>
     public bool IsDispatchedByPhone { get; init; }

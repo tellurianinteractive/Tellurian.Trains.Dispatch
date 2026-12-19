@@ -18,6 +18,7 @@ if (args.Length > 0 && args[0].Equals(ScheduleImportCommand.Name, StringComparis
 // The API's data is serialized with the same source-generated contracts as the client uses.
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, Tellurian.Trains.Dispatch.Shared.DispatchJsonContext.Default));
+builder.Services.AddApiDescription();
 builder.Services.AddSingleton<DispatchEventService>();
 builder.Services.AddClock(builder.Configuration);
 builder.Services.AddSingleton<DiagramRenderer>();
@@ -56,6 +57,7 @@ app.MapTrainOverviewEndpoints();
 app.MapEventEndpoints();
 app.MapSetupEndpoints();
 app.MapTextsEndpoints();
+app.MapOpenApi();
 
 // Health check endpoint
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))

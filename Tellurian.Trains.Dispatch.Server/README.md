@@ -70,8 +70,8 @@ Example response:
   "id": 1,
   "train": "SJ IC 456",
   "actions": [
-    { "name": "request", "displayName": "Request departure", "href": "/api/v1/train-sections/1/actions/request" },
-    { "name": "depart", "displayName": "Depart", "href": "/api/v1/train-sections/1/actions/depart" }
+    { "name": "request", "displayName": "Request", "href": "/api/v1/train-sections/1/actions/request" },
+    { "name": "depart", "displayName": "Departed", "href": "/api/v1/train-sections/1/actions/depart" }
   ]
 }
 ```
@@ -198,7 +198,7 @@ A pass action also has a `target`: the name of the signal-controlled place the t
       "direction": { "signature": "J", "name": "Junction J", "hasDispatcher": false },
       "sequence": 3,
       "actions": [
-        { "name": "depart", "displayName": "Depart", "href": "/api/v1/train-sections/42/actions/depart" }
+        { "name": "depart", "displayName": "Avgått", "href": "/api/v1/train-sections/42/actions/depart" }
       ]
     }
   ]

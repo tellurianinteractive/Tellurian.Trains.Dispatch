@@ -19,6 +19,9 @@ public sealed record TrainListItem(TrainSectionData Section, bool IsArrival, str
             ? Section.To == StationSignature ? Section.ArrivalTrack : null
             : Section.From == StationSignature ? Section.DepartureTrack : null;
 
+    // The tracks the train can be given there; empty when its track is not told, or cannot be changed.
+    public IReadOnlyList<TrackChoiceData> Tracks => Track is null ? [] : IsArrival ? Section.ArrivalTracks : Section.DepartureTracks;
+
     // Where the train comes from (an arrival) or runs to (a departure) in this section.
     public PlaceData? OtherEnd => (IsArrival ? Section.FromPlace : Section.ToPlace) ?? Section.Neighbour;
 

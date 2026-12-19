@@ -24,6 +24,7 @@
   <data name="Train" xml:space="preserve"><value>Zug</value></data>
   <data name="FromOrTo" xml:space="preserve"><value>Von / nach</value></data>
   <data name="Track" xml:space="preserve"><value>Gleis</value></data>
+  <data name="ChangeTrack" xml:space="preserve"><value>Gleis wechseln</value></data>
   <data name="State" xml:space="preserve"><value>Status</value></data>
   <data name="Actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="NoTrains" xml:space="preserve"><value>Keine Züge.</value></data>

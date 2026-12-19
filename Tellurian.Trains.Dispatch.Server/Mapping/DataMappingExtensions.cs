@@ -1,5 +1,7 @@
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Shared;
+using Tellurian.Trains.Dispatch.Texts;
 using Tellurian.Trains.Dispatch.Trains;
 using Tellurian.Trains.Dispatch.Utilities;
 
@@ -17,6 +19,7 @@ public static class DataMappingExtensions
             Signature = dispatcher.Signature,
             StationName = dispatcher.Name,
             Href = $"{ApiBase}/dispatchers/{dispatcher.Id}",
+            Display = $"{ApiBase}/dispatchers/{dispatcher.Id}/display",
             IsDispatchedByPhone = dispatcher.Station.IsDispatchedByPhone,
             ByPhone = $"{ApiBase}/dispatchers/{dispatcher.Id}/by-phone"
         };
@@ -24,7 +27,8 @@ public static class DataMappingExtensions
         // The dispatcher's lists at a moment of operation: every delayed train and at most maxAhead ahead. When the
         // moment cannot be decided, the problem is given instead: with an unknown clock time, the first maxAhead.
         // Each section also gets its neighbour, direction, delay, minutes late and order at the dispatcher's station.
-        public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per)
+        // The actions are named in the station's language, or the browser's when it has none.
+        public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per, IEnumerable<string> browserLanguages)
         {
             var broker = dispatcher.Broker;
             var station = dispatcher.Station;
@@ -76,7 +80,7 @@ public static class DataMappingExtensions
             };
 
             TrainSectionData ToStationData(TrainSection section, bool isArrival) =>
-                section.ToData(ActionsInRow(section, isArrival)) with
+                section.ToData(ActionsInRow(section, isArrival), browserLanguages) with
                 {
                     Neighbour = section.NeighbourOf(station)?.ToData(),
                     Direction = directions.DirectionOf(section)?.ToData(),
@@ -84,7 +88,14 @@ public static class DataMappingExtensions
                     DelayMinutes = WholeMinutesOf(isArrival ? section.ArrivalDelayAt(now.Value, dayStart) : section.DepartureDelayAt(now.Value, dayStart)),
                     Sequence = sequence[(section.Id, isArrival)],
                     LineTakenBy = LineTakenBy(section, isArrival)?.Departure.Train.ToDisplayString(),
+                    ArrivalTracks = section.ArrivalTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Arrival, section.Arrival.Track, "arrival") : [],
+                    DepartureTracks = section.DepartureTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Departure, section.Departure.DepartureTrack, "departure") : [],
                 };
+
+            static IReadOnlyList<TrackChoiceData> TrackChoices(TrainSection section, TrainStationCall call, StationTrack current, string at) =>
+                [.. call.At.Tracks
+                    .OrderBy(track => track.DisplayOrder)
+                    .Select(track => new TrackChoiceData(track.Number, $"{ApiBase}/train-sections/{section.Id}/tracks/{at}/{Uri.EscapeDataString(track.Number)}", track.Number == current.Number))];
 
             // Told where the dispatcher would request the train, if the line were free.
             TrainSection? LineTakenBy(TrainSection section, bool isArrival) =>
@@ -120,10 +131,10 @@ public static class DataMappingExtensions
 
     extension(TrainSection section)
     {
-        public TrainSectionData ToData(IEnumerable<ActionContext> actions)
+        public TrainSectionData ToData(IEnumerable<ActionContext> actions, IEnumerable<string> browserLanguages)
         {
             var train = section.Departure.Train;
-            return new()
+            var data = new TrainSectionData
             {
                 Id = section.Id,
                 Train = train.ToDisplayString(),
@@ -139,7 +150,7 @@ public static class DataMappingExtensions
                 FromPlace = section.From.ToData(),
                 ToPlace = section.To.ToData(),
                 DepartedFrom = section.LastDepartedFrom?.ToData(),
-                DepartureTrack = section.Departure.Track.Number,
+                DepartureTrack = section.Departure.DepartureTrack.Number,
                 ArrivalTrack = section.Arrival.Track.Number,
                 ScheduledDeparture = FormatTime(section.Departure.Scheduled.DepartureTime),
                 ScheduledArrival = FormatTime(section.Arrival.Scheduled.ArrivalTime),
@@ -149,8 +160,9 @@ public static class DataMappingExtensions
                 OtherTrack = !section.HasOtherTrack ? null : section.IsOtherTrackLeft ? "Left" : "Right",
                 IsOnOtherTrack = section.IsOnOtherTrack,
                 IsGoByPhone = section.Kind == TrainSectionKind.TrainController || section.From.IsWorkedByTrainController,
-                Actions = [.. actions.Select(a => a.ToData())]
+                Actions = [],
             };
+            return data with { Actions = [.. actions.Select(action => action.ToData(data, browserLanguages))] };
         }
     }
 
@@ -161,14 +173,17 @@ public static class DataMappingExtensions
 
     extension(ActionContext action)
     {
-        public ActionData ToData()
+        // Named in the language of the dispatcher who does it.
+        private ActionData ToData(TrainSectionData section, IEnumerable<string> browserLanguages)
         {
             var actionName = action.Action.ToString().ToLowerInvariant();
             var href = action.Action == DispatchAction.Pass && action.PassTarget is not null
                 ? $"{ApiBase}/train-sections/{action.Section.Id}/actions/pass/{action.PassTargetIndex}"
                 : $"{ApiBase}/train-sections/{action.Section.Id}/actions/{actionName}";
 
-            return new ActionData(actionName, action.DisplayName, href) { Target = action.PassTarget?.Name };
+            var target = action.PassTarget?.Name;
+            var texts = Translations.For((action.Dispatcher as StationDispatcher)?.Station.PreferredLanguage, browserLanguages);
+            return new ActionData(actionName, texts.NameOf(actionName, target, section), href) { Target = target };
         }
 
         private int PassTargetIndex

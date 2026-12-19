@@ -134,7 +134,7 @@ public static class TrainPositionExtensions
             if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? AtEnd(_latest) : null;
             if (IsArrivalUnmarked) return Between(_latest.Places);
             var next = sections.SkipWhile(s => s != _latest).Skip(1).FirstOrDefault();
-            return At(_latest.To, _latest.Arrival.Track, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next), Previous = LastPlaceIn(_latest) };
+            return At(_latest.To, next?.Departure.DepartureTrack ?? _latest.Arrival.Track, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next), Previous = LastPlaceIn(_latest) };
         }
 
         // Where the train is before it is dispatched or after; null when it is not there, or still stands where it starts.
@@ -182,7 +182,7 @@ public static class TrainPositionExtensions
 
         private IEnumerable<TrackUse> UsesWhenAccepted(TrainSection section) =>
         [
-            new StationTrackUse(Train, false, section.From, section.Departure.Track) { Next = NextPlaceIn(section) },
+            new StationTrackUse(Train, false, section.From, section.Departure.DepartureTrack) { Next = NextPlaceIn(section) },
             .. UsesAlong(section, section.Places, isOccupied: false),
             ArrivalTrackOf(section),
         ];
@@ -241,7 +241,7 @@ public static class TrainPositionExtensions
                 var first = sections[0];
                 var firstStretch = Train.RunBeforeDispatch is [var stretch, ..] ? stretch : null;
                 var isDispatched = Train.Origin is null || Train.Origin.Equals(first.From);
-                return At(Train.Origin ?? first.From, isDispatched ? first.Departure.Track : firstStretch?.FromTrack, first.DepartureDelayAt(now, dayStart)) with
+                return At(Train.Origin ?? first.From, isDispatched ? first.Departure.DepartureTrack : firstStretch?.FromTrack, first.DepartureDelayAt(now, dayStart)) with
                 {
                     Next = isDispatched ? NextPlaceIn(first) : firstStretch?.To ?? first.From,
                 };

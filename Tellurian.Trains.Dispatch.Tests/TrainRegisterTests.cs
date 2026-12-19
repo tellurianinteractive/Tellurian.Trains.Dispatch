@@ -151,6 +151,23 @@ public sealed class TrainRegisterTests
         Assert.IsTrue(restarted.GetDispatchers().OfType<StationDispatcher>().Single(d => d.Signature == "B").Station.IsDispatchedByPhone);
     }
 
+    // Station A has tracks 1 and 2, station B only one.
+    [TestMethod]
+    public async Task AChangedTrack_IsEnteredAndReplayed_UntilTheTrainHasDeparted()
+    {
+        var track2 = FirstSection.From.Tracks[1];
+        Assert.IsNull(FirstSection.ArrivalTrackDispatcher, "There is no other track at B.");
+        Assert.IsFalse((await _broker.ChangeTrackAsync(FirstSection, true, track2, Dispatcher("B"), At(9, 50), Cancellation)).HasValue, "Only by the station's own dispatcher.");
+
+        Assert.IsTrue((await _broker.ChangeTrackAsync(FirstSection, true, track2, Dispatcher("A"), At(9, 50), Cancellation)).HasValue);
+        Assert.AreEqual("2", FirstSection.Departure.DepartureTrack.Number);
+        var restarted = await RestartAsync();
+
+        Assert.AreEqual("2", restarted.TrainSections.Single(s => s.Previous is null).Departure.DepartureTrack.Number);
+        await RunToDepartureFromAAsync(At(10, 0));
+        Assert.IsFalse((await _broker.ChangeTrackAsync(FirstSection, true, FirstSection.From.Tracks[0], Dispatcher("A"), At(10, 1), Cancellation)).HasValue, "It has left.");
+    }
+
     private TrainSection FirstSection => _broker.TrainSections.Single(s => s.Previous is null);
 
     private IDispatcher Dispatcher(string signature) => _broker.GetDispatchers().First(d => d.Signature == signature);
@@ -201,9 +218,12 @@ public sealed class TrainRegisterTests
         {
             var newIds = Restarted!.TrainSections.ToDictionary(Key, s => s.Id);
             var entries = await recorded.ReadAsync(cancellationToken);
-            return [.. entries.Select(entry => entry is TrainActionEntry done && keysOfRecorded.TryGetValue(done.SectionId, out var key)
-                ? done with { SectionId = newIds[key] }
-                : entry)];
+            return [.. entries.Select(entry => entry switch
+            {
+                TrainActionEntry done when keysOfRecorded.TryGetValue(done.SectionId, out var key) => done with { SectionId = newIds[key] },
+                TrackChangedEntry changed when keysOfRecorded.TryGetValue(changed.SectionId, out var key) => changed with { SectionId = newIds[key] },
+                _ => entry,
+            })];
         }
     }
 

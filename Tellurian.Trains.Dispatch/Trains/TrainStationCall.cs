@@ -1,4 +1,4 @@
-﻿using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Utilities;
 
 namespace Tellurian.Trains.Dispatch.Trains;
@@ -6,9 +6,16 @@ namespace Tellurian.Trains.Dispatch.Trains;
 public record TrainStationCall(Train Train, OperationPlace At, CallTime Scheduled)
 {
     public int Id { get; set { field = value.OrNextId; } }
+    /// <summary>The track the train arrives at: the planned one, or the one it was changed to.</summary>
     public StationTrack Track => NewTrack is not null ? NewTrack : PlannedTrack;
+
+    /// <summary>
+    /// The track the train departs from: the one it arrives at, unless the departure was changed on its own, as after shunting.
+    /// </summary>
+    public StationTrack DepartureTrack => NewDepartureTrack ?? Track;
     public StationTrack PlannedTrack { get; init; } = default!;
     public StationTrack? NewTrack { get; internal set; }
+    public StationTrack? NewDepartureTrack { get; internal set; }
     public CallTime Observed { get; internal set; }
 
     /// <summary>

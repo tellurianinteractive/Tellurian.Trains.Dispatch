@@ -175,6 +175,18 @@ public record TrainSectionData
     public string? LineTakenBy { get; init; }
 
     /// <summary>
+    /// In a dispatcher's lists, the tracks the dispatcher can have the train arrive at, the present one included; empty when
+    /// it cannot be changed. A changed arrival also changes the departure, unless that has been changed on its own.
+    /// </summary>
+    public IReadOnlyList<TrackChoiceData> ArrivalTracks { get; init; } = [];
+
+    /// <summary>
+    /// In a dispatcher's lists, the tracks the dispatcher can have the train depart from, the present one included; empty
+    /// when it cannot be changed.
+    /// </summary>
+    public IReadOnlyList<TrackChoiceData> DepartureTracks { get; init; } = [];
+
+    /// <summary>
     /// Available actions for this train section. HATEOAS links - clients follow hrefs.
     /// </summary>
     public required IReadOnlyList<ActionData> Actions { get; init; }

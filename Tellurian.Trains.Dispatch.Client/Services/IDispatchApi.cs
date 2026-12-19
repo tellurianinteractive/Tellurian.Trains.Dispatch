@@ -12,6 +12,7 @@ public interface IDispatchApi
     Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default);
     Task SetLanguageAsync(string language, CancellationToken cancellationToken = default);
     Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default);
+    Task<ActionResultData> ChangeTrackAsync(TrackChoiceData track, CancellationToken cancellationToken = default);
     Task SetDispatchedByPhoneAsync(DispatcherSummaryData station, bool isDispatchedByPhone, CancellationToken cancellationToken = default);
     Task<SetupData> GetSetupAsync(CancellationToken cancellationToken = default);
     Task<SetupResultData> LoadPlanAsync(IBrowserFile planFile, string clockServerUrl, string clockName, CancellationToken cancellationToken = default);

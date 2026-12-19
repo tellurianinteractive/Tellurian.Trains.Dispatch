@@ -19,6 +19,8 @@ Released 2026-12-19
   late as it was last marked; likewise on its way to the first such place.
 - **Night trains run in the right night.** In operation over midnight, the trains of day 2 before the start of day 1 (such as
   05:00) run in the night between day 1 and 2. Until now they came a day late, and a train on its way at 05:00 was split.
+- The `displayName` of an action in the web service is in the language of the station whose dispatcher does it, worded as on the
+  station's page; it was always in English. The `name` is the same in every language, as before.
 - The language of the overview and the start page is chosen with flags, as in the Yard Controller, and kept for the browser.
 - The style is a package of its own, **Tellurian.Trains.Dispatch.Diagrams**, for the diagrams of
   `Tellurian.Trains.Models.Diagrams`.

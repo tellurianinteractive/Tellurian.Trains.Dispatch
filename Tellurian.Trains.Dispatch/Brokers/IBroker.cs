@@ -103,12 +103,12 @@ public interface IBroker
 
     /// <summary>
     /// Gives a train another track at a station, and enters it in the <see cref="Register"/>. A train that goes on from
-    /// the station departs from the same track.
+    /// the station departs from the track it arrives at, unless its departure is changed on its own.
     /// </summary>
-    /// <param name="section">The section that ends at the station, or begins there for a train that starts its run.</param>
+    /// <param name="section">The section that ends at the station to change the arrival, or begins there to change the departure.</param>
     /// <param name="isAtDeparture">True for the station the section begins at, false for the one it ends at.</param>
     /// <param name="track">The new track, one of the station's.</param>
-    /// <param name="dispatcher">The station's dispatcher.</param>
+    /// <param name="dispatcher">The dispatcher who can change it, see <see cref="TrainSectionTrackExtensions"/>.</param>
     /// <param name="at">The operating day and time it is done at; null when not known.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     Task<Option<Trains.TrainStationCall>> ChangeTrackAsync(

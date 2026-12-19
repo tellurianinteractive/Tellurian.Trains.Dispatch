@@ -185,7 +185,7 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
 }
 
 .trains-ahead { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
-.pane-order, .trains-ahead select {
+.pane-order, .trains-ahead select, td.track select {
     padding: .35rem .5rem;
     border: 1px solid var(--border);
     border-radius: .4rem;
@@ -193,6 +193,8 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
     color: var(--text);
     font: inherit;
 }
+
+td.track select { padding: .25rem .3rem; }
 
 .connection { font-size: .9rem; }
 .connection::before { content: "●"; margin-right: .3rem; }
@@ -330,7 +332,7 @@ button.action i { font-size: 1.1rem; }
     .train-list thead { display: none; }
     .train-list tr {
         display: grid;
-        grid-template-columns: 3.9rem minmax(0, 1fr) 1.8rem 7rem;
+        grid-template-columns: 3.9rem minmax(0, 1fr) 2.8rem 7rem;
         grid-template-areas:
             "time train track actions"
             "time other other other"
@@ -345,6 +347,7 @@ button.action i { font-size: 1.1rem; }
     .train-list td.time { grid-area: time; }
     .train-list td.train { grid-area: train; white-space: normal; font-weight: 600; }
     .train-list td.track { grid-area: track; text-align: right; }
+    .train-list td.track select { width: 100%; padding: .2rem 0; }
     .train-list td.other-end { grid-area: other; white-space: normal; }
     .train-list td.state { grid-area: state; }
     .train-list td.actions { grid-area: actions; }

@@ -14,6 +14,12 @@ public static class TrainStationCallExtensions
             call.NewTrack = other;
         }
 
+        internal void ChangeTrack(StationTrack other, bool isAtDeparture)
+        {
+            if (isAtDeparture) call.NewDepartureTrack = other;
+            else call.NewTrack = other;
+        }
+
         public void SetDepartureTime(TimeSpan departureTime) =>
             call.Observed = new() { DepartureTime = departureTime };
 

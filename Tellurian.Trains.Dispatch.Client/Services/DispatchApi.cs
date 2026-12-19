@@ -60,10 +60,15 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default)
+    public Task<ActionResultData> ExecuteAsync(ActionData action, CancellationToken cancellationToken = default) =>
+        DoAsync(action.Href, cancellationToken);
+
+    public Task<ActionResultData> ChangeTrackAsync(TrackChoiceData track, CancellationToken cancellationToken = default) =>
+        DoAsync(track.Href, cancellationToken);
+
+    private async Task<ActionResultData> DoAsync(string href, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(action);
-        using var response = await http.PostAsync(action.Href, content: null, cancellationToken);
+        using var response = await http.PostAsync(href, content: null, cancellationToken);
         var result = response.Content.Headers.ContentType?.MediaType == MediaTypeNames.Application.Json
             ? await response.Content.ReadFromJsonAsync(DispatchJsonContext.Default.ActionResultData, cancellationToken)
             : null;

@@ -207,11 +207,11 @@ public partial class Broker : IBroker
         TrainSection section, bool isAtDeparture, StationTrack track, IDispatcher dispatcher, OperatingTime? at, CancellationToken cancellationToken = default)
     {
         var call = isAtDeparture ? section.Departure : section.Arrival;
-        if ((isAtDeparture ? section.DepartureDispatcher : section.ArrivalDispatcher)?.Id != dispatcher.Id)
-            return Option<TrainStationCall>.Fail($"{dispatcher.Name} does not dispatch {section.Train.Identity} at {call.At.Name}.");
+        if ((isAtDeparture ? section.DepartureTrackDispatcher : section.ArrivalTrackDispatcher)?.Id != dispatcher.Id)
+            return Option<TrainStationCall>.Fail($"{dispatcher.Name} cannot change the track of {section.Train.Identity} at {call.At.Name} now.");
         if (!call.At.Tracks.Contains(track))
             return Option<TrainStationCall>.Fail($"{call.At.Name} has no track {track}.");
-        if (call.Track == track) return Option<TrainStationCall>.Success(call);
+        if ((isAtDeparture ? call.DepartureTrack : call.Track) == track) return Option<TrainStationCall>.Success(call);
         var entry = new TrackChangedEntry
         {
             Sequence = _lastSequence + 1,
@@ -223,7 +223,7 @@ public partial class Broker : IBroker
             DispatcherId = dispatcher.Id,
         };
         if (_registerProvider is not null) await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
-        call.ChangeTrack(track);
+        call.ChangeTrack(track, isAtDeparture);
         Enter(entry);
         return Option<TrainStationCall>.Success(call);
     }
@@ -294,7 +294,7 @@ public partial class Broker : IBroker
         if (!_trainSections.TryGetValue(changed.SectionId, out var section)) return false;
         var call = changed.IsAtDeparture ? section.Departure : section.Arrival;
         if (call.At.Tracks.FirstOrDefault(track => track.Number == changed.Track) is not { } track) return false;
-        call.ChangeTrack(track);
+        call.ChangeTrack(track, changed.IsAtDeparture);
         return true;
     }
 

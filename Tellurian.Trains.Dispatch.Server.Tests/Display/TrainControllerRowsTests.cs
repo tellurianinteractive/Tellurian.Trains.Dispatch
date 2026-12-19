@@ -35,7 +35,7 @@ public sealed class TrainControllerRowsTests
         Assert.IsTrue(new ActionContext(section.Previous!, DispatchAction.Accept, desk).Execute().HasValue);
         Assert.IsTrue(new ActionContext(section.Previous!, DispatchAction.Depart, broker.GetDispatchers().Single(d => d.Signature == "J")).Execute().HasValue);
 
-        var data = desk.ToData(ClockReading.None, Option<OperatingTime>.Success(new OperatingTime(1, TimeSpan.FromHours(8))), int.MaxValue, Panes.Station);
+        var data = desk.ToData(ClockReading.None, Option<OperatingTime>.Success(new OperatingTime(1, TimeSpan.FromHours(8))), int.MaxValue, Panes.Station, []);
 
         var departure = data.Departures.Single(s => s.Id == section.Id);
         var arrival = data.Arrivals.Single(s => s.Id == section.Id);
