@@ -1,6 +1,6 @@
-# Topology diagram and train overview — specification draft
+# Topology diagram and train overview — specification
 
-Status: draft for review. Owner decisions are from 2026-12-17. Nothing is built.
+Status: approved by the owner 2026-12-19. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
 
 Repositories: **D** = Tellurian.Trains.Dispatch, **M** = Tellurian.Trains.Models, **P** = Tellurian.Trains.Planning (Timetable Planner), **MD** = Tellurian.Trains.Drawing (Module Draw), **Y** = Tellurian.Trains.YardController.App.
 
@@ -90,6 +90,8 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
     - the interface, and the **print style** (white, the timetable stretches' colours, as today), are in **`Tellurian.Trains.Models.Diagrams`**;
     - the EBICOS 900 style is in **`Tellurian.Trains.Dispatch.Diagrams`**;
     - both are published on nuget.org. Other styles can be added later.
+18. **Line track before the traffic side is built.** Until step 8, the line track a train uses on double track follows from the default side of the country.
+19. **Places no dispatcher marks** (e.g. Tjärby between Gårdsjö and Rotebro). The tracks a train runs through there follow the block they are in: green when the block is, red when it is occupied, and released with it.
 
 ---
 
@@ -231,12 +233,12 @@ None at present.
 
 | # | Step | Repo | Depends on |
 |---|---|---|---|
-| 1 | Topology model, with level 1 built from the plan; `TopologyDiagram` placement kept; tests | M | – |
+| 1 | Topology model, with level 1 built from the plan; `TopologyDiagram` placement kept; the default side of a country; tests | M | – |
 | 2 | `Tellurian.Trains.Models.Diagrams`: the style interface, and the print style | M | 1 |
 | 3 | The Planner draws and prints level 1 through the package; positions edited as today | P | 2 |
 | 4 | Separate arrival and departure tracks; the track change action, register entry and GUI; `+N`/`−N` delay in the station list | D | – |
 | 5 | `Tellurian.Trains.Dispatch.Diagrams`: the EBICOS 900 style | D | 2 |
-| 6 | Section states and positions on sections; the Dispatch overview at level 1 in EBICOS, with the delay after the number; list removed | D | 1, 4, 5 |
+| 6 | Section states and positions on sections; the Dispatch overview at level 1 in EBICOS, with the delay after the number; list removed. Can be made before step 4, with the planned tracks | D | 1, 5 |
 | 7 | Transition stations and module country overrides in Module Draw and its file; the same in the Planner for plans without a drawing | MD, M, P | – |
 | 8 | Effective traffic side extension; line track choice; train number side | M, D | 7 |
 | 9 | Level 2: layout drawing → topology (segments, points, crossings, slips, mapping, line tracks, possible paths) | M | 1 |
