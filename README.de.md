@@ -2,6 +2,8 @@
 
 Eine moderne .NET-Bibliothek für die Zugdisposition zwischen Bahnhöfen auf einer Modelleisenbahn.
 
+> **Möchtest du einen eigenen Client schreiben?** Alles, was du brauchst, ist im Ordner [Clients](Clients) (auf Englisch): eine Anleitung, die Beschreibung des Webdienstes (OpenAPI) und ein funktionierendes Beispiel.
+
 ## Warum diese Bibliothek?
 
 Der Betrieb einer realistischen Fahrsession auf einer Modelleisenbahn erfordert die Koordination zwischen mehreren Fahrdienstleitern. Diese Bibliothek bietet:

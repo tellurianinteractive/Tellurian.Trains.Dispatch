@@ -5,6 +5,8 @@ A modern .NET library for dispatching trains between stations on a model railway
 > **Translations:** [Dansk](README.da.md) | [Deutsch](README.de.md) | [Norsk](README.nb.md) | [Svenska](README.sv.md)
 >
 > **For detailed technical information**, see the [Specification](Specifications/SPECIFICATION.md).
+>
+> **Writing a client of your own?** Everything you need is in the folder [Clients](Clients): a guide, the description of the web service (OpenAPI) and a working example.
 
 ## Why This Library?
 

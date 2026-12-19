@@ -2,6 +2,8 @@
 
 Ett modernt .NET-bibliotek för tågledning mellan stationer på en modelljärnväg.
 
+> **Vill du skriva en egen klient?** Allt du behöver finns i mappen [Clients](Clients) (på engelska): en vägledning, beskrivningen av webbtjänsten (OpenAPI) och ett fungerande exempel.
+
 ## Varför detta bibliotek?
 
 Att köra en realistisk trafiksession på en modelljärnväg kräver samordning mellan flera tågklarerare. Detta bibliotek erbjuder:

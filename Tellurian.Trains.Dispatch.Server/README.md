@@ -53,6 +53,9 @@ open `http://<the server's address>/` in a browser on any tablet or computer on 
 The GUI follows the API's hrefs and uses no reflection: it is trimmed and AOT-compiled when published (Release),
 which requires the `wasm-tools` workload (`dotnet workload install wasm-tools`).
 
+> **Writing a client?** Start with the folder [Clients](../Clients): the guide, the exact description of every address and field
+> (`openapi.json`, also given by the server at `/openapi/v1.json`), and a working example.
+
 ## Design Philosophy
 
 ### HATEOAS (Hypermedia as the Engine of Application State)
@@ -242,6 +245,7 @@ Executes a dispatch or train action. Available actions depend on current state.
 | Action | Description |
 |--------|-------------|
 | `request` | Request permission to depart |
+| `requestothertrack` | Request the other track of double track, when the ordinary one is taken |
 | `accept` | Accept departure request |
 | `reject` | Reject departure request |
 | `revoke` | Revoke accepted permission |
@@ -252,6 +256,8 @@ Executes a dispatch or train action. Available actions depend on current state.
 | `cancel` | Cancel train before running |
 | `abort` | Cancel the train from here, while it runs |
 | `complete` | Complete train journey |
+| `clear` | Clear a canceled train from the line |
+| `undotrainstate` | Undo manning or canceling the train |
 
 **Response:** `200 OK`
 ```json
@@ -278,6 +284,16 @@ Marks a train as having passed a signal-controlled place (block signal) along th
   "trainSection": { ... }
 }
 ```
+
+#### Change a train's track
+```
+POST /api/v1/train-sections/{id}/tracks/arrival/{track}
+POST /api/v1/train-sections/{id}/tracks/departure/{track}
+```
+
+Gives a train another track at the station, until it has arrived or departed there. The tracks to choose, each with its link, are
+in a dispatcher's lists (`arrivalTracks`, `departureTracks`) and on the station's page (`tracks`). A changed arrival also changes
+the departure, unless that has been changed on its own. The responses are as for an action.
 
 ### Setup
 
@@ -379,10 +395,12 @@ Fired when dispatch state changes (request, accept, depart, arrive, etc.).
   "train": "SJ IC 456",
   "action": "Depart",
   "affectedDispatcherIds": [1, 2],
-  "previousState": "Accepted",
+  "previousState": "Unknown",
   "newState": "Departed"
 }
 ```
+
+`previousState` is not known for these, and always `Unknown`.
 
 ### TrainStateChanged
 Fired when train operational state changes (manned, running, canceled, etc.).
@@ -397,6 +415,22 @@ Fired when train operational state changes (manned, running, canceled, etc.).
   "affectedDispatcherIds": [1, 2],
   "previousState": "Planned",
   "newState": "Manned"
+}
+```
+
+### TrackChanged
+Fired when a train is given another track at a station.
+
+```json
+{
+  "eventType": "TrackChanged",
+  "timestamp": "2024-01-15T10:20:00Z",
+  "trainSectionId": 42,
+  "train": "SJ IC 456",
+  "action": "ChangeTrack",
+  "affectedDispatcherIds": [1, 2],
+  "isDeparture": false,
+  "track": "3"
 }
 ```
 

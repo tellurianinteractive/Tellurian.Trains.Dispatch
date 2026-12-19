@@ -219,6 +219,19 @@ Panes per direction or neighbour are laid out left to right from the track stret
 /`EndSide`, from the plan; `StationDirections.SidesOf`), nearest neighbour next to the station; the GUI can flip them.
 A station's views group its trains by `StationDirections` (the line out of the station) and `TrainSection.NeighbourOf`.
 
+### For those who write clients
+The folder `Clients` has all a developer of another client needs, without a running server: the guide (`README.md`, in plain
+English, also for AI assistants), `openapi.json` and `example.html`. The server gives the same description at `/openapi/v1.json`
+(`ApiDescriptionExtensions`), made from the endpoints and the `///` comments on the types in Shared, so those are read by others.
+`ClientGuideTests` fails when the API has changed: run it with `UPDATE_API_DESCRIPTION=1` to update `openapi.json`, and tell of
+new addresses, actions, states and events in the guide.
+
+### Changing tracks
+A train's arrival track (`TrainStationCall.Track`) can be changed until it has arrived, and its departure track (`DepartureTrack`,
+the arrival track unless changed on its own) until it has departed, by the dispatcher of the place or who works it from afar
+(`TrainSection.ArrivalTrackDispatcher`, `DepartureTrackDispatcher`): `IBroker.ChangeTrackAsync`, a `TrackChangedEntry` in the
+register. Any of the place's tracks can be chosen; whether it is free is not checked.
+
 ### The EBICOS 900 style (`Tellurian.Trains.Dispatch.Diagrams`)
 A package of its own, with a style (`DispatchDiagramStyles.Ebicos900`) for the diagrams of `Tellurian.Trains.Models.Diagrams`
 (`IDiagramStyle`, `DiagramView`), which draws the model's `LayoutTopology` with the state of each section and the trains.

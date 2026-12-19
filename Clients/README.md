@@ -23,7 +23,7 @@ screen that shows only the departures of one station, following these files."*
 2. Load a plan from the Timetable Planner on its start page, or use one that is loaded.
 3. Start it with the setting `Clock:Source` set to `Simulator`: the clock then runs by itself and simulated dispatchers work the
    stations. Leave your station to yourself with `Simulator:StationsLeftToPeople`.
-   See the [settings](../README.md).
+   See the [settings](../README.md#simulator).
 4. Open `example.html` and give the server's address, such as `http://localhost`.
 
 The server is on the meeting's own network. There is no sign-in, and a page from anywhere may call it.

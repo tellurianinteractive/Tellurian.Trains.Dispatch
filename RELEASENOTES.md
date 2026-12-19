@@ -19,6 +19,13 @@ Released 2026-12-19
   late as it was last marked; likewise on its way to the first such place.
 - **Night trains run in the right night.** In operation over midnight, the trains of day 2 before the start of day 1 (such as
   05:00) run in the night between day 1 and 2. Until now they came a day late, and a train on its way at 05:00 was split.
+- **Change a train's track** on the station's page: the track is a choice among the station's tracks, until the train has arrived
+  or departed. A changed arrival also changes the departure, unless that has been changed on its own, as after shunting. The
+  changes are in the train register.
+- **Write your own client:** the folder `Clients` has a guide, for programmers and AI assistants, the description of the web
+  service (OpenAPI) and a working example. A running server gives its description at `/openapi/v1.json`.
+- The web service links to each station's page (`display`) and to the tracks a train can be given, and tells of changed tracks
+  (`TrackChanged`).
 - The `displayName` of an action in the web service is in the language of the station whose dispatcher does it, worded as on the
   station's page; it was always in English. The `name` is the same in every language, as before.
 - The language of the overview and the start page is chosen with flags, as in the Yard Controller, and kept for the browser.

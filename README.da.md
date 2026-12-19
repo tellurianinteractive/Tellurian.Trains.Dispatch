@@ -2,6 +2,8 @@
 
 Et moderne .NET-bibliotek til togledning mellem stationer på en modeljernbane.
 
+> **Vil du skrive din egen klient?** Alt, hvad du behøver, er i mappen [Clients](Clients) (på engelsk): en vejledning, beskrivelsen af webtjenesten (OpenAPI) og et eksempel, der virker.
+
 ## Hvorfor dette bibliotek?
 
 At køre en realistisk trafiksession på en modeljernbane kræver koordinering mellem flere togledere. Dette bibliotek tilbyder:
