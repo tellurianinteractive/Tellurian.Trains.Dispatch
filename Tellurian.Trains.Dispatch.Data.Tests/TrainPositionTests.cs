@@ -1,0 +1,230 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Data.Timetable;
+using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Positions;
+using Tellurian.Trains.Dispatch.Trains;
+using Tellurian.Trains.Models.Timetables.Json;
+
+namespace Tellurian.Trains.Dispatch.Data.Tests;
+
+/// <summary>
+/// Where trains of the Värnamo plan are as they are dispatched, on day 2.
+/// </summary>
+[TestClass]
+public sealed class TrainPositionTests
+{
+    private const string VarnamoPlanFile = "TestData/Varnamo-Moduldagar.json";
+    private const int Day = 2;
+    private static readonly TimeSpan ActiveAfterArrival = TimeSpan.FromMinutes(10);
+
+    private Broker _broker = null!;
+    private TimeSpan _now = TimeSpan.FromHours(6);
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestInitialize]
+    public async Task TestInitialize()
+    {
+        var plan = PlanFile.Read(await File.ReadAllTextAsync(VarnamoPlanFile, TestContext.CancellationToken));
+        _broker = new Broker(new TimetableBrokerDataProvider(plan), new InMemoryCompositeStateProvider(), NullLogger<Broker>.Instance);
+        await _broker.InitAsync(isRestart: false, TestContext.CancellationToken);
+    }
+
+    [TestMethod]
+    public async Task ATrainPassingAJunctionWorkedFromAfar_IsBetweenTheStationAndTheJunction_AndThenBeyondIt()
+    {
+        var section = _broker.TrainSections.First(s =>
+            s.Departure.Train.OperatingDay == Day && s.IsFirst && s.From.Signature == "Gdö" && s.To.Signature == "R" && s.Departure.Train.EarlierInDuty.Count == 0);
+        Assert.IsEmpty(Positions(), "No train is active before it is manned.");
+
+        await DoAsync(section, "Gdö", DispatchAction.AssignDriver);
+        Assert.AreEqual("Gdö", WhereIs(section));
+        await DoAsync(section, "Gdö", DispatchAction.Request);
+        await DoAsync(section, "R", DispatchAction.Accept);
+        Assert.AreEqual("Gdö", WhereIs(section));
+        await DoAsync(section, "Gdö", DispatchAction.Depart);
+        Assert.AreEqual("Gdö-Tby", WhereIs(section));
+        await DoAsync(section, "Gdö", DispatchAction.Pass);
+        Assert.AreEqual("Tby-R", WhereIs(section));
+        await DoAsync(section, "R", DispatchAction.Arrive);
+        Assert.AreEqual("R", WhereIs(section));
+    }
+
+    [TestMethod]
+    public async Task ATrainPassingPlacesWithoutDispatcher_IsBetweenTheMarkedPlaces_ByWayOfThem()
+    {
+        // 3133 Göteborg → Ebbehøj → Rytterhagen → Holmlid → Tjärby → Gårdsjö: the industrial areas are marked by no one.
+        var sections = SectionsOf(3133);
+        await DoAsync(sections[0], "Gbg", DispatchAction.AssignDriver);
+        await RunAsync(sections[0], "Gbg", "Ebh");
+        await DoAsync(sections[1], "Ebh", DispatchAction.Request);
+        await DoAsync(sections[1], "Gdö", DispatchAction.Accept);
+        await DoAsync(sections[1], "Ebh", DispatchAction.Depart);
+
+        var between = (TrainBetweenPlaces)Positions().Single();
+
+        Assert.AreEqual("Ebh,Ryt,Hld,Tby", string.Join(',', between.Route.Select(p => p.Signature)));
+    }
+
+    [TestMethod]
+    public async Task ATrainOnItsWay_AtAPlace_GoesNextToTheFirstPlaceAhead_ButNotBeforeItLeaves_NorAtTheEnd()
+    {
+        // 3133 Göteborg → Ebbehøj → (Rytterhagen, Holmlid, Tjärby) → Gårdsjö.
+        var sections = SectionsOf(3133);
+        await DoAsync(sections[0], "Gbg", DispatchAction.AssignDriver);
+        Assert.IsNull(((TrainAtPlace)Positions().Single()).Next, "Not on its way before it leaves.");
+
+        await RunAsync(sections[0], "Gbg", "Ebh");
+        var atEbbehoj = (TrainAtPlace)Positions().Single();
+        Assert.AreEqual(("Ebh", "Ryt"), (atEbbehoj.Place.Signature, atEbbehoj.Next?.Signature));
+
+        foreach (var section in sections.Skip(1))
+        {
+            await DoAsync(section, section.RequestingDispatcher!.Signature, DispatchAction.Request);
+            await DoAsync(section, section.AcceptingDispatcher!.Signature, DispatchAction.Accept);
+            await DoAsync(section, section.DepartingDispatcher!.Signature, DispatchAction.Depart);
+            while (!section.IsOnLastTrackStretch)
+                await DoAsync(section, ((SignalControlledPlace)section.NextControlPoint!).ControlledBy!.Signature, DispatchAction.Pass);
+            await DoAsync(section, section.ArrivingDispatcher!.Signature, DispatchAction.Arrive);
+        }
+        Assert.IsNull(((TrainAtPlace)Positions().Single()).Next, "Not on its way at its final destination.");
+    }
+
+    [TestMethod]
+    public async Task ATrainAtItsFinalDestination_IsActiveForAWhile_AndItsReturnTrainFollows()
+    {
+        // 5624 Rise → Tremetsrud, and 5625 back with the same duty: manned with 5624, but its driver is on that train.
+        var section = SectionsOf(5624).Single();
+        var back = SectionsOf(5625).Single();
+        _now = section.Departure.Scheduled.DepartureTime.TimeOfDay;
+        await DoAsync(section, "Rse", DispatchAction.AssignDriver);
+        Assert.AreEqual(TrainState.Manned, back.Departure.Train.EffectiveState);
+        Assert.IsNull(WhereIs(back));
+        await DoAsync(section, "Rse", DispatchAction.Request);
+        await DoAsync(section, "Spn", DispatchAction.Accept);
+        await DoAsync(section, "Rse", DispatchAction.Depart);
+        Assert.AreEqual("Rse-Tre", WhereIs(section));
+        await DoAsync(section, "Rse", DispatchAction.Arrive);
+
+        Assert.AreEqual("Tre", WhereIs(section));
+        Assert.AreEqual("Tre", WhereIs(back));
+        _now += ActiveAfterArrival;
+        Assert.AreEqual("Tre", WhereIs(section));
+        _now += TimeSpan.FromMinutes(1);
+        Assert.IsNull(WhereIs(section));
+        Assert.AreEqual("Tre", WhereIs(back), "It is manned until it runs.");
+    }
+
+    [TestMethod]
+    public async Task ATrainWhoseArrivalNoOneMarks_IsTakenToArriveAsLateAsItDeparted()
+    {
+        // 4126 Nättelund → Mohult → Sura by: the branch to Sura by is done for Mohult when the train departs.
+        var sections = SectionsOf(4126);
+        var branch = sections[1];
+        var late = TimeSpan.FromMinutes(5);
+        var runningTime = branch.Arrival.Scheduled.ArrivalTime - branch.Departure.Scheduled.DepartureTime;
+        _now = branch.Departure.Scheduled.DepartureTime.TimeOfDay + late;
+        await DoAsync(sections[0], "Nlu", DispatchAction.AssignDriver);
+        await RunAsync(sections[0], "Nlu", "Mot");
+        await DoAsync(branch, "Mot", DispatchAction.Depart);
+
+        Assert.AreEqual("Mot-Sub", WhereIs(branch));
+        Assert.AreEqual(late, Positions().Single().Delay);
+        _now += runningTime;
+        Assert.AreEqual("Sub", WhereIs(branch));
+        _now += ActiveAfterArrival + TimeSpan.FromMinutes(1);
+        Assert.IsNull(WhereIs(branch));
+    }
+
+    [TestMethod]
+    public async Task ACanceledTrain_IsActiveOnlyUntilItIsClearedFromTheLine()
+    {
+        var sections = SectionsOf(3133);
+        await DoAsync(sections[0], "Gbg", DispatchAction.AssignDriver);
+        await DoAsync(sections[0], "Gbg", DispatchAction.Cancel);
+        Assert.IsEmpty(Positions());
+
+        await DoAsync(sections[0], "Gbg", DispatchAction.UndoTrainState);
+        await RunAsync(sections[0], "Gbg", "Ebh");
+        await DoAsync(sections[1], "Ebh", DispatchAction.Request);
+        await DoAsync(sections[1], "Gdö", DispatchAction.Accept);
+        await DoAsync(sections[1], "Ebh", DispatchAction.Depart);
+        await DoAsync(sections[1], "Ebh", DispatchAction.Abort);
+        Assert.AreEqual("Ebh-Tby", WhereIs(sections[1]));
+        await DoAsync(sections[1], "Ebh", DispatchAction.Clear);
+        Assert.IsEmpty(Positions());
+    }
+
+    [TestMethod]
+    public async Task ATrainFromAStationByPhone_IsActiveWhenItLeaves()
+    {
+        var section = _broker.TrainSections.First(s =>
+            s.Departure.Train.OperatingDay == Day && s.IsFirst && s.From.Signature == "Gdö" && s.To.Signature == "R");
+        await _broker.SetDispatchedByPhoneAsync(Dispatcher("Gdö").Id, true, TestContext.CancellationToken);
+        Assert.AreEqual(TrainState.Manned, section.Departure.Train.EffectiveState);
+        Assert.IsEmpty(Positions());
+
+        await DoAsync(section, "R", DispatchAction.Accept);
+
+        Assert.AreEqual("Gdö-Tby", WhereIs(section));
+    }
+
+    [TestMethod]
+    public async Task WithoutAClockTime_ATrainIsActiveUntilItHasArrived()
+    {
+        var section = SectionsOf(5624).Single();
+        await DoAsync(section, "Rse", DispatchAction.AssignDriver);
+        Assert.ContainsSingle(_broker.TrainPositionsAt(null, ActiveAfterArrival));
+
+        await DoAsync(section, "Rse", DispatchAction.Request);
+        await DoAsync(section, "Spn", DispatchAction.Accept);
+        await DoAsync(section, "Rse", DispatchAction.Depart);
+        await DoAsync(section, "Rse", DispatchAction.Arrive);
+
+        Assert.DoesNotContain(p => p.Train.Id == section.Departure.Train.Id, _broker.TrainPositionsAt(null, ActiveAfterArrival));
+    }
+
+    private OperatingTime Now => new(Day, _now);
+
+    private IReadOnlyList<TrainPosition> Positions() => _broker.TrainPositionsAt(Now, ActiveAfterArrival);
+
+    private string? WhereIs(TrainSection section) =>
+        Positions().SingleOrDefault(p => p.Train.Id == section.Departure.Train.Id) switch
+        {
+            TrainAtPlace at => at.Place.Signature,
+            TrainBetweenPlaces between => $"{between.From.Signature}-{between.To.Signature}",
+            null => null,
+        };
+
+    private List<TrainSection> SectionsOf(int trainNumber) =>
+        [.. _broker.TrainSections
+            .Where(s => s.Departure.Train.Identity.Number == trainNumber && s.Departure.Train.OperatingDay == Day)
+            .OrderBy(s => s.Departure.SequenceNumber)];
+
+    private IDispatcher Dispatcher(string signature) => _broker.GetDispatchers().Single(d => d.Signature == signature);
+
+    private async Task RunAsync(TrainSection section, string from, string to)
+    {
+        await DoAsync(section, from, DispatchAction.Request);
+        await DoAsync(section, to, DispatchAction.Accept);
+        await DoAsync(section, from, DispatchAction.Depart);
+        await DoAsync(section, to, DispatchAction.Arrive);
+    }
+
+    private async Task DoAsync(TrainSection section, string signature, DispatchAction action)
+    {
+        var context = _broker.GetActionsFor(section, Dispatcher(signature)).Single(a => a.Action == action);
+        var result = await _broker.ExecuteAsync(context, Now, TestContext.CancellationToken);
+        Assert.IsTrue(result.HasValue, result.Error);
+    }
+}
+
+file static class TimeSpanExtensions
+{
+    extension(TimeSpan time)
+    {
+        // Scheduled times are within the whole period of operating days.
+        public TimeSpan TimeOfDay => time - TimeSpan.FromDays(time.Days);
+    }
+}

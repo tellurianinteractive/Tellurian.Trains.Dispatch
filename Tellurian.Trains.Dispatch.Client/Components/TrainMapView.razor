@@ -1,0 +1,35 @@
+@using static Tellurian.Trains.Dispatch.Client.Components.SvgText
+
+@* The layout's map with the trains on it, drawn as the server laid it out. The list of trains beside it tells the same
+   in text, so the map is one picture to screen readers. *@
+
+<svg class="train-map" role="img" aria-label="@Label" preserveAspectRatio="xMidYMid meet"
+     viewBox="@($"{Number(Map.X)} {Number(Map.Y)} {Number(Map.Width)} {Number(Map.Height)}")">
+    @foreach (var line in Map.Lines)
+    {
+        <line x1="@Number(line.X1)" y1="@Number(line.Y1)" x2="@Number(line.X2)" y2="@Number(line.Y2)"
+              stroke="@line.Color" stroke-width="@Number(line.Width)"
+              stroke-dasharray="@line.Dashes" stroke-dashoffset="@Number(line.DashOffset)" />
+    }
+    @foreach (var place in Map.Places)
+    {
+        <circle class="place" cx="@Number(place.X)" cy="@Number(place.Y)" r="@Number(place.Radius)" />
+        <SvgText X="place.LabelX" Y="place.LabelY" Anchor="@place.LabelAnchor" FontSize="Map.PlaceFontSize" Text="@place.Signature" />
+    }
+    @foreach (var train in Map.Trains)
+    {
+        <g class="train @(train.IsOnLine ? "on-line" : "at-place") @(train.IsDelayed ? "delayed" : null)" @key="train.Key">
+            <title>@train.Title</title>
+            <rect x="@Number(train.X)" y="@Number(train.Y)" width="@Number(train.Width)" height="@Number(train.Height)" rx="3" />
+            <SvgText X="train.X + train.Width / 2" Y="train.Y + train.Height / 2 + Map.TrainFontSize * 0.35" FontSize="Map.TrainFontSize" Text="@train.Text" />
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public TrainMapData Map { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+}

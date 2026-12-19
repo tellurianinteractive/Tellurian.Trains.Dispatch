@@ -1,5 +1,24 @@
 # Release Notes
 
+## Release 5.4.0
+Not released yet
+
+- A **Train overview** shows where every active train is: at a place, or on the line between two places where dispatchers
+  mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
+  (`TrainOverview:MinutesShownAfterArrival`).
+- The trains are shown on a map, the topology drawn in the Timetable Planner, and in a list. One or several timetable
+  stretches can be chosen to see only them and their trains.
+- A **simulator** (`"Clock": { "Source": "Simulator" }`) dispatches by itself, to try out the station pages and the
+  overview: the clock runs at `Simulator:Speed` times real time (10 by default), and a simulated dispatcher at each
+  station mans, requests, accepts, departs, passes signals and marks arrivals as the timetable says, keeping trains apart
+  on the line. Some trains are late at random (`Simulator:DelayChance`, `Simulator:MaxDelayMinutes`), and stations
+  can be left to people (`Simulator:StationsLeftToPeople`). Passenger trains are never early; freight trains may start
+  early (`Simulator:FreightEarlyChance`, `Simulator:FreightMaxEarlyMinutes`) and keep as early.
+- After a restart, the manual and simulator clocks continue from the latest time in the train register, not from the
+  start of the day, so trains are not shown where they were before what has been done.
+- A train on its way has an arrow on the map also when it stands at, or runs through, a place along its run.
+- A train knows whether it is a freight train (`Train.IsFreight`), from its category in the timetable.
+
 ## Release 5.3.0
 Released 2026-12-10
 

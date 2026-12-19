@@ -133,6 +133,38 @@ I Timetable Planner kan en linje med obemannade driftplatser, oftast en bana som
 - En tågledare **vid ett eget bord** har en egen sida bland tågklarerarna; en som sitter på en bemannad station
   arbetar från den stationens sida.
 
+## Tågöversikt
+
+**Tågöversikten** visar var varje aktivt tåg är, på en karta över anläggningen och i en lista. Ett tåg är aktivt från det att
+det bemannas tills några minuter (snabbklocktid) efter att det ankommit till sin slutstation (`TrainOverview:MinutesShownAfterArrival`,
+normalt 10). Det är antingen på en plats eller på linjen mellan två platser där tågklarerare markerar det: ett tåg från
+Gårdsjö till Rotebro är först mellan Gårdsjö och Tjärby, och när det passerat förgreningen Tjärby, mellan Tjärby och Rotebro.
+
+Kartan är topologin som ritats i Timetable Planner, med tidtabellssträckorna i sina färger. En eller flera sträckor kan
+väljas, och då visas bara de och tågen på dem; valet finns i sidans adress. I biblioteket ger `broker.TrainPositionsAt` positionerna. Ett tåg på väg har en pil åt det håll det kör, på linjen och även vid en plats under vägen.
+
+## Simulator
+
+Med `"Clock": { "Source": "Simulator" }` klarerar servern själv, så att stationssidorna och tågöversikten kan provas utan
+folk på varje station. Klockan går `Simulator:Speed` gånger fortare än verklig tid, normalt 10, och tangenterna i serverns
+konsol fungerar fortfarande: mellanslag pausar, piltangenterna flyttar tiden. På varje station gör en simulerad
+tågklarerare det som är dags enligt tidtabellen: bemannar tåg, begär, accepterar, avsänder, passerar signaler och anmäler
+ankomster, allt infört i tågregistret. Den avvisar, återkallar, ställer in och avbryter aldrig, och sänder aldrig ett tåg
+mot ett annat på enkelspår eller in i en blocksträcka som ett tåg före inte har lämnat.
+
+| Inställning | Normalt | |
+|---|---|---|
+| `Simulator:Speed` | 10 | Hur många gånger fortare än verklig tid klockan går. |
+| `Simulator:StationsLeftToPeople` | inga | Stationer, med signatur eller namn, som folk klarerar; simulatorn väntar på dem. |
+| `Simulator:DelayChance` | 0,2 | Chansen att ett tåg startar försenat; hälften att det tappar tid på en sträcka. |
+| `Simulator:MaxDelayMinutes` | 10 | Högst så många minuter startar ett tåg försenat; på linjen hälften. |
+| `Simulator:FreightEarlyChance` | 0,3 | Chansen att ett godståg startar före tiden; persontåg är aldrig före tiden. |
+| `Simulator:FreightMaxEarlyMinutes` | 10 | Högst så många minuter startar ett godståg före tiden; det förblir så tidigt och står sin planerade tid vid stationerna. |
+| `Simulator:Seed` | inget | Samma värde ger samma förseningar. |
+| `Simulator:MinutesManningBeforeDeparture` | 15 | När ett tåg bemannas före avgång. |
+| `Simulator:MinutesRequestingBeforeDeparture` | 5 | När ett tåg begärs innan det är klart att avgå. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Det minsta ett försenat tåg står vid en station. |
+
 ## Kapacitetshantering
 
 Biblioteket upprätthåller kapacitetsbegränsningar på spårsträckenivå:

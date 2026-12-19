@@ -1,6 +1,7 @@
 using Tellurian.Trains.Dispatch;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data;
+using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Server.Endpoints;
 using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Server.Setup;
@@ -19,6 +20,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, Tellurian.Trains.Dispatch.Shared.DispatchJsonContext.Default));
 builder.Services.AddSingleton<DispatchEventService>();
 builder.Services.AddClock(builder.Configuration);
+builder.Services.Configure<TrainOverviewSettings>(builder.Configuration.GetSection(TrainOverviewSettings.SectionName));
 builder.Services.AddSetup();
 builder.Services.AddDispatchState();
 builder.Services.AddBrokerDataProvider(builder.Configuration);
@@ -49,6 +51,7 @@ app.MapStaticAssets();
 // Map endpoints
 app.MapDispatcherEndpoints();
 app.MapTrainSectionEndpoints();
+app.MapTrainOverviewEndpoints();
 app.MapEventEndpoints();
 app.MapSetupEndpoints();
 app.MapTextsEndpoints();

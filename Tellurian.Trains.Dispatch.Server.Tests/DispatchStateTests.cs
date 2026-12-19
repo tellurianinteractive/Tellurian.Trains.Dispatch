@@ -52,6 +52,8 @@ public sealed class DispatchStateTests
             await using (var first = new ServerWithoutDataSource(setupFolder))
             {
                 var client = first.CreateClient();
+                // Importing the plan takes most of a minute, more when other tests run at the same time.
+                client.Timeout = TimeSpan.FromMinutes(5);
                 using var loaded = await LoadPlanAsync(client);
                 Assert.AreEqual(HttpStatusCode.OK, loaded.StatusCode);
                 var section = await FirstSectionWithActionAsync(client);

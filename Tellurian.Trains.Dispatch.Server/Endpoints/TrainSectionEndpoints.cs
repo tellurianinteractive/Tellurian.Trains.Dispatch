@@ -104,7 +104,7 @@ public static class TrainSectionEndpoints
         }
 
         // Publish event
-        await PublishEventAsync(eventService, actionContext, section, cancellationToken);
+        await eventService.PublishAsync(actionContext, cancellationToken);
 
         // Return the updated section
         var updatedActions = GetAllAvailableActions(broker, section);
@@ -187,7 +187,7 @@ public static class TrainSectionEndpoints
         }
 
         // Publish event
-        await PublishPassEventAsync(eventService, actionContext, section, passTarget, cancellationToken);
+        await eventService.PublishAsync(actionContext, cancellationToken);
 
         // Return the updated section
         var updatedActions = GetAllAvailableActions(broker, section);
@@ -202,69 +202,4 @@ public static class TrainSectionEndpoints
         broker.GetDispatchers()
             .SelectMany(d => broker.GetActionsFor(section, d))
             .DistinctBy(a => (a.Action, a.PassTarget?.Id));
-
-    private static async Task PublishEventAsync(
-        DispatchEventService eventService,
-        ActionContext actionContext,
-        TrainSection section,
-        CancellationToken cancellationToken)
-    {
-        var train = section.Departure.Train;
-        var affectedDispatcherIds = section.Dispatchers.Select(d => d.Id).ToList();
-
-        DispatchEvent evt = actionContext.IsTrainAction
-            ? new TrainStateChangedEvent
-            {
-                EventType = DispatchEventTypes.TrainStateChanged,
-                Timestamp = DateTimeOffset.UtcNow,
-                TrainSectionId = section.Id,
-                Train = train.ToDisplayString(),
-                Action = actionContext.Action.ToString(),
-                AffectedDispatcherIds = affectedDispatcherIds,
-                PreviousState = train.PreviousState?.ToString() ?? "Unknown",
-                NewState = train.State.ToString()
-            }
-            : new DispatchStateChangedEvent
-            {
-                EventType = DispatchEventTypes.DispatchStateChanged,
-                Timestamp = DateTimeOffset.UtcNow,
-                TrainSectionId = section.Id,
-                Train = train.ToDisplayString(),
-                Action = actionContext.Action.ToString(),
-                AffectedDispatcherIds = affectedDispatcherIds,
-                PreviousState = "Unknown", // Would need to track previous state
-                NewState = section.State.ToString()
-            };
-
-        await eventService.PublishAsync(evt, cancellationToken);
-    }
-
-    private static async Task PublishPassEventAsync(
-        DispatchEventService eventService,
-        ActionContext actionContext,
-        TrainSection section,
-        SignalControlledPlace passTarget,
-        CancellationToken cancellationToken)
-    {
-        var train = section.Departure.Train;
-        var affectedDispatcherIds = section.Dispatchers.Select(d => d.Id).ToList();
-        if (passTarget.ControlledByDispatcherId > 0)
-        {
-            affectedDispatcherIds.Add(passTarget.ControlledByDispatcherId);
-        }
-
-        var evt = new ControlPointPassedEvent
-        {
-            EventType = DispatchEventTypes.ControlPointPassed,
-            Timestamp = DateTimeOffset.UtcNow,
-            TrainSectionId = section.Id,
-            Train = train.ToDisplayString(),
-            Action = actionContext.Action.ToString(),
-            AffectedDispatcherIds = affectedDispatcherIds.Distinct().ToList(),
-            ControlPointName = passTarget.Name,
-            NewTrackStretchIndex = section.CurrentTrackStretchIndex
-        };
-
-        await eventService.PublishAsync(evt, cancellationToken);
-    }
 }

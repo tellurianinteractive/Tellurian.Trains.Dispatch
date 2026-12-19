@@ -226,6 +226,20 @@ public class TimetableBrokerDataProviderTests
         Assert.AreEqual(1, trains.Single().OperatingDay);
     }
 
+    [TestMethod]
+    [DataRow(TrainContent.Cargo, true)]
+    [DataRow(TrainContent.Passenger, false)]
+    [DataRow(TrainContent.Passenger | TrainContent.Cargo, false)]
+    [DataRow(TrainContent.None, false)]
+    public void ATrain_IsFreight_WhenItsCategoryCarriesCargoAndNoPassengers(TrainContent content, bool isFreight)
+    {
+        var category = new TrainCategory { Id = 1, Prefix = "T", Name = "Test", Content = content };
+
+        var train = new ModelTrain(1, category, 101).ToDispatchTrain();
+
+        Assert.AreEqual(isFreight, train.IsFreight);
+    }
+
     private static async Task<TimetableBrokerDataProvider> LoadAllAsync(ModelTimetable timetable)
     {
         var provider = new TimetableBrokerDataProvider(timetable);

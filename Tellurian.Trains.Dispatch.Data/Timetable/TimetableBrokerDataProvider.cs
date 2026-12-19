@@ -143,6 +143,16 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
         return _sections!;
     }
 
+    /// <summary>
+    /// The layout as the Timetable Planner draws it (the model's <c>TopologyDiagram</c>): automatically, with the
+    /// locations the planner has moved where they were put; null for a layout without track.
+    /// </summary>
+    public async Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        return _plan!.Timetable.ToLayoutMap();
+    }
+
     private static Plan PlanOf(ModelTimetable timetable) => new(timetable.Name, timetable);
 
     /// <summary>

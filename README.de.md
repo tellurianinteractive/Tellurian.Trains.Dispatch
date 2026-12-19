@@ -136,6 +136,41 @@ betrieben werden: der Triebfahrzeugführer ruft den Zugleiter an jeder Betriebss
 - Ein Zugleiter **mit eigenem Arbeitsplatz** hat eine eigene Seite unter den Fahrdienstleitern; einer, der auf einem
   besetzten Bahnhof sitzt, arbeitet auf dessen Seite.
 
+## Zugübersicht
+
+Die **Zugübersicht** zeigt, wo jeder aktive Zug ist, auf einer Karte der Anlage und in einer Liste. Ein Zug ist aktiv, sobald
+er besetzt ist, bis einige Minuten (Modellzeit) nach der Ankunft an seinem Zielbahnhof (`TrainOverview:MinutesShownAfterArrival`,
+normalerweise 10). Er ist entweder an einem Ort oder auf der Strecke zwischen zwei Orten, an denen Fahrdienstleiter ihn
+melden: Ein Zug von Gårdsjö nach Rotebro ist zuerst zwischen Gårdsjö und Tjärby und, nachdem er die Abzweigung Tjärby
+passiert hat, zwischen Tjärby und Rotebro.
+
+Die Karte ist die im Timetable Planner gezeichnete Topologie, mit den Fahrplanstrecken in ihren Farben. Eine oder mehrere
+Strecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl steht in der Adresse der
+Seite. In der Bibliothek liefert `broker.TrainPositionsAt` die Positionen. Ein Zug unterwegs hat einen Pfeil in seine Fahrtrichtung, auf der Strecke und auch an einem Ort unterwegs.
+
+## Simulator
+
+Mit `"Clock": { "Source": "Simulator" }` lässt der Server die Züge selbst abfertigen, um die Bahnhofsseiten und die
+Zugübersicht ohne Personal an jedem Bahnhof auszuprobieren. Die Uhr läuft `Simulator:Speed` mal schneller als die
+Echtzeit, normalerweise 10, und die Tasten in der Konsole des Servers funktionieren weiterhin: Leertaste pausiert, die
+Pfeiltasten verstellen die Zeit. An jedem Bahnhof erledigt ein simulierter Fahrdienstleiter, was nach dem Fahrplan fällig
+ist: besetzt Züge, bietet an, nimmt an, lässt abfahren, meldet Signale und Ankünfte, alles im Zugmeldebuch eingetragen. Er
+lehnt nie ab, widerruft, streicht oder bricht nie ab, und schickt nie einen Zug gegen einen anderen auf eingleisiger
+Strecke oder in einen Blockabschnitt, den ein vorausfahrender Zug nicht verlassen hat.
+
+| Einstellung | Normal | |
+|---|---|---|
+| `Simulator:Speed` | 10 | Wie viel schneller als Echtzeit die Uhr läuft. |
+| `Simulator:StationsLeftToPeople` | keine | Bahnhöfe, mit Kürzel oder Namen, die Menschen abfertigen; der Simulator wartet auf sie. |
+| `Simulator:DelayChance` | 0,2 | Die Wahrscheinlichkeit, dass ein Zug verspätet beginnt; die Hälfte, dass er auf einem Abschnitt Zeit verliert. |
+| `Simulator:MaxDelayMinutes` | 10 | Höchstens so viele Minuten beginnt ein Zug verspätet; auf der Strecke die Hälfte. |
+| `Simulator:FreightEarlyChance` | 0,3 | Die Wahrscheinlichkeit, dass ein Güterzug zu früh beginnt; Reisezüge sind nie zu früh. |
+| `Simulator:FreightMaxEarlyMinutes` | 10 | Höchstens so viele Minuten beginnt ein Güterzug zu früh; er bleibt so früh und hält an den Bahnhöfen so lange wie geplant. |
+| `Simulator:Seed` | keiner | Derselbe Wert ergibt dieselben Verspätungen. |
+| `Simulator:MinutesManningBeforeDeparture` | 15 | Wann ein Zug vor der Abfahrt besetzt wird. |
+| `Simulator:MinutesRequestingBeforeDeparture` | 5 | Wann ein Zug angeboten wird, bevor er abfahrbereit ist. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Wie lange ein verspäteter Zug mindestens an einem Bahnhof hält. |
+
 ## Kapazitätsmanagement
 
 Die Bibliothek erzwingt Kapazitätsbeschränkungen auf Streckenabschnittsebene:

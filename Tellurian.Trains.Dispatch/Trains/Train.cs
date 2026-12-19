@@ -21,6 +21,12 @@ namespace Tellurian.Trains.Dispatch.Trains
         public int? MaxLength { get; init; }
 
         /// <summary>
+        /// True for a freight train: it carries cargo and no passengers, as its category in the timetable says.
+        /// A freight train may run before its time where the line allows; a passenger train never departs early.
+        /// </summary>
+        public bool IsFreight { get; init; }
+
+        /// <summary>
         /// The operating day (or session) this train runs on, starting with 1.
         /// A train that runs on several days is one <see cref="Train"/> per day, each with its own state.
         /// </summary>

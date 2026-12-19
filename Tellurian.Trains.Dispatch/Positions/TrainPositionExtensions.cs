@@ -1,0 +1,125 @@
+using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Trains;
+
+namespace Tellurian.Trains.Dispatch.Positions;
+
+/// <summary>
+/// Where every active train is, from what dispatchers have marked.
+/// </summary>
+/// <remarks>
+/// A train is active from when it is manned until some time after it has arrived at its final destination.
+/// <list type="bullet">
+/// <item>A train manned with an earlier train of its duty (<see cref="Train.EarlierInDuty"/>) is active when the train
+/// before it in the duty has ended: until then its driver is on that train or an earlier one.</item>
+/// <item>A train starting at a station dispatched by phone, whose manning no one marks, is active when it leaves.</item>
+/// <item>A train canceled before it runs is not active; one canceled while it runs is so until it is cleared from the
+/// line.</item>
+/// <item>Where no one marks the arrival, as on a branch (<see cref="TrainSectionKind.OneDispatcherOutbound"/>) or at a
+/// last station between stations dispatched by phone, the train is taken to arrive as late as it was last marked.</item>
+/// </list>
+/// </remarks>
+public static class TrainPositionExtensions
+{
+    extension(IBroker broker)
+    {
+        /// <summary>The position of every active train, in no particular order.</summary>
+        /// <param name="now">The moment of operation, or null when the clock's time is not known: then a train is no
+        /// longer active once it has arrived at its final destination.</param>
+        /// <param name="activeAfterArrival">How long, in fast clock time, a train is active after it has arrived at its
+        /// final destination.</param>
+        public IReadOnlyList<TrainPosition> TrainPositionsAt(OperatingTime? now, TimeSpan activeAfterArrival)
+        {
+            var dayStart = broker.ScheduleStartTime;
+            var runs = broker.TrainSections
+                .GroupBy(section => section.Train.Id)
+                .ToDictionary(train => train.Key, train => new TrainRun([.. train.OrderBy(s => s.Departure.SequenceNumber)], now, dayStart));
+            return [.. runs.Values.Select(run => run.PositionAmong(runs, activeAfterArrival)).OfType<TrainPosition>()];
+        }
+    }
+
+    extension(TrainSection section)
+    {
+        /// <summary>
+        /// The places from the last one the train was marked at in this section, the last signal a dispatcher controls
+        /// that it has passed or else where it departed from, to the next one it will be marked at.
+        /// </summary>
+        public IReadOnlyList<OperationPlace> RouteToNextMarkedPlace
+        {
+            get
+            {
+                var places = section.Places;
+                var from = Math.Min(section.CurrentTrackStretchIndex, places.Count - 2);
+                while (from > 0 && !IsMarked(places[from])) from--;
+                var to = section.CurrentTrackStretchIndex + 1;
+                while (to < places.Count - 1 && !IsMarked(places[to])) to++;
+                return [.. places.Skip(from).Take(to - from + 1)];
+
+                static bool IsMarked(OperationPlace place) => place is SignalControlledPlace { ControlledBy: not null };
+            }
+        }
+    }
+
+    // A train's sections in the order it runs them, at a moment of operation.
+    private sealed class TrainRun(IReadOnlyList<TrainSection> sections, OperatingTime? now, TimeSpan dayStart)
+    {
+        // The latest section the train has departed in; null before it has left its first place.
+        private readonly TrainSection? _latest = sections.LastOrDefault(s => s.State is DispatchState.Departed or DispatchState.Arrived);
+
+        private Train Train => sections[0].Train;
+
+        private OperationPlace Destination => Train.Destination ?? sections[^1].To;
+
+        private bool IsArrivalUnmarked => _latest is { Kind: TrainSectionKind.OneDispatcherOutbound, State: DispatchState.Arrived };
+
+        // True when dispatchers have nothing more to mark for the train.
+        private bool IsFullyMarked =>
+            _latest is { State: DispatchState.Arrived } && sections.SkipWhile(s => s != _latest).Skip(1).All(s => s.IsOnlyByPhone);
+
+        // When the train arrives at its final destination, once fully marked: when its arrival was marked, or else the
+        // scheduled time plus how late it was last marked. Null when the clock's time was not known.
+        private TimeSpan? FinalArrival
+        {
+            get
+            {
+                if (_latest is null) return null;
+                var (marked, scheduled) = IsArrivalUnmarked
+                    ? (_latest.Departure.DepartedAt, _latest.ScheduledDepartureInPeriod(dayStart))
+                    : (_latest.Arrival.ArrivedAt, _latest.ScheduledArrivalInPeriod(dayStart));
+                return marked + (sections[^1].ScheduledArrivalInPeriod(dayStart) - scheduled);
+            }
+        }
+
+        // True when the train has arrived at its final destination, also when it cannot be told when.
+        private bool HasEnded => IsFullyMarked && !(now?.InPeriod(dayStart) < FinalArrival);
+
+        private bool IsActiveAfterArrival(TimeSpan activeAfterArrival) =>
+            now?.InPeriod(dayStart) - FinalArrival is { } sinceArrival && sinceArrival <= activeAfterArrival;
+
+        public TrainPosition? PositionAmong(IReadOnlyDictionary<int, TrainRun> runs, TimeSpan activeAfterArrival)
+        {
+            if (_latest is { State: DispatchState.Departed }) return Between(_latest.RouteToNextMarkedPlace);
+            if (Train.IsCanceledOrAborted) return null;
+            if (_latest is null) return IsMannedAmong(runs) ? At(Train.Origin ?? sections[0].From, sections[0].DepartureDelayAt(now, dayStart)) : null;
+            if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? At(sections[^1].To, _latest.ArrivalDelayAt(now, dayStart)) : null;
+            if (IsArrivalUnmarked) return Between(_latest.Places);
+            var next = sections.SkipWhile(s => s != _latest).Skip(1).FirstOrDefault();
+            return At(_latest.To, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next) };
+        }
+
+        // The first place the train comes to in the section, after the one it departs from.
+        private static OperationPlace NextPlaceIn(TrainSection section) => section.Places.Count > 1 ? section.Places[1] : section.To;
+
+        private bool IsMannedAmong(IReadOnlyDictionary<int, TrainRun> runs) =>
+            Train.State is TrainState.Manned or TrainState.Running ||
+            Train.IsMannedByDuty &&
+            Train.EarlierInDuty.LastOrDefault(earlier => earlier.IsNotCancelledOrAborted) is { } before &&
+            runs.TryGetValue(before.Id, out var run) && run.HasEnded;
+
+        private TrainAtPlace At(OperationPlace place, TimeSpan? delay) =>
+            new() { Train = Train, Destination = Destination, Delay = delay, Place = place };
+
+        private TrainBetweenPlaces Between(IReadOnlyList<OperationPlace> route) =>
+            new() { Train = Train, Destination = Destination, Delay = _latest?.ArrivalDelayAt(now, dayStart), Route = route };
+    }
+}

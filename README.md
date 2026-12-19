@@ -137,6 +137,39 @@ In the Timetable Planner, a line of unmanned locations, typically a branch, can 
 - A train controller **at a desk of its own** has a page of its own among the dispatchers; one sitting at a manned
   station works from that station's page.
 
+## Train Overview
+
+The **Train overview** shows where every active train is, on a map of the layout and in a list. A train is active from when
+it is manned until some fast clock minutes after it has arrived at its final destination (`TrainOverview:MinutesShownAfterArrival`,
+10 by default). It is either at a place, or on the line between two places where dispatchers mark it: a train from Gårdsjö
+to Rotebro is first between Gårdsjö and Tjärby, and when it has passed the junction Tjärby, between Tjärby and Rotebro.
+
+The map is the topology drawn in the Timetable Planner, with its timetable stretches in their colours. One or several
+stretches can be chosen, and then only they and the trains on them are shown; the choice is in the page address. In the
+library, `broker.TrainPositionsAt` gives the positions. A train on its way has an arrow the way it goes, on the line and also at a place along its run.
+
+## Simulator
+
+With `"Clock": { "Source": "Simulator" }` the server dispatches by itself, to try out the station pages and the train
+overview without people at every station. The clock runs at `Simulator:Speed` times real time, 10 by default, and keys in
+the server's console still work: Space pauses, the arrow keys step the time. At each station a simulated dispatcher does
+what is due by the timetable: mans trains, requests, accepts, departs, passes signals and marks arrivals, all entered in
+the train register. It never rejects, revokes, cancels or aborts, and never sends a train against another on a single
+track or into a block a train ahead has not left.
+
+| Setting | Default | |
+|---|---|---|
+| `Simulator:Speed` | 10 | How many times faster than real time the clock runs. |
+| `Simulator:StationsLeftToPeople` | none | Stations, by signature or name, that people dispatch; the simulator waits for them. |
+| `Simulator:DelayChance` | 0.2 | The chance that a train starts late; half of it that it loses time on a section of the line. |
+| `Simulator:MaxDelayMinutes` | 10 | The most a train starts late; on the line, half of it. |
+| `Simulator:FreightEarlyChance` | 0.3 | The chance that a freight train starts early; passenger trains are never early. |
+| `Simulator:FreightMaxEarlyMinutes` | 10 | The most a freight train starts early; it keeps as early, standing its scheduled time at the stations. |
+| `Simulator:Seed` | none | The same seed gives the same delays. |
+| `Simulator:MinutesManningBeforeDeparture` | 15 | When a train is manned before it departs. |
+| `Simulator:MinutesRequestingBeforeDeparture` | 5 | When a train is requested before it is ready to depart. |
+| `Simulator:MinimumMinutesAtStation` | 1 | The least a late train stands at a station. |
+
 ## Capacity Management
 
 The library enforces capacity constraints at the TrackStretch level:

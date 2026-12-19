@@ -375,3 +375,6 @@ tmpclaude-*
 
 # Setup made on the start page of the dispatch server (its plan databases are *.db).
 Tellurian.Trains.Dispatch.Server/Data/setup.json
+
+# The train register of the local server's setup folder (what was dispatched while trying it out).
+Tellurian.Trains.Dispatch.Server/Data/State/

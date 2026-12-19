@@ -122,4 +122,10 @@
   <data name="Register_undotrainstate" xml:space="preserve"><value>Ångrat</value></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} klareras per telefon</value></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} klareras med surfplatta igen</value></data>
+  <data name="TrainOverview" xml:space="preserve"><value>Tågöversikt</value></data>
+  <data name="WholeLayout" xml:space="preserve"><value>Hela anläggningen</value></data>
+  <data name="TimetableStretches" xml:space="preserve"><value>Tidtabellssträckor</value></data>
+  <data name="TrainWhere" xml:space="preserve"><value>Var</value></data>
+  <data name="TrainDestination" xml:space="preserve"><value>Slutstation</value></data>
+  <data name="NoActiveTrains" xml:space="preserve"><value>Inga tåg är bemannade eller i trafik här.</value></data>
 </root>

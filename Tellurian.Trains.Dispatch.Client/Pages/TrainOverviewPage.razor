@@ -1,0 +1,181 @@
+@page "/trains"
+@implements IAsyncDisposable
+@inject IDispatchApi Api
+@inject IJSRuntime JS
+@inject ILogger<DispatchEvents> EventsLogger
+@inject NavigationManager Navigation
+@inject Texts T
+
+@* Where every active train is, on a map of the timetable stretches chosen and in a list, as the server lays it out.
+   The stretches are in the page address. Server-sent events tell when something has changed; the page then reloads. *@
+
+<PageTitle>@T["TrainOverview"]</PageTitle>
+
+@if (_overview is null)
+{
+    <p class="message @(_failed ? "error" : null)" role="@(_failed ? "alert" : null)">@(_failed ? T["LoadFailed"] : T["Loading"])</p>
+}
+else
+{
+    <header class="station-header">
+        <h1>@T["TrainOverview"]</h1>
+        @if (_overview.Clock is { } clock)
+        {
+            <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
+                @if (clock.Day is not null)
+                {
+                    <span>@(clock.Day):</span>
+                }
+                <strong>@clock.Time</strong>
+                <span class="visually-hidden">@clock.State</span>
+            </span>
+        }
+        @if (_live is { } live)
+        {
+            <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
+        }
+        <a class="change-station" href="">@T["Stations"]</a>
+    </header>
+
+    @if (_overview.Stretches.Count > 0)
+    {
+        <nav class="views stretches" aria-label="@T["TimetableStretches"]">
+            @foreach (var stretch in _overview.Stretches)
+            {
+                <a class="@(stretch.IsSelected ? "active" : null)" href="@HrefFor(stretch)" aria-current="@(stretch.IsSelected ? "true" : null)">
+                    @if (stretch.Color is not null)
+                    {
+                        <span class="stretch-color" style="background: @stretch.Color"></span>
+                    }
+                    @stretch.Text
+                </a>
+            }
+        </nav>
+    }
+
+    @if (_overview.Map is { } map)
+    {
+        <TrainMapView Map="map" Label="@T["TrainOverview"]" />
+    }
+
+    <section class="train-list overview">
+        @if (_overview.Rows.Count == 0)
+        {
+            <p class="message">@T["NoActiveTrains"]</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th class="train">@T["Train"]</th>
+                        <th class="where">@T["TrainWhere"]</th>
+                        <th class="destination">@T["TrainDestination"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _overview.Rows)
+                    {
+                        <tr @key="row.Key" class="@(row.IsDelayed ? "delayed" : null)">
+                            <td class="train">@row.Train</td>
+                            <td class="where @(row.IsOnLine ? "on-line" : null)">
+                                @row.Where
+                                <Notes Texts="row.Notes" />
+                            </td>
+                            <td class="destination">@row.Destination</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private const string StretchesQueryName = "stretches";
+
+    private readonly CancellationTokenSource _cancellation = new();
+    private DispatchEvents _events = null!;
+    private TrainOverviewDisplayData? _overview;
+    private bool _failed;
+    private bool? _live; // Null until the stream of events has been opened or lost.
+    private bool _isOpened;
+    private bool _refreshing;
+    private bool _refreshPending;
+
+    [SupplyParameterFromQuery(Name = StretchesQueryName)]
+    public string? Stretches { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _events = new DispatchEvents(JS, EventsLogger);
+        _events.Changed += OnChangedAsync;
+        _events.ConnectionChanged += OnConnectionChangedAsync;
+    }
+
+    // Also when other stretches are chosen, which changes the page address.
+    protected override async Task OnParametersSetAsync()
+    {
+        await RefreshAsync();
+        if (_overview is null || _isOpened) return;
+        _isOpened = true;
+        await _events.OpenAsync(_overview.Events, _cancellation.Token);
+    }
+
+    private string HrefFor(StretchChoiceData stretch) => Navigation.GetUriWithQueryParameter(StretchesQueryName, stretch.Value);
+
+    // Reloads the overview. Changes that come while it is loading are taken in one more load afterwards.
+    private async Task RefreshAsync()
+    {
+        if (_refreshing)
+        {
+            _refreshPending = true;
+            return;
+        }
+        _refreshing = true;
+        try
+        {
+            do
+            {
+                _refreshPending = false;
+                try
+                {
+                    await T.LoadAsync(_cancellation.Token);
+                    _overview = await Api.GetTrainOverviewAsync(Stretches, _cancellation.Token);
+                    _failed = false;
+                }
+                catch (HttpRequestException)
+                {
+                    _failed = _overview is null;
+                }
+                catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+                {
+                    return; // The page is closed.
+                }
+            }
+            while (_refreshPending);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+        StateHasChanged();
+    }
+
+    private Task OnChangedAsync() => InvokeAsync(RefreshAsync);
+
+    private Task OnConnectionChangedAsync(bool isLive) => InvokeAsync(() =>
+    {
+        _live = isLive;
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _events.Changed -= OnChangedAsync;
+        _events.ConnectionChanged -= OnConnectionChangedAsync;
+        await _cancellation.CancelAsync();
+        await _events.DisposeAsync();
+        _cancellation.Dispose();
+    }
+}

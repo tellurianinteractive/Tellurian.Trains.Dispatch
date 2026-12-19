@@ -22,6 +22,22 @@ public sealed class ManualClockTests
         Assert.AreEqual(new ClockReading(ClockTime.InSession(1, new TimeSpan(5, 0, 0)), ClockState.Stopped), _time.Reading);
 
     [TestMethod]
+    public void AfterARestart_TheClockStartsStopped_WhereDispatchingHadComeTo()
+    {
+        _clock.StartAt(DayStart, new OperatingTime(2, new TimeSpan(11, 50, 0)));
+
+        Assert.AreEqual(new ClockReading(ClockTime.InSession(2, new TimeSpan(11, 50, 0)), ClockState.Stopped), _time.Reading);
+    }
+
+    [TestMethod]
+    public void AfterARestart_InTheNight_TheClockIsOnTheDayAfter()
+    {
+        _clock.StartAt(DayStart, new OperatingTime(1, new TimeSpan(1, 30, 0)));
+
+        Assert.AreEqual(ClockTime.InSession(2, new TimeSpan(1, 30, 0)), _time.Reading.Time, "01:30 of operating day 1 is in the night after it.");
+    }
+
+    [TestMethod]
     public void ASteppedClock_PushesItsNewTime()
     {
         _clock.Step(TimeSpan.FromMinutes(10));

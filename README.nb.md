@@ -133,6 +133,38 @@ I Timetable Planner kan en strekning med ubemannede driftssteder, oftest en side
 - En togleder **ved eget bord** har sin egen side blant togekspeditørene; en som sitter på en bemannet stasjon,
   arbeider fra stasjonens side.
 
+## Togoversikt
+
+**Togoversikten** viser hvor hvert aktive tog er, på et kart over anlegget og i en liste. Et tog er aktivt fra det bemannes
+til noen minutter (hurtigklokketid) etter at det har ankommet endestasjonen (`TrainOverview:MinutesShownAfterArrival`,
+normalt 10). Det er enten på et sted eller på linjen mellom to steder der togekspeditører markerer det: et tog fra Gårdsjö
+til Rotebro er først mellom Gårdsjö og Tjärby, og når det har passert forgreningen Tjärby, mellom Tjärby og Rotebro.
+
+Kartet er topologien tegnet i Timetable Planner, med rutestrekningene i sine farger. Én eller flere strekninger kan velges,
+og da vises bare de og togene på dem; valget står i sidens adresse. I biblioteket gir `broker.TrainPositionsAt` posisjonene. Et tog på vei har en pil i den retningen det kjører, på linjen og også på et sted underveis.
+
+## Simulator
+
+Med `"Clock": { "Source": "Simulator" }` ekspederer serveren selv, så stasjonssidene og togoversikten kan prøves uten folk
+på hver stasjon. Klokken går `Simulator:Speed` ganger raskere enn virkelig tid, normalt 10, og tastene i serverens konsoll
+virker fortsatt: mellomrom pauser, piltastene flytter tiden. På hver stasjon gjør en simulert togekspeditør det som er
+tid for etter ruteplanen: bemanner tog, ber om, aksepterer, avsender, passerer signaler og melder ankomster, alt ført inn
+i togregisteret. Den avviser, tilbakekaller, innstiller og avbryter aldri, og sender aldri et tog mot et annet på enkeltspor
+eller inn i en blokkstrekning som et tog foran ikke har forlatt.
+
+| Innstilling | Normalt | |
+|---|---|---|
+| `Simulator:Speed` | 10 | Hvor mange ganger raskere enn virkelig tid klokken går. |
+| `Simulator:StationsLeftToPeople` | ingen | Stasjoner, med signatur eller navn, som folk ekspederer; simulatoren venter på dem. |
+| `Simulator:DelayChance` | 0,2 | Sjansen for at et tog starter forsinket; halvparten for at det taper tid på en strekning. |
+| `Simulator:MaxDelayMinutes` | 10 | Høyst så mange minutter starter et tog forsinket; på strekningen halvparten. |
+| `Simulator:FreightEarlyChance` | 0,3 | Sjansen for at et godstog starter før tiden; persontog er aldri før tiden. |
+| `Simulator:FreightMaxEarlyMinutes` | 10 | Høyst så mange minutter starter et godstog før tiden; det forblir så tidlig og står sin planlagte tid på stasjonene. |
+| `Simulator:Seed` | ingen | Samme verdi gir de samme forsinkelsene. |
+| `Simulator:MinutesManningBeforeDeparture` | 15 | Når et tog bemannes før avgang. |
+| `Simulator:MinutesRequestingBeforeDeparture` | 5 | Når det bes om et tog før det er klart til avgang. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Det minste et forsinket tog står på en stasjon. |
+
 ## Kapasitetshåndtering
 
 Biblioteket håndhever kapasitetsbegrensninger på sporstrekningsnivå:

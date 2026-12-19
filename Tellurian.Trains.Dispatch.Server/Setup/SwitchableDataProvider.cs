@@ -28,4 +28,5 @@ internal sealed class SwitchableDataProvider(IBrokerDataProvider initial, string
     public Task<TimeSpan> GetScheduleStartTimeAsync(CancellationToken cancellationToken = default) => _current.GetScheduleStartTimeAsync(cancellationToken);
     public Task<DayOfWeek> GetFirstSessionWeekdayAsync(CancellationToken cancellationToken = default) => _current.GetFirstSessionWeekdayAsync(cancellationToken);
     public Task<IEnumerable<TrainSectionDefinition>> GetTrainSectionsAsync(CancellationToken cancellationToken = default) => _current.GetTrainSectionsAsync(cancellationToken);
+    public Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default) => _current.GetLayoutMapAsync(cancellationToken);
 }

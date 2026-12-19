@@ -22,12 +22,24 @@ public sealed class ManualClock(ITime time)
     /// Sets the clock, stopped, to the start of the first session: day 1 at <paramref name="dayStart"/>.
     /// </summary>
     /// <param name="dayStart">The time of day each session starts at.</param>
-    public void StartAt(TimeSpan dayStart)
+    public void StartAt(TimeSpan dayStart) => StartAt(dayStart, Earliest + dayStart);
+
+    /// <summary>
+    /// Sets the clock, stopped, to a moment of operation: as after a restart, to where dispatching had come to.
+    /// The clock's day changes at midnight, the operating day at <paramref name="dayStart"/>: a time before it is in the
+    /// night after the operating day.
+    /// </summary>
+    /// <param name="dayStart">The time of day each session starts at.</param>
+    /// <param name="resumeAt">The moment of operation; not before day 1 at 00:00.</param>
+    public void StartAt(TimeSpan dayStart, OperatingTime resumeAt) =>
+        StartAt(dayStart, TimeSpan.FromDays(resumeAt.TimeOfDay < dayStart ? resumeAt.OperatingDay + 1 : resumeAt.OperatingDay) + resumeAt.TimeOfDay);
+
+    private void StartAt(TimeSpan dayStart, TimeSpan time)
     {
         lock (_lock)
         {
             _dayStart = dayStart;
-            Time = Earliest + dayStart;
+            Time = time < Earliest ? Earliest : time;
             State = ClockState.Stopped;
         }
         Push(pushState: true);

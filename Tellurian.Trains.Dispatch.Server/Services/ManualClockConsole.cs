@@ -4,8 +4,10 @@ using Tellurian.Trains.Dispatch.Server.Setup;
 namespace Tellurian.Trains.Dispatch.Server.Services;
 
 // The manual clock ("Clock": { "Source": "Manual" }), stepped with keys in the console the server runs in, for trying
-// out the GUI without a real clock. It starts at the plan's first session and start time, also after a plan is uploaded.
-internal sealed partial class ManualClockConsole(ManualClock clock, IBroker broker, PlanSetupService setup, ILogger<ManualClockConsole> logger) : BackgroundService
+// out the GUI without a real clock. It starts at the plan's first session and start time, also after a plan is uploaded,
+// or after a restart at the latest time in the train register;
+// running there when used by the simulator, which makes it run.
+internal sealed partial class ManualClockConsole(ManualClock clock, IBroker broker, PlanSetupService setup, ManualClockStart start, ILogger<ManualClockConsole> logger) : BackgroundService
 {
     private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan TenMinutes = TimeSpan.FromMinutes(10);
@@ -41,9 +43,15 @@ internal sealed partial class ManualClockConsole(ManualClock clock, IBroker brok
         }
     }
 
+    // At the plan's start, or after a restart where dispatching had come to: the latest time in the train register, so
+    // that the clock is never before what has been done. A plan loaded clears the register, and starts at its start.
     private void StartAtThePlan()
     {
-        clock.StartAt(broker.ScheduleStartTime);
+        var dayStart = broker.ScheduleStartTime;
+        var latest = broker.Register.Select(entry => entry.At).OfType<OperatingTime>().MaxBy(at => at.InPeriod(dayStart));
+        if (latest is null) clock.StartAt(dayStart);
+        else clock.StartAt(dayStart, latest);
+        if (start.IsRunning) clock.StartOrStop();
         LogTime();
     }
 
@@ -77,3 +85,6 @@ internal sealed partial class ManualClockConsole(ManualClock clock, IBroker brok
     [LoggerMessage(Level = LogLevel.Warning, Message = "The manual clock cannot read keys, since the console input is redirected; it stays at the plan's start.")]
     private partial void LogNoKeys();
 }
+
+// Whether the manual clock is running when it starts at the plan: only when something makes it run, as the simulator does.
+internal sealed record ManualClockStart(bool IsRunning);

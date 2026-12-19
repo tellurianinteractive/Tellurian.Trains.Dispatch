@@ -122,4 +122,10 @@
   <data name="Register_undotrainstate" xml:space="preserve"><value>Rückgängig gemacht</value></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} per Telefon abgefertigt</value></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} wieder mit Tablet abgefertigt</value></data>
+  <data name="TrainOverview" xml:space="preserve"><value>Zugübersicht</value></data>
+  <data name="WholeLayout" xml:space="preserve"><value>Gesamte Anlage</value></data>
+  <data name="TimetableStretches" xml:space="preserve"><value>Fahrplanstrecken</value></data>
+  <data name="TrainWhere" xml:space="preserve"><value>Wo</value></data>
+  <data name="TrainDestination" xml:space="preserve"><value>Zielbahnhof</value></data>
+  <data name="NoActiveTrains" xml:space="preserve"><value>Hier sind keine Züge besetzt oder unterwegs.</value></data>
 </root>

@@ -163,7 +163,9 @@ public static class TimetableConversionExtensions
             return new DispatchTrain(company, identity)
             {
                 Id = 0, // Auto-generate
-                MaxLength = modelTrain.Length.Meters is double meters ? (int)Math.Round(meters) : null
+                MaxLength = modelTrain.Length.Meters is double meters ? (int)Math.Round(meters) : null,
+                // The model's rule; a train that is both a cargo and a passenger train is a passenger train.
+                IsFreight = modelTrain.IsCargo && !modelTrain.IsPassenger,
             };
         }
     }

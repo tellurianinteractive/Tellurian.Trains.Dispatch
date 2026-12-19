@@ -11,6 +11,7 @@ namespace Tellurian.Trains.Dispatch.Client.Services;
 internal sealed class DispatchApi(HttpClient http) : IDispatchApi
 {
     private const string DispatchersPath = "api/v1/dispatchers";
+    private const string OverviewPath = "api/v1/trains/overview";
     private const string SetupPath = "api/v1/setup";
     private const long MaxPlanFileSize = 50 * 1024 * 1024;
 
@@ -37,6 +38,14 @@ internal sealed class DispatchApi(HttpClient http) : IDispatchApi
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync(DispatchJsonContext.Default.TrainRegisterDisplayData, cancellationToken);
+    }
+
+    // Where every active train is: stretches is the ids of the timetable stretches to show, null for the whole layout.
+    public async Task<TrainOverviewDisplayData> GetTrainOverviewAsync(string? stretches, CancellationToken cancellationToken = default)
+    {
+        var query = string.IsNullOrEmpty(stretches) ? string.Empty : $"?stretches={Uri.EscapeDataString(stretches)}";
+        return await http.GetFromJsonAsync($"{OverviewPath}{query}", DispatchJsonContext.Default.TrainOverviewDisplayData, cancellationToken)
+            ?? throw new HttpRequestException("The server gave no overview of trains.");
     }
 
     public async Task<TextsData> GetTextsAsync(string path, CancellationToken cancellationToken = default) =>

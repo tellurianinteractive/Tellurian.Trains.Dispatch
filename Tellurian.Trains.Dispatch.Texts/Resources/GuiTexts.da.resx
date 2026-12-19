@@ -122,4 +122,10 @@
   <data name="Register_undotrainstate" xml:space="preserve"><value>Fortrudt</value></data>
   <data name="Register_byphone" xml:space="preserve"><value>{0} ekspederes pr. telefon</value></data>
   <data name="Register_bytablet" xml:space="preserve"><value>{0} ekspederes med tablet igen</value></data>
+  <data name="TrainOverview" xml:space="preserve"><value>Togoversigt</value></data>
+  <data name="WholeLayout" xml:space="preserve"><value>Hele anlægget</value></data>
+  <data name="TimetableStretches" xml:space="preserve"><value>Køreplansstrækninger</value></data>
+  <data name="TrainWhere" xml:space="preserve"><value>Hvor</value></data>
+  <data name="TrainDestination" xml:space="preserve"><value>Endestation</value></data>
+  <data name="NoActiveTrains" xml:space="preserve"><value>Ingen tog er bemandet eller kører her.</value></data>
 </root>

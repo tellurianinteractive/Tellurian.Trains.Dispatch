@@ -70,7 +70,17 @@ dispatching by pushing time to it (`Tellurian.Trains.Dispatch.Server.Tests`). `C
 follows the Tellurian Fastclock's SSE events (`FastclockSource`, with the `Tellurian.Trains.MeetingApp.Contracts`
 `ClockEventsFollower`, which reconnects; `FastclockEventPusher` maps game time with its session or weekday, and state), the clock from `Clock:ServerUrl`/
 `Clock:Name` or else the one set on the start page. `ManualClock` is a source stepped by hand, from keys in the server's console when
-`"Clock": { "Source": "Manual" }` (on in Development), for trying out the GUI.
+`"Clock": { "Source": "Manual" }` (on in Development), for trying out the GUI. It starts at the plan's start, or after a
+restart at the latest time in the train register, so it is never before what has been done.
+`"Clock": { "Source": "Simulator" }` is that clock running by itself at `Simulator:Speed` (10 by default), with simulated
+dispatchers (`Server/Simulation`, `DispatchSimulator`, `SimulatorSettings`) at every station not in
+`Simulator:StationsLeftToPeople`: each fast minute they do what is due by the timetable (man, request, accept, depart,
+pass, arrive, through `IBroker.ExecuteAsync`, so in the register), never what a person must decide, with random delays.
+Passenger trains are never early; freight trains (`Train.IsFreight`, from the model's `IsCargo && !IsPassenger`) may
+start early and keep as early, standing their scheduled time at stations; a late train shortens its stand.
+The model does not stop a departure onto an occupied line, so the simulator keeps trains apart itself: no train against
+another on a single track, none into a block a train ahead has not left. A train has ended when all its sections are
+arrived: nothing sets `TrainState.Completed`.
 Which trains a dispatcher is shown is decided from the **clock's operating day and time** (`OperatingTime`,
 `IBroker.OperatingTimeFrom`): every delayed train (scheduled before now and still to be dispatched, any day) and the
 trains ahead (`max`: 10 by default, or 20, 30 or all as chosen on the station page) in each pane, arrivals and
@@ -139,6 +149,17 @@ section before, less the time to stand); a station's page shows it in whole minu
 Each station's page links to its register (`/api/v1/dispatchers/{id}/register`, `TrainRegisterDisplayData`).
 The broker is not thread-safe: every request that changes it or reads it for a page, and loading a plan, holds the
 server's `BrokerLock`, so actions are done one at a time.
+
+### The train overview
+Where every active train is (`Positions/`, `broker.TrainPositionsAt(now, activeAfterArrival)`), derived from the states
+and never recorded: `TrainAtPlace` (with the place it goes to `Next` while on its way, for the map's arrow) or `TrainBetweenPlaces`, the latter between places a dispatcher marks (where the train
+departed or last passed a controlled signal, and the next), with the unmarked places in its `Route`. Active is from manned
+until some fast minutes after the final arrival (`TrainOverview:MinutesShownAfterArrival`). A train manned by its duty is
+active when the duty's train before it has ended; one starting at a phone station when it leaves; one canceled on the line
+until it is cleared. Where no one marks the arrival (OneDispatcherOutbound) it is taken to arrive as late as it departed.
+The map is the model's `TopologyDiagram` (`Tellurian.Trains.Models.Timetables`, shared with the Planner), given by
+`IBrokerDataProvider.GetLayoutMapAsync` as a `LayoutMap`; the server places the trains on it (`TrainMapLayout`) and
+filters map and list by the chosen timetable stretches (`ShownStretches`), at `/api/v1/trains/overview?stretches=1,5`.
 
 ## Architecture Patterns
 
