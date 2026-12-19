@@ -144,10 +144,11 @@ normalerweise 10). Er ist entweder an einem Ort oder auf der Strecke zwischen zw
 melden: Ein Zug von Gårdsjö nach Rotebro ist zuerst zwischen Gårdsjö und Tjärby und, nachdem er die Abzweigung Tjärby
 passiert hat, zwischen Tjärby und Rotebro.
 
-Ein Bahnhof ist ein Kasten mit seinen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
+Ein Bahnhof ist ein Kasten mit seinen planmäßigen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
 grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Das Gleis, auf dem ein Zug
 ankommt, ist rot, sobald er abfährt. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er zu spät (`+5`) oder
-zu früh (`−2`) ist.
+zu früh (`−2`) ist. Der Plan ist so groß, wie das Fenster es zulässt,
+und kann mit den Zoomtasten vergrößert werden.
 
 Eine oder mehrere der Fahrplanstrecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl
 steht in der Adresse der Seite. In der Bibliothek liefert `broker.TrainPositionsAt` die Positionen und `broker.TrackUsesAt`

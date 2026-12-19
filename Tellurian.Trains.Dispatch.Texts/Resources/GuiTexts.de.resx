@@ -126,4 +126,7 @@
   <data name="WholeLayout" xml:space="preserve"><value>Gesamte Anlage</value></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Fahrplanstrecken</value></data>
   <data name="NoTrack" xml:space="preserve"><value>Der Fahrplan enthält keine Gleise zum Anzeigen.</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Vergrößern</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Verkleinern</value></data>
+  <data name="ZoomShowAll" xml:space="preserve"><value>Alles zeigen</value></data>
 </root>

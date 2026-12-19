@@ -126,4 +126,7 @@
   <data name="WholeLayout" xml:space="preserve"><value>Hele anlegget</value></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Rutestrekninger</value></data>
   <data name="NoTrack" xml:space="preserve"><value>Ruteplanen har ingen spor å vise.</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zoom inn</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zoom ut</value></data>
+  <data name="ZoomShowAll" xml:space="preserve"><value>Vis alt</value></data>
 </root>

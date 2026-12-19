@@ -126,4 +126,7 @@
   <data name="WholeLayout" xml:space="preserve"><value>Whole layout</value><comment>Choice in the overview: show the whole layout, not only some timetable stretches.</comment></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Timetable stretches</value><comment>Label of the choices of timetable stretches in the overview.</comment></data>
   <data name="NoTrack" xml:space="preserve"><value>The timetable has no track to show.</value><comment>In the overview, when the layout has no track to draw.</comment></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value><comment>Button in the overview: enlarge the diagram.</comment></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value><comment>Button in the overview: make the diagram smaller.</comment></data>
+  <data name="ZoomShowAll" xml:space="preserve"><value>Show all</value><comment>Button in the overview: the size where the whole diagram is seen.</comment></data>
 </root>

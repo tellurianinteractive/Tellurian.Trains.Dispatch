@@ -92,6 +92,9 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
     - both are published on nuget.org. Other styles can be added later.
 18. **Line track before the traffic side is built.** Until step 8, the line track a train uses on double track follows from the default side of the country. Across a border between sides, trains keep the side of the other country until they reach the layout's default country: at Värnamo right-hand from Skovborg to Lekby, left-hand from Lekby to Nättelund.
 19. **Places no dispatcher marks** (e.g. Tjärby between Gårdsjö and Rotebro). The tracks a train runs through there follow the block they are in: green when the block is, red when it is occupied, and released with it.
+20. **Scheduled tracks only.** The Dispatch overview shows only the station tracks trains are planned to use (`IsScheduled`).
+21. **The overview fits the window.** The whole diagram is seen without scrolling, and can be enlarged with zoom buttons.
+22. **Direction arrow.** A train number has an arrow the way the train goes, at stations and between them.
 
 ---
 

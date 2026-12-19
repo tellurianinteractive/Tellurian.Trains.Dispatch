@@ -140,9 +140,10 @@ det bemannas tills några minuter (snabbklocktid) efter att det ankommit till si
 normalt 10). Det är antingen på en plats eller på linjen mellan två platser där tågklarerare markerar det: ett tåg från
 Gårdsjö till Rotebro är först mellan Gårdsjö och Tjärby, och när det passerat förgreningen Tjärby, mellan Tjärby och Rotebro.
 
-En station är en ruta med sina spår, placerad som i Timetable Planner men med plats för tågnummer. Spår är gröna när de är
+En station är en ruta med sina schemalagda spår, placerad som i Timetable Planner men med plats för tågnummer. Spår är gröna när de är
 klarerade för ett tåg, röda där ett tåg är, och grå när de är lediga. Spåret som ett tåg ankommer till är rött från det att
-tåget avgår. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det är sent (`+5`) eller tidigt (`−2`).
+tåget avgår. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det är sent (`+5`) eller tidigt (`−2`). Planen är så stor som
+fönstret tillåter och kan förstoras med zoomknapparna.
 
 En eller flera av tidtabellssträckorna kan väljas, och då visas bara de och tågen på dem; valet finns i sidans adress. I
 biblioteket ger `broker.TrainPositionsAt` positionerna och `broker.TrackUsesAt` de spår som används.

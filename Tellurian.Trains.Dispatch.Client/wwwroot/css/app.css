@@ -203,16 +203,36 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
 .register-heading { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--muted); }
 .train-list.register td.between, .train-list.register td.by { white-space: nowrap; }
 
-/* The overview of trains: a diagram on the dark background it is drawn for, scrolled when the screen is small. */
-.stretches { margin-bottom: 1rem; flex-wrap: wrap; }
+/* The overview of trains: it has the whole window, and the diagram all that is left below the header and the choices,
+   so that everything is seen without scrolling. It is on the dark background it is drawn for. */
+.overview-page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .5rem;
+    background: var(--background);
+}
+.overview-page .station-header { margin: 0; gap: .25rem 1.25rem; }
+.overview-page h1 { font-size: 1.2rem; }
+.stretches { flex-wrap: wrap; }
+.stretches a { padding: .25rem .6rem; font-size: .9rem; }
 .stretch-color { display: inline-block; margin-right: .4rem; width: .8rem; height: .8rem; border: 1px solid #ffffff; border-radius: 50%; vertical-align: -.05rem; }
 .train-diagram {
-    overflow-x: auto;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     background: #1a1a1a;
     border: 1px solid var(--border);
     border-radius: .5rem;
 }
-.train-diagram svg { display: block; }
+/* All of it is seen at zoom 1, and it is scrolled when enlarged. */
+.train-diagram > div { width: calc(100% * var(--zoom)); height: calc(100% * var(--zoom)); }
+.train-diagram svg { display: block; height: 100%; margin: auto; }
+.zoom { display: inline-flex; gap: .25rem; }
+.zoom button { min-width: 2.4rem; padding: .25rem .6rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; cursor: pointer; }
+.zoom button:disabled { color: var(--muted); cursor: default; }
 
 .train-lists { display: grid; gap: 1rem; }
 /* Three panes side by side on a tablet in landscape, down to an iPad mini (1133 px). */

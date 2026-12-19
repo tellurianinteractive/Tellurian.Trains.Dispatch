@@ -17,50 +17,62 @@
 }
 else
 {
-    <header class="station-header">
-        <h1>@T["TrainOverview"]</h1>
-        @if (_overview.Clock is { } clock)
-        {
-            <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
-                @if (clock.Day is not null)
-                {
-                    <span>@(clock.Day):</span>
-                }
-                <strong>@clock.Time</strong>
-                <span class="visually-hidden">@clock.State</span>
-            </span>
-        }
-        @if (_live is { } live)
-        {
-            <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
-        }
-        <a class="change-station" href="">@T["Stations"]</a>
-    </header>
-
-    @if (_overview.Stretches.Count > 0)
-    {
-        <nav class="views stretches" aria-label="@T["TimetableStretches"]">
-            @foreach (var stretch in _overview.Stretches)
+    <div class="overview-page">
+        <header class="station-header">
+            <h1>@T["TrainOverview"]</h1>
+            @if (_overview.Clock is { } clock)
             {
-                <a class="@(stretch.IsSelected ? "active" : null)" href="@HrefFor(stretch)" aria-current="@(stretch.IsSelected ? "true" : null)">
-                    @if (stretch.Color is not null)
+                <span class="clock @(clock.IsRunning ? "running" : "stopped")" title="@clock.State">
+                    @if (clock.Day is not null)
                     {
-                        <span class="stretch-color" style="background: @stretch.Color"></span>
+                        <span>@(clock.Day):</span>
                     }
-                    @stretch.Text
-                </a>
+                    <strong>@clock.Time</strong>
+                    <span class="visually-hidden">@clock.State</span>
+                </span>
             }
-        </nav>
-    }
+            @if (_live is { } live)
+            {
+                <span class="connection @(live ? "live" : "lost")">@(live ? T["Live"] : T["Reconnecting"])</span>
+            }
+            @if (_overview.DiagramSvg is not null)
+            {
+                <span class="zoom">
+                    <button type="button" disabled="@_zoom.IsAllSeen" aria-label="@T["ZoomOut"]" title="@T["ZoomOut"]" @onclick="() => _zoom = _zoom.Out()">−</button>
+                    <button type="button" disabled="@_zoom.IsAllSeen" @onclick="() => _zoom = default">@T["ZoomShowAll"]</button>
+                    <button type="button" disabled="@_zoom.IsGreatest" aria-label="@T["ZoomIn"]" title="@T["ZoomIn"]" @onclick="() => _zoom = _zoom.In()">+</button>
+                </span>
+            }
+            <a class="change-station" href="">@T["Stations"]</a>
+        </header>
 
-    @if (_overview.DiagramSvg is { } diagram)
-    {
-        <div class="train-diagram">@((MarkupString)diagram)</div>
-    }
-    else
-    {
-        <p class="message">@T["NoTrack"]</p>
-    }
+        @if (_overview.Stretches.Count > 0)
+        {
+            <nav class="views stretches" aria-label="@T["TimetableStretches"]">
+                @foreach (var stretch in _overview.Stretches)
+                {
+                    <a class="@(stretch.IsSelected ? "active" : null)" href="@HrefFor(stretch)" aria-current="@(stretch.IsSelected ? "true" : null)">
+                        @if (stretch.Color is not null)
+                        {
+                            <span class="stretch-color" style="background: @stretch.Color"></span>
+                        }
+                        @stretch.Text
+                    </a>
+                }
+            </nav>
+        }
+
+        @if (_overview.DiagramSvg is { } diagram)
+        {
+            <div class="train-diagram" style="--zoom: @_zoom.Factor">
+                <div>@((MarkupString)diagram)</div>
+            </div>
+        }
+        else
+        {
+            <p class="message">@T["NoTrack"]</p>
+        }
+    </div>
 }
 
 @code {
@@ -69,6 +81,7 @@ else
     private readonly CancellationTokenSource _cancellation = new();
     private DispatchEvents _events = null!;
     private TrainOverviewDisplayData? _overview;
+    private Zoom _zoom;
     private bool _failed;
     private bool? _live; // Null until the stream of events has been opened or lost.
     private bool _isOpened;

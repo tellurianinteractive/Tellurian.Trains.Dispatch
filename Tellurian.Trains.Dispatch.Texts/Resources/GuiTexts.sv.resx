@@ -126,4 +126,7 @@
   <data name="WholeLayout" xml:space="preserve"><value>Hela anläggningen</value></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Tidtabellssträckor</value></data>
   <data name="NoTrack" xml:space="preserve"><value>Tidtabellen har inga spår att visa.</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Zooma in</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Zooma ut</value></data>
+  <data name="ZoomShowAll" xml:space="preserve"><value>Visa allt</value></data>
 </root>
