@@ -4,13 +4,13 @@
    tell more about them when pointed at, tapped or focused. The buttons are the page's own, so that what is told stays
    while the diagram is drawn anew. *@
 
-<div class="train-diagram" style="--zoom: @Zoom.Factor; --width: @Number(Diagram.Width); --height: @Number(Diagram.Height)">
+<div class="train-diagram @(Zoom.IsAllSeen ? "all-seen" : null)" style="--zoom: @Zoom.Factor; --width: @Number(Diagram.Width); --height: @Number(Diagram.Height)">
     <div class="room">
         <div class="drawing">
             @((MarkupString)Diagram.Svg)
             @foreach (var spot in Diagram.Trains)
             {
-                <button type="button" class="train-spot @(spot.Left > Far ? "to-left" : null) @(spot.Top > Far ? "upwards" : null)" @key="spot.Key"
+                <button type="button" class="train-spot @(spot.Left > Far ? "to-left" : null) @(!Zoom.IsAllSeen && spot.Top * Zoom.Times < NearTop ? "downwards" : null)" @key="spot.Key"
                         style="left: @Number(spot.Left)%; top: @Number(spot.Top)%; width: @Number(spot.Width)%; height: @Number(spot.Height)%">
                     <span class="train-info">
                         @foreach (var train in spot.Trains)
@@ -30,8 +30,11 @@
 </div>
 
 @code {
-    // Beyond this many percent, what is told is shown to the left of the train, or above it, to stay inside the diagram.
+    // What is told is shown above the train, where the mouse pointer doesn't cover it. It is to the left of a
+    // train beyond this many percent from the left. When the diagram is enlarged, and so cut off where it is scrolled, it is below
+    // a train nearer the top than this many percent of what is seen.
     private const double Far = 70;
+    private const double NearTop = 20;
 
     [Parameter, EditorRequired]
     public TrainDiagramData Diagram { get; set; } = null!;

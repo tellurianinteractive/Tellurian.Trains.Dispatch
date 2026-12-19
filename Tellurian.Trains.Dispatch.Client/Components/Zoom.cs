@@ -14,8 +14,10 @@ public readonly record struct Zoom
 
     public bool IsGreatest => Steps == MostSteps;
 
+    public double Times => Math.Pow(Step, Steps);
+
     // As CSS takes it, whatever the browser's language.
-    public string Factor => Math.Pow(Step, Steps).ToString("0.##", CultureInfo.InvariantCulture);
+    public string Factor => Times.ToString("0.##", CultureInfo.InvariantCulture);
 
     public Zoom In() => this with { Steps = Math.Min(Steps + 1, MostSteps) };
 

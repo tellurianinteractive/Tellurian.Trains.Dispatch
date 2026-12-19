@@ -239,14 +239,17 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
     width: min(100cqw, 100cqh * var(--width) / var(--height), 2px * var(--width) * var(--zoom));
     aspect-ratio: var(--width) / var(--height);
 }
+/* With nothing to scroll, what is told about a train at the top may reach out over what is above the diagram. */
+.train-diagram.all-seen { overflow: visible; }
 .train-diagram svg { display: block; width: 100%; height: 100%; }
 .train-spot { position: absolute; padding: 0; border: 0; border-radius: .2rem; background: none; cursor: help; }
 .train-spot:hover, .train-spot:focus { z-index: 1; outline: 1px solid #ffffff; }
-.train-info { display: none; position: absolute; top: calc(100% + .3rem); left: 0; width: max-content; gap: .5rem; padding: .5rem .7rem; font-size: .95rem; text-align: left; color: #ffffff; background: #303034; border: 1px solid #969696; border-radius: .4rem; pointer-events: none; }
+.train-info { display: none; position: absolute; bottom: calc(100% + .3rem); left: 0; width: max-content; gap: .5rem; padding: .5rem .7rem; font-size: .95rem; text-align: left; color: #ffffff; background: #303034; border: 1px solid #969696; border-radius: .4rem; pointer-events: none; }
 .train-info > span, .train-info strong, .train-info > span > span { display: block; }
 .train-info strong { font-size: 1.1rem; }
 .train-spot.to-left .train-info { left: auto; right: 0; }
-.train-spot.upwards .train-info { top: auto; bottom: calc(100% + .3rem); }
+/* Below, it has room for the mouse pointer above it. */
+.train-spot.downwards .train-info { bottom: auto; top: calc(100% + 1.75rem); }
 .train-spot:hover .train-info, .train-spot:focus .train-info { display: grid; }
 /* The choice of language, as in the Yard Controller. */
 .language-selector { display: flex; align-items: center; gap: 6px; }
