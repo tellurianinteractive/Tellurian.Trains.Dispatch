@@ -204,18 +204,18 @@ States are derived from dispatch states and never recorded, like the positions t
 
 ### 3.7 Styles: packages and plugin model
 
-The server lays out **semantic** elements:
-- section lines, each with its state;
-- station boxes;
+A **style** (`IDiagramStyle`) draws the whole diagram: it is given the topology (`LayoutTopology`) and what is on it now (`DiagramContent`: the state of each section, and the trains with their delay), and gives the shapes to show (`Diagram`: lines, circles, rectangles and texts). It decides everything seen:
+- section lines, by their state;
+- places: station boxes with their size, or circles in the print style, and where lines meet them;
 - points, crossings and buffer stops;
 - place names;
 - train number windows, with the delay.
 
-A **style** decides how these look.
+`DiagramView` shows the shapes as SVG, in the Planner and in Dispatch. Something on top, such as what is dragged in the Planner, is its content.
 
 | Package (nuget.org) | Contents | Used by |
 |---|---|---|
-| `Tellurian.Trains.Models.Diagrams` | The style interface: colours per section state, line widths, fonts, drawing of each element kind. Built from the topology model (3.1). Also the **print style**, the default: white, the timetable stretches' colours, simplified as today | P (screen and print), D (the interface), later Y |
+| `Tellurian.Trains.Models.Diagrams` | The style interface, the shapes and `DiagramView`. Built on the topology model (3.1). Also the **print style**, the default: white, the timetable stretches' colours, simplified as today | P (screen and print), D (the interface), later Y |
 | `Tellurian.Trains.Dispatch.Diagrams` | The EBICOS 900 style: dark background, EBICOS palette and rules, Y's fonts | D, later Y |
 
 - **AOT.** Styles are implementations registered at compile time and chosen by name. Dispatch's client is trimmed and AOT-compiled, so nothing is loaded by reflection or dynamically.
