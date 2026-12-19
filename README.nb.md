@@ -154,7 +154,7 @@ En stasjon er en boks med de planlagte sporene sine, plassert som i Timetable Pl
 klarert for et tog, røde der et tog er, og grå når de er ledige. Nummeret til et tog vises i grønt på
 alle spor og linjer det er klarert for, og i rødt der det er. Ved
 sporet står togets nummer, en pil i den retningen det kjører, og hvor mange minutter
-det er foran ruteplanen (`+2`, rødt), etter den (`−5`, gult) eller i rute (`±0`, grønt). Planen er så stor som
+det er foran ruteplanen (`+2`, rødt), etter den (`−5`, gult) eller i rute (`±0`, grønt). Fra en time vises timer og minutter (`−1:05`). Planen er så stor som
 vinduet tillater, og kan forstørres med zoomknappene.
 Pek på et tog, eller trykk på det, for å se operatøren, hele identiteten og endestasjonen.
 Flaggene velger språk for oversikten og startsiden; ellers er det nettleserens.

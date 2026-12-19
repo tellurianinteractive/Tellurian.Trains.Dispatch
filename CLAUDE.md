@@ -157,7 +157,7 @@ A departure and an arrival get the time they were marked (`TrainStationCall.Depa
 which tells how late a train is (`DepartureDelayAt`, `ArrivalDelayAt`: as marked, or as expected from now and from the
 section before, less the time to stand); a station's page shows it in whole minutes (`TrainSectionData.DelayMinutes`,
 late is positive in the data). Shown, `+` is ahead of schedule, `−` behind it and `±0` on time, with the same signs everywhere, in red,
-yellow and green (`TranslationsExtensionsForPunctuality`, the owner's decision).
+yellow and green (`TranslationsExtensionsForPunctuality`, the owner's decision); in minutes up to 59, and from an hour as `1:00` (`DelayExtensions`).
 Each station's page links to its register (`/api/v1/dispatchers/{id}/register`, `TrainRegisterDisplayData`).
 The broker is not thread-safe: every request that changes it or reads it for a page, and loading a plan, holds the
 server's `BrokerLock`, so actions are done one at a time.

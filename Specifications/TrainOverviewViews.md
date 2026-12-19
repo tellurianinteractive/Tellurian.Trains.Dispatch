@@ -99,7 +99,7 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
 24. **Train numbers as far as cleared.** As in EBICOS, the number of a train is shown on every section it is cleared for, in green, and in red with its delay where it is. Where another train is, only that train is shown. A train that is to leave is shown instead of one that has ended its run on the same track.
 25. **Language.** The overview and the start page have the language selection of the Yard Controller.
 26. **One train at a time has each line track** (2026-12-19), from request until it has left it, as far as to the first signal a dispatcher controls. On double track, a train whose own track is taken can be requested on the other; the overview shows it there.
-27. **Signs and colours of punctuality** (2026-12-19, replaces `+` late and `−` early above). `+` is ahead of schedule (red), `−` is behind (yellow) and `±0` is on time (green), everywhere. Only the sign and the minutes have the colour; the train number keeps that of its section.
+27. **Signs and colours of punctuality** (2026-12-19, replaces `+` late and `−` early above). `+` is ahead of schedule (red), `−` is behind (yellow) and `±0` is on time (green), everywhere. Only the sign and the minutes have the colour; the train number keeps that of its section. Up to 59 it is minutes; from an hour, hours and minutes: `1:00`.
 
 ---
 

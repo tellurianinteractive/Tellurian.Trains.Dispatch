@@ -11,7 +11,7 @@ Released 2026-12-19
   (`TrainOverview:MinutesShownAfterArrival`).
 - The overview is a diagram of the tracks in the style of EBICOS 900: stations are boxes with their scheduled tracks, track is green
   when it is cleared for a train and red where a train is, with the number of the train in the same colour, and each train has its number, an arrow the way it goes, and the minutes it is
-  ahead of schedule (`+`, red) or behind it (`−`, yellow), or `±0` (green). The station pages and the train register use the
+  ahead of schedule (`+`, red) or behind it (`−`, yellow), or `±0` (green); from an hour, in hours and minutes (`−1:05`). The station pages and the train register use the
   same signs: until now, `+` was late there. One or several timetable stretches can be chosen to see only them and their trains. The
   whole diagram is seen in the window, and can be enlarged. Pointing at a train tells its operator, its whole identity and
   its destination.

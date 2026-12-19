@@ -46,23 +46,27 @@ public sealed class TrainRegisterTests
         Assert.AreEqual(dispatchers[0].StationName, register.StationName);
     }
 
+    // From an hour, the time is in hours and minutes.
     [TestMethod]
-    public async Task ATrainWhoseTimeHasPassed_ShowsTheMinutesItIsLate()
+    [DataRow(6, "−6 min")]
+    [DataRow(59, "−59 min")]
+    [DataRow(60, "−1:00")]
+    [DataRow(65, "−1:05")]
+    public async Task ATrainWhoseTimeHasPassed_ShowsHowLateItIs(int minutes, string expected)
     {
         await using var server = new DispatchServer();
-        server.Time.Changed(ClockTime.InSession(2, new TimeSpan(5, 0, 0)));
+        server.Time.Changed(ClockTime.InSession(1, new TimeSpan(5, 0, 0)));
         var (dispatcher, section) = await FirstDepartureWithActionAsync(server);
         var scheduled = TimeSpan.ParseExact(section.ScheduledDeparture, @"hh\:mm", CultureInfo.InvariantCulture);
 
-        server.Time.Changed(ClockTime.InSession(2, scheduled + TimeSpan.FromMinutes(6)));
+        server.Time.Changed(ClockTime.InSession(1, scheduled + TimeSpan.FromMinutes(minutes)));
 
         var data = await server.GetDispatcherAsync($"{dispatcher.Href}?max=all", Cancellation);
         var late = data.Departures.Single(d => d.Id == section.Id);
-        Assert.IsNotNull(late.DelayMinutes);
-        Assert.IsGreaterThanOrEqualTo(6, late.DelayMinutes.Value);
+        Assert.AreEqual(minutes, late.DelayMinutes);
         var display = await server.GetStationDisplayAsync($"{dispatcher.Href}/display?max=all", Cancellation);
         var row = display.Lists.SelectMany(l => l.Rows).Single(r => r.Key == $"{section.Id}-d");
-        Assert.AreEqual(new PunctualityData($"−{late.DelayMinutes} min", "behind"), row.Punctuality);
+        Assert.AreEqual(new PunctualityData(expected, "behind"), row.Punctuality);
         Assert.IsTrue(row.IsDelayed);
     }
 

@@ -89,6 +89,11 @@ public class EbicosStyleTests
     [DataRow(0, "±0", Green)]
     [DataRow(5, "−5", Yellow)]
     [DataRow(-2, "+2", Red)]
+    [DataRow(59, "−59", Yellow)]
+    [DataRow(60, "−1:00", Yellow)]
+    [DataRow(125, "−2:05", Yellow)]
+    [DataRow(-59, "+59", Red)]
+    [DataRow(-60, "+1:00", Red)]
     public void TheMinutesAheadOrBehind_FollowTheNumber_InTheirOwnColour(int minutesLate, string expected, string color)
     {
         var diagram = DrawWith(new() { [A1] = SectionState.Occupied }, new DiagramTrain("123", A1) { DelayMinutes = minutesLate });

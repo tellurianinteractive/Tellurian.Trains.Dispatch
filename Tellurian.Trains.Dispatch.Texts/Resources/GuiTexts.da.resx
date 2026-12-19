@@ -105,6 +105,10 @@
   <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} min foran</value></data>
   <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} min efter</value></data>
   <data name="OnTimeInWords" xml:space="preserve"><value>Til tiden</value></data>
+  <data name="HoursAhead" xml:space="preserve"><value>+{0}</value></data>
+  <data name="HoursBehind" xml:space="preserve"><value>−{0}</value></data>
+  <data name="HoursAheadInWords" xml:space="preserve"><value>{0} foran</value></data>
+  <data name="HoursBehindInWords" xml:space="preserve"><value>{0} efter</value></data>
   <data name="TrainRegister" xml:space="preserve"><value>Togjournal</value></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Intet er gjort endnu.</value></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Handling</value></data>

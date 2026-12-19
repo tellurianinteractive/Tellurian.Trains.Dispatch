@@ -137,14 +137,14 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
         _ => train.Number,
     };
 
-    // How many minutes the train is ahead of schedule (+) or behind it (−), told where the train is.
+    // How long the train is ahead of schedule (+) or behind it (−), in minutes, or in hours and minutes from an hour, told where the train is.
     private static (string Text, string Color)? DelayOf(DiagramTrain train, DiagramContent content)
     {
         if (train.DelayMinutes == 0 && content.StateOf(train.Section) != SectionState.Occupied) return null;
         var text = train.DelayMinutes switch
         {
-            > 0 => $"−{train.DelayMinutes}",
-            < 0 => $"+{-train.DelayMinutes}",
+            > 0 => $"−{train.DelayMinutes.AsMinutesOrHours}",
+            < 0 => $"+{(-train.DelayMinutes).AsMinutesOrHours}",
             _ => "±0",
         };
         return (text, EbicosColors.OfDelay(train.DelayMinutes));

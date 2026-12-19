@@ -105,6 +105,10 @@
   <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} min ahead</value><comment>The same in words, when a train in the overview is pointed at; {0} is the number of minutes.</comment></data>
   <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} min behind</value><comment>The same in words, when a train in the overview is pointed at; {0} is the number of minutes.</comment></data>
   <data name="OnTimeInWords" xml:space="preserve"><value>On time</value><comment>The same in words, when a train in the overview is pointed at.</comment></data>
+  <data name="HoursAhead" xml:space="preserve"><value>+{0}</value><comment>How long ahead of schedule a train is, from an hour; {0} is hours and minutes, as 1:05.</comment></data>
+  <data name="HoursBehind" xml:space="preserve"><value>−{0}</value><comment>How long behind schedule a train is, from an hour; {0} is hours and minutes, as 1:05.</comment></data>
+  <data name="HoursAheadInWords" xml:space="preserve"><value>{0} ahead</value><comment>The same in words, when a train in the overview is pointed at; {0} is hours and minutes, as 1:05.</comment></data>
+  <data name="HoursBehindInWords" xml:space="preserve"><value>{0} behind</value><comment>The same in words, when a train in the overview is pointed at; {0} is hours and minutes, as 1:05.</comment></data>
   <data name="TrainRegister" xml:space="preserve"><value>Train register</value><comment>Link to, and heading of, the station's train register: what was done with its trains, and when.</comment></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Nothing has been done yet.</value><comment>When nothing is entered in the train register yet.</comment></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Done</value><comment>Column heading in the train register: what was done.</comment></data>

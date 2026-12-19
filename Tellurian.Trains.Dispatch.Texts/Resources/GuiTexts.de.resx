@@ -105,6 +105,10 @@
   <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} Min. zu früh</value></data>
   <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} Min. zu spät</value></data>
   <data name="OnTimeInWords" xml:space="preserve"><value>Pünktlich</value></data>
+  <data name="HoursAhead" xml:space="preserve"><value>+{0}</value></data>
+  <data name="HoursBehind" xml:space="preserve"><value>−{0}</value></data>
+  <data name="HoursAheadInWords" xml:space="preserve"><value>{0} zu früh</value></data>
+  <data name="HoursBehindInWords" xml:space="preserve"><value>{0} zu spät</value></data>
   <data name="TrainRegister" xml:space="preserve"><value>Zugmeldebuch</value></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Noch nichts eingetragen.</value></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Vorgang</value></data>
