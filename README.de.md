@@ -146,7 +146,7 @@ passiert hat, zwischen Tjärby und Rotebro.
 
 Ein Bahnhof ist ein Kasten mit seinen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
 grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Das Gleis, auf dem ein Zug
-ankommt, ist rot, sobald er abfährt. Neben dem Gleis stehen die Nummer des Zuges und wie viele Minuten er zu spät (`+5`) oder
+ankommt, ist rot, sobald er abfährt. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er zu spät (`+5`) oder
 zu früh (`−2`) ist.
 
 Eine oder mehrere der Fahrplanstrecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl

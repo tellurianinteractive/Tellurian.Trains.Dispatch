@@ -8,7 +8,7 @@ internal sealed class EbicosPlace(TopologyPlace place)
     public const double TrackSpacing = 28;
     public const double NameSize = 14;
     public const double NameGap = 5;
-    private const double BoxHalfWidth = 48;
+    private const double BoxHalfWidth = 52;
     private const double Padding = 4;
     private const double TrackInset = 7;
     private const double DesignationInset = 7;

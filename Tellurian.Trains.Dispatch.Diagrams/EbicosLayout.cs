@@ -6,12 +6,12 @@ namespace Tellurian.Trains.Dispatch.Diagrams;
 // apart to give room for boxes and for a train number on every line.
 internal sealed class EbicosLayout
 {
-    private const double LineRoom = 68;
+    private const double LineRoom = 76;
     private const double PlaceGap = 16;
     private const double RowGap = 56;
-    private const double LineSpacing = 22; // Between lines that meet the same side of a box.
-    private const double LevelRoom = 48; // The least distance between two boxes for a line from side to side.
-    private const double TrackGap = 10;
+    private const double LineSpacing = 32; // Between lines that meet the same side of a box.
+    private const double LevelRoom = 72; // The least distance between two boxes for a line from side to side.
+    private const double TrackGap = 18; // Wide enough to be seen as two tracks when the whole layout is fitted to a screen.
 
     private readonly Dictionary<int, EbicosPlace> _places;
     private readonly Dictionary<(TopologyLine Line, int LocationId), double> _offsets = [];
@@ -54,7 +54,7 @@ internal sealed class EbicosLayout
         _places[line.FromLocationId == place.Place.LocationId ? line.ToLocationId : line.FromLocationId];
 
     // From the top of one box to the bottom of another, as they are too close sideways.
-    private bool IsUpright(TopologyLine line)
+    public bool IsUpright(TopologyLine line)
     {
         var from = _places[line.FromLocationId];
         var to = _places[line.ToLocationId];

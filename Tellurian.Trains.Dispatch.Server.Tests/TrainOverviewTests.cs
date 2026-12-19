@@ -123,7 +123,8 @@ public sealed partial class TrainOverviewTests
         [.. Elements(overview, "text")
             .Where(t => t.Attribute("font-family")?.Value.Contains("monospace", StringComparison.Ordinal) == true)
             .SelectMany(t => t.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .Where(word => char.IsDigit(word[0]))
+            .Select(word => word.Trim('▶', '◀', '▲', '▼', '\uFE0E'))
+            .Where(word => word.Length > 0 && char.IsDigit(word[0]))
             .Order(StringComparer.Ordinal)];
 
     private static string[] TrackColors(TrainOverviewDisplayData overview) =>

@@ -142,7 +142,7 @@ Gårdsjö til Rotebro er først mellem Gårdsjö og Tjärby, og når det har pas
 
 En station er en boks med sine spor, placeret som i Timetable Planner, men med plads til tognumre. Spor er grønne, når de er
 klareret til et tog, røde, hvor et tog er, og grå, når de er frie. Sporet, som et tog ankommer til, er rødt, fra toget afgår.
-Ved sporet står togets nummer, og hvor mange minutter det er forsinket (`+5`) eller for tidligt (`−2`).
+Ved sporet står togets nummer, en pil i den retning, det kører, og hvor mange minutter det er forsinket (`+5`) eller for tidligt (`−2`).
 
 En eller flere af køreplansstrækningerne kan vælges, og så vises kun de og togene på dem; valget står i sidens adresse. I
 biblioteket giver `broker.TrainPositionsAt` positionerne og `broker.TrackUsesAt` de spor, der bruges.

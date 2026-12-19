@@ -1,13 +1,13 @@
 # Release Notes
 
 ## Release 5.4.0
-Not released yet
+Released 2026-12-19
 
 - A **Train overview** shows where every active train is: at a place, or on the line between two places where dispatchers
   mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
   (`TrainOverview:MinutesShownAfterArrival`).
 - The overview is a diagram of the tracks in the style of EBICOS 900: stations are boxes with their tracks, track is green
-  when it is cleared for a train and red where a train is, and each train has its number with the minutes it is late or
+  when it is cleared for a train and red where a train is, and each train has its number, an arrow the way it goes, and the minutes it is late or
   early. One or several timetable stretches can be chosen to see only them and their trains.
 - The style is a package of its own, **Tellurian.Trains.Dispatch.Diagrams**, for the diagrams of
   `Tellurian.Trains.Models.Diagrams`.

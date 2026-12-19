@@ -42,7 +42,7 @@ public class EbicosStyleTests
         [.. diagram.Shapes.OfType<DiagramRectangle>().Where(rectangle => rectangle.StrokeWidth > 0)];
 
     private static DiagramText TextOf(Diagram diagram, string text) =>
-        diagram.Shapes.OfType<DiagramText>().Single(t => t.Text == text);
+        diagram.Shapes.OfType<DiagramText>().Single(t => t.Text.Trim('▶', '◀', '▲', '▼', '\uFE0E') == text);
 
     [TestMethod]
     public void EverySectionHasTheColourOfItsState()
@@ -140,6 +140,26 @@ public class EbicosStyleTests
     [TestMethod]
     public void NumberIsUprightOnAnUprightLine() =>
         Assert.AreEqual(90, TextOf(Draw(new DiagramTrain("123", BD) { TowardsLocationId = 2 }), "123").Angle, Tolerance);
+
+    // B is to the right of A, and D is below B. On the upright line, the number is read downwards.
+    [TestMethod]
+    [DataRow(1, 2, "123▶")]
+    [DataRow(3, 2, "◀123")]
+    [DataRow(4, 2, "123▲")]
+    [DataRow(1, null, "123")]
+    [DataRow(1, 99, "123")]
+    public void ArrowAtAPlaceIsTheWayTheTrainLeavesIt(int at, int? towards, string expected) =>
+        Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.PlaceOf(at)!.Tracks[0]) { TowardsLocationId = towards })));
+
+    [TestMethod]
+    [DataRow(1, 2, 2, "123▶")]
+    [DataRow(1, 2, 1, "◀123")]
+    [DataRow(2, 4, 4, "123▶")]
+    [DataRow(2, 4, 2, "◀123")]
+    public void ArrowOnALineIsTheWayTheTrainGoes(int from, int to, int towards, string expected) =>
+        Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.LineBetween(from, to)!.Tracks[0]) { TowardsLocationId = towards })));
+
+    private static IEnumerable<string> TextsOf(Diagram diagram) => diagram.Shapes.OfType<DiagramText>().Select(t => t.Text.Replace("\uFE0E", "", StringComparison.Ordinal));
 
     [TestMethod]
     public void TrainsOnTheSameSectionAreWrittenAfterEachOther() =>
