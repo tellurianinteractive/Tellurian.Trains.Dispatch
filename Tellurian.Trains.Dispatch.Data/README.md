@@ -98,6 +98,7 @@ How the plan is used for dispatching. The rules of the plan are the timetable mo
   junction they work from afar is presented together with the leg beyond it.
 - The **schedule start time** is the model's `SessionStart`. Dispatchers' arrivals and departures are ordered by
   time within the operating day from that start: with a start at 05:00, a train at 00:30 comes after one at 23:30.
+  Operation goes on around the clock from that time on day 1: the trains of day 2 at 00:30 run in the night between the days.
 
 ### Schedule Database
 

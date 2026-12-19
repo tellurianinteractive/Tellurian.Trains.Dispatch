@@ -50,6 +50,18 @@ namespace Tellurian.Trains.Dispatch.Trains
         public Layout.OperationPlace? Destination { get; init; }
 
         /// <summary>
+        /// The run from <see cref="Origin"/> to the first place the train is dispatched at, in the order of travel; empty
+        /// when it is dispatched from its start.
+        /// </summary>
+        public IReadOnlyList<UndispatchedStretch> RunBeforeDispatch { get; init; } = [];
+
+        /// <summary>
+        /// The run from the last place the train is dispatched at to <see cref="Destination"/>, in the order of travel;
+        /// empty when it is dispatched to its end.
+        /// </summary>
+        public IReadOnlyList<UndispatchedStretch> RunAfterDispatch { get; init; } = [];
+
+        /// <summary>
         /// The earlier trains of the same driver duty on the same operating day, when this train starts at a place
         /// without a dispatcher: no dispatcher checks its manning where it starts, so it is not manned by itself, but
         /// regarded as manned once the duty is manned on one of them. Empty when it starts at a station with a dispatcher, where the

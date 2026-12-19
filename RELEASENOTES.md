@@ -15,6 +15,10 @@ Released 2026-12-19
   same signs: until now, `+` was late there. One or several timetable stretches can be chosen to see only them and their trains. The
   whole diagram is seen in the window, and can be enlarged. Pointing at a train tells its operator, its whole identity and
   its destination.
+- Beyond the last place a dispatcher marks, as on a branch to an industrial area, a train is shown running as scheduled, as
+  late as it was last marked; likewise on its way to the first such place.
+- **Night trains run in the right night.** In operation over midnight, the trains of day 2 before the start of day 1 (such as
+  05:00) run in the night between day 1 and 2. Until now they came a day late, and a train on its way at 05:00 was split.
 - The language of the overview and the start page is chosen with flags, as in the Yard Controller, and kept for the browser.
 - The style is a package of its own, **Tellurian.Trains.Dispatch.Diagrams**, for the diagrams of
   `Tellurian.Trains.Models.Diagrams`.
@@ -24,7 +28,9 @@ Released 2026-12-19
   station mans, requests, accepts, departs, passes signals and marks arrivals as the timetable says, keeping trains apart
   on the line. Some trains are late at random (`Simulator:DelayChance`, `Simulator:MaxDelayMinutes`), and stations
   can be left to people (`Simulator:StationsLeftToPeople`). Passenger trains are never early; freight trains may start
-  early (`Simulator:FreightEarlyChance`, `Simulator:FreightMaxEarlyMinutes`) and keep as early.
+  early (`Simulator:FreightEarlyChance`, `Simulator:FreightMaxEarlyMinutes`) and keep as early. A train takes at
+  least two minutes at a station where it stops for passengers (`Simulator:MinimumMinutesForPassengers`), and otherwise
+  one, also when it only passes (`Simulator:MinimumMinutesAtStation`).
 - The simulated dispatchers request a train only when no other has the line track, and give it a free station track when its own
   is taken, or let it wait. Two trains share a station track only when it is long enough (`Simulator:MetresForTwoTrains`).
 - A change of a train's track can be entered in the train register (`IBroker.ChangeTrackAsync`, `TrackChangedEntry`).

@@ -57,7 +57,8 @@ public interface IBrokerDataProvider
     /// </summary>
     /// <remarks>
     /// Train sections are presented to dispatchers in order of time within the operating day:
-    /// in a schedule running over midnight and starting at 05:00, a train at 00:30 comes after one at 23:30.
+    /// in a schedule running over midnight and starting at 05:00, a train at 00:30 comes after one at 23:30. Operation goes
+    /// on around the clock from that time on the first day: the trains of day 2 at 00:30 run in the night between the days.
     /// The default is 00:00, so the operating day equals the calendar day.
     /// </remarks>
     Task<TimeSpan> GetScheduleStartTimeAsync(CancellationToken cancellationToken = default) =>

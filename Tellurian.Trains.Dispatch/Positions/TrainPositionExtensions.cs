@@ -1,6 +1,7 @@
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Trains;
+using Tellurian.Trains.Dispatch.Utilities;
 
 namespace Tellurian.Trains.Dispatch.Positions;
 
@@ -17,6 +18,9 @@ namespace Tellurian.Trains.Dispatch.Positions;
 /// line.</item>
 /// <item>Where no one marks the arrival, as on a branch (<see cref="TrainSectionKind.OneDispatcherOutbound"/>) or at a
 /// last station between stations dispatched by phone, the train is taken to arrive as late as it was last marked.</item>
+/// <item>Beyond the places it is dispatched at (<see cref="Train.RunAfterDispatch"/>), the train is taken to run as
+/// scheduled, as late as it was last marked. On its way to the first of them (<see cref="Train.RunBeforeDispatch"/>),
+/// it runs as scheduled, or later when the train before it in the duty ended later than it was to leave.</item>
 /// </list>
 /// </remarks>
 public static class TrainPositionExtensions
@@ -98,7 +102,12 @@ public static class TrainPositionExtensions
 
         // When the train arrives at its final destination, once fully marked: when its arrival was marked, or else the
         // scheduled time plus how late it was last marked. Null when the clock's time was not known.
-        private TimeSpan? FinalArrival
+        private TimeSpan? FinalArrival => ScheduledEnd + LatenessWhenLastMarked;
+
+        private TimeSpan ScheduledEnd => Train.RunAfterDispatch is [.., var last] ? InPeriod(last.Arrival) : sections[^1].ScheduledArrivalInPeriod(dayStart);
+
+        // Negative when early; null before the train has departed, and when the clock's time was not known.
+        private TimeSpan? LatenessWhenLastMarked
         {
             get
             {
@@ -106,7 +115,7 @@ public static class TrainPositionExtensions
                 var (marked, scheduled) = IsArrivalUnmarked
                     ? (_latest.Departure.DepartedAt, _latest.ScheduledDepartureInPeriod(dayStart))
                     : (_latest.Arrival.ArrivedAt, _latest.ScheduledArrivalInPeriod(dayStart));
-                return marked + (sections[^1].ScheduledArrivalInPeriod(dayStart) - scheduled);
+                return marked - scheduled;
             }
         }
 
@@ -120,18 +129,51 @@ public static class TrainPositionExtensions
         {
             if (_latest is { State: DispatchState.Departed }) return Between(_latest.RouteToNextMarkedPlace);
             if (Train.IsCanceledOrAborted) return null;
+            if (UndispatchedPositionAmong(runs) is { } undispatched) return undispatched;
             if (_latest is null) return IsMannedAmong(runs) ? AtStart : null;
-            if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? At(sections[^1].To, sections[^1].Arrival.Track, _latest.ArrivalDelayAt(now, dayStart)) with { Previous = LastPlaceIn(sections[^1]) } : null;
+            if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? AtEnd(_latest) : null;
             if (IsArrivalUnmarked) return Between(_latest.Places);
             var next = sections.SkipWhile(s => s != _latest).Skip(1).FirstOrDefault();
             return At(_latest.To, _latest.Arrival.Track, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next), Previous = LastPlaceIn(_latest) };
         }
+
+        // Where the train is before it is dispatched or after; null when it is not there, or still stands where it starts.
+        private TrainPosition? UndispatchedPositionAmong(IReadOnlyDictionary<int, TrainRun> runs)
+        {
+            if (now?.InPeriod(dayStart) is not { } moment || Train.IsCanceledOrAborted) return null;
+            if (_latest is null)
+                return Train.RunBeforeDispatch.Count > 0 && IsMannedAmong(runs) ? PositionAlong(Train.RunBeforeDispatch, moment, LatenessAtStartAmong(runs), NextPlaceIn(sections[0])) : null;
+            if (Train.RunAfterDispatch.Count == 0 || !IsFullyMarked || HasEnded || LatenessWhenLastMarked is not { } lateness) return null;
+            if (PositionAlong(Train.RunAfterDispatch, moment, lateness, null) is { } position) return position;
+            return moment < sections[^1].ScheduledArrivalInPeriod(dayStart) + lateness ? null
+                : At(sections[^1].To, sections[^1].Arrival.Track, lateness) with { Next = Train.RunAfterDispatch[0].To, Previous = LastPlaceIn(sections[^1]) };
+        }
+
+        // Null before the train has left the first place.
+        private TrainPosition? PositionAlong(IReadOnlyList<UndispatchedStretch> run, TimeSpan moment, TimeSpan lateness, OperationPlace? nextAfterRun)
+        {
+            var departed = run.TakeWhile(stretch => InPeriod(stretch.Departure) + lateness <= moment).ToList();
+            if (departed is not [.., var latest]) return null;
+            if (moment < InPeriod(latest.Arrival) + lateness) return Between([latest.From, latest.To], lateness);
+            var at = At(latest.To, latest.ToTrack, lateness) with { Next = departed.Count < run.Count ? run[departed.Count].To : nextAfterRun, Previous = latest.From };
+            return at;
+        }
+
+        // Late when the train before it in the duty ended after this one was to leave.
+        private TimeSpan LatenessAtStartAmong(IReadOnlyDictionary<int, TrainRun> runs) =>
+            BeforeInDutyAmong(runs)?.FinalArrival - InPeriod(Train.RunBeforeDispatch[0].Departure) is { } late && late > TimeSpan.Zero ? late : TimeSpan.Zero;
+
+        private TrainRun? BeforeInDutyAmong(IReadOnlyDictionary<int, TrainRun> runs) =>
+            Train.EarlierInDuty.LastOrDefault(earlier => earlier.IsNotCancelledOrAborted) is { } before ? runs.GetValueOrDefault(before.Id) : null;
+
+        private TimeSpan InPeriod(TimeSpan scheduled) => scheduled.InPeriod(Train.OperatingDay, dayStart);
 
         public IEnumerable<TrackUse> TrackUsesAmong(IReadOnlyDictionary<int, TrainRun> runs, TimeSpan activeAfterArrival)
         {
             var occupied = PositionAmong(runs, activeAfterArrival) switch
             {
                 TrainAtPlace { Track: { } track } at => [new StationTrackUse(Train, true, at.Place, track) { Next = at.Next, Previous = at.Previous }],
+                TrainBetweenPlaces between when UndispatchedPositionAmong(runs) is not null => [new LineTrackUse(Train, true, between.From, between.To)],
                 TrainBetweenPlaces between => UsesOnLine(_latest!, between.Route),
                 _ => [],
             };
@@ -183,16 +225,25 @@ public static class TrainPositionExtensions
                     },
                 ] : [];
 
-        // A train may start before the first place it is dispatched at; its track there is not known.
+        private TrainAtPlace AtEnd(TrainSection latest)
+        {
+            var delay = latest.ArrivalDelayAt(now, dayStart);
+            return Train.RunAfterDispatch is [.., var last]
+                ? At(last.To, last.ToTrack, delay) with { Previous = last.From }
+                : At(sections[^1].To, sections[^1].Arrival.Track, delay) with { Previous = LastPlaceIn(sections[^1]) };
+        }
+
+        // A train may start before the first place it is dispatched at.
         private TrainAtPlace AtStart
         {
             get
             {
                 var first = sections[0];
+                var firstStretch = Train.RunBeforeDispatch is [var stretch, ..] ? stretch : null;
                 var isDispatched = Train.Origin is null || Train.Origin.Equals(first.From);
-                return At(Train.Origin ?? first.From, isDispatched ? first.Departure.Track : null, first.DepartureDelayAt(now, dayStart)) with
+                return At(Train.Origin ?? first.From, isDispatched ? first.Departure.Track : firstStretch?.FromTrack, first.DepartureDelayAt(now, dayStart)) with
                 {
-                    Next = isDispatched ? NextPlaceIn(first) : first.From,
+                    Next = isDispatched ? NextPlaceIn(first) : firstStretch?.To ?? first.From,
                 };
             }
         }
@@ -206,13 +257,14 @@ public static class TrainPositionExtensions
         private bool IsMannedAmong(IReadOnlyDictionary<int, TrainRun> runs) =>
             Train.State is TrainState.Manned or TrainState.Running ||
             Train.IsMannedByDuty &&
-            Train.EarlierInDuty.LastOrDefault(earlier => earlier.IsNotCancelledOrAborted) is { } before &&
-            runs.TryGetValue(before.Id, out var run) && run.HasEnded;
+            BeforeInDutyAmong(runs) is { HasEnded: true };
 
         private TrainAtPlace At(OperationPlace place, StationTrack? track, TimeSpan? delay) =>
             new() { Train = Train, Destination = Destination, Delay = delay, Place = place, Track = track };
 
-        private TrainBetweenPlaces Between(IReadOnlyList<OperationPlace> route) =>
-            new() { Train = Train, Destination = Destination, Delay = _latest?.ArrivalDelayAt(now, dayStart), Route = route };
+        private TrainBetweenPlaces Between(IReadOnlyList<OperationPlace> route) => Between(route, _latest?.ArrivalDelayAt(now, dayStart));
+
+        private TrainBetweenPlaces Between(IReadOnlyList<OperationPlace> route, TimeSpan? delay) =>
+            new() { Train = Train, Destination = Destination, Delay = delay, Route = route };
     }
 }

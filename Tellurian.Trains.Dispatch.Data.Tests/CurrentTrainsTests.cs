@@ -103,7 +103,7 @@ public sealed class CurrentTrainsTests
     [TestMethod]
     public void AroundTheClock_TheTrainsAheadContinueIntoTheNextOperatingDay()
     {
-        // The clock has passed midnight into day 2, but the operating day 2 starts at the day start.
+        // The clock has passed midnight into day 2, just before the time of day operation started at on day 1.
         var now = OperatingTime.FromClock(clockDay: 2, DayStart - TimeSpan.FromMinutes(1), DayStart);
         var ahead = _broker.GetCurrentTrainsFor(_busiest, now, MaxAhead).Departures
             .Where(d => !d.IsDelayedDepartureAt(now, DayStart))

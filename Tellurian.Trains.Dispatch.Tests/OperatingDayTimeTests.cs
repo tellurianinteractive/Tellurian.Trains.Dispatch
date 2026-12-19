@@ -36,8 +36,17 @@ public sealed class OperatingDayTimeTests
         Assert.AreEqual(TimeSpan.FromHours(24 + 5.25), TimeSpan.FromHours(24 + 5.25).InPeriod(operatingDay: 2, DayStart));
 
     [TestMethod]
-    public void ScheduledTimeAfterMidnightOnALaterDay_IsAtTheEndOfThatDay() =>
-        Assert.AreEqual(TimeSpan.FromHours(48.5), TimeSpan.FromHours(24.5).InPeriod(operatingDay: 2, DayStart));
+    public void ScheduledTimeBeforeTheDayStartOnALaterDay_IsInTheNightBeforeThatDay()
+    {
+        var scheduled = TimeSpan.FromHours(24.5).InPeriod(operatingDay: 2, DayStart);
+
+        Assert.AreEqual(TimeSpan.FromHours(24.5), scheduled);
+        Assert.AreEqual(OperatingTime.FromClock(clockDay: 2, TimeSpan.FromHours(0.5), DayStart).InPeriod(DayStart), scheduled, "When the clock shows day 2 at 00:30.");
+    }
+
+    [TestMethod]
+    public void ScheduledTimeAfterMidnightOfATrainThatStartedTheDayBefore_IsInTheSameNight() =>
+        Assert.AreEqual(TimeSpan.FromHours(48.5), TimeSpan.FromHours(48.5).InPeriod(operatingDay: 2, DayStart));
 
     [TestMethod]
     public void ClockAfterMidnight_IsInTheNightOfThePreviousOperatingDay()

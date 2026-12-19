@@ -21,17 +21,16 @@ namespace Tellurian.Trains.Dispatch.Utilities
                 time < dayStart ? time + TimeSpan.FromDays(1) : time;
 
             /// <summary>
-            /// A scheduled time of a train on an operating day, placed in the whole period: within its day, which starts
-            /// at <paramref name="dayStart"/>, after the days before it. Scheduled times of later days are
-            /// <c>(day - 1)</c> days later than on the first day, also when they are after midnight.
+            /// A scheduled time of a train on an operating day, placed in the whole period, which begins on the first day at
+            /// <paramref name="dayStart"/> and goes on around the clock. Scheduled times of later days are <c>(day - 1)</c>
+            /// days later than on the first day; one before <paramref name="dayStart"/> is in the night before that day,
+            /// after the trains of the day before. Nothing runs before the first day starts, so there such a time is after
+            /// midnight.
             /// </summary>
             /// <param name="operatingDay">The train's operating day, starting with 1.</param>
-            /// <param name="dayStart">The fast clock time each operating day starts at.</param>
-            public TimeSpan InPeriod(int operatingDay, TimeSpan dayStart)
-            {
-                var daysBefore = TimeSpan.FromDays(Math.Max(0, operatingDay - 1));
-                return (time - daysBefore).InOperatingDayStartingAt(dayStart) + daysBefore;
-            }
+            /// <param name="dayStart">The fast clock time the first operating day starts at.</param>
+            public TimeSpan InPeriod(int operatingDay, TimeSpan dayStart) =>
+                operatingDay > 1 ? time : time.InOperatingDayStartingAt(dayStart);
         }
 
         extension<T>(IList<T>? list)

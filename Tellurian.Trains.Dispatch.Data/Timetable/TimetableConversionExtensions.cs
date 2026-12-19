@@ -210,6 +210,7 @@ public static class TimetableConversionExtensions
                 PlannedTrack = track,
                 IsArrival = modelCall.IsArrival,
                 IsDeparture = modelCall.IsDeparture,
+                IsPassengerStop = modelCall.IsStop && modelCall.Train.IsPassenger && modelCall.OperationLocation.HasPassengerExchange,
                 SequenceNumber = sequenceNumber
             };
         }

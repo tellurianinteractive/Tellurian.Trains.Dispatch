@@ -17,8 +17,11 @@ public sealed record SimulatorSettings
     // How long before the train is ready to depart it is requested from the station ahead, in fast clock minutes.
     public int MinutesRequestingBeforeDeparture { get; init; } = 5;
 
-    // The least a train stands at a station before it departs again, in fast clock minutes.
+    // The least a train takes at a station before it departs again, also when it only passes, in fast clock minutes.
     public int MinimumMinutesAtStation { get; init; } = 1;
+
+    // The same for a passenger train that stops where passengers get on and off.
+    public int MinimumMinutesForPassengers { get; init; } = 2;
 
     // How long, in metres, a station track must be for two trains to be on it. One whose length is not known has room for one.
     public int MetresForTwoTrains { get; init; } = 5;

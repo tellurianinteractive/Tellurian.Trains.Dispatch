@@ -90,7 +90,7 @@ public static class TrainRegisterDisplayExtensions
                 : null;
 
             string? TimeOf(OperatingTime? at) => at is null ? null
-                : hasSeveralDays && at.OperatingDay > 0 ? $"{texts.Format("Day", at.OperatingDay)}: {at.TimeOfDay:hh\\:mm}"
+                : hasSeveralDays && at.ToClockTime(broker.ScheduleStartTime).Day.SessionNumber is { } day ? $"{texts.Format("Day", day)}: {at.TimeOfDay:hh\\:mm}"
                 : $"{at.TimeOfDay:hh\\:mm}";
         }
     }

@@ -181,7 +181,8 @@ mot ett annat på enkelspår eller in i en blocksträcka som ett tåg före inte
 | `Simulator:Seed` | inget | Samma värde ger samma förseningar. |
 | `Simulator:MinutesManningBeforeDeparture` | 15 | När ett tåg bemannas före avgång. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | När ett tåg begärs innan det är klart att avgå. |
-| `Simulator:MinimumMinutesAtStation` | 1 | Det minsta ett försenat tåg står vid en station. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Det minsta ett tåg behöver vid en station, även när det bara passerar. |
+| `Simulator:MinimumMinutesForPassengers` | 2 | Detsamma för ett persontåg som stannar för resandeutbyte. |
 | `Simulator:MetresForTwoTrains` | 5 | Hur många meter ett stationsspår måste vara för två tåg; annars byter det andra till ett ledigt spår eller väntar. |
 
 ## Kapacitetshantering

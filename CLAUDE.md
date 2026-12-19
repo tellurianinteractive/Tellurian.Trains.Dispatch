@@ -64,10 +64,12 @@ and are only *consumed* here. Dispatch adds only rules that are solely about dis
 `IBrokerDataProvider.GetScheduleStartTimeAsync` gives the fast clock time the operating day starts at (default 00:00).
 Dispatchers' arrivals and departures are ordered by scheduled time within that day (`InOperatingDayStartingAt`):
 times before the start count as after midnight, so with a 05:00 start, 00:30 sorts after 23:30.
+Operation is continuous from day 1 at that time: a day follows the clock's day, so the trains of day 2 before 05:00 run in
+the night between day 1 and 2 (the owner's decision), and day 1 has none before its start.
 A train running on several sessions/days is one `Train` per session (`Train.OperatingDay`), each with its own
 train and dispatch state; scheduled times are within the whole period, so day 2 at 05:20 is `1.05:20`.
-Times are compared in the whole period (`InPeriod`, `ScheduledDepartureInPeriod`), so a day-2 time after midnight
-belongs to the end of day 2.
+Times are compared in the whole period (`InPeriod`, `ScheduledDepartureInPeriod`), where a time of a
+later day is as given: day 2 at 00:30 is `1.00:30`, and a train of day 1 at 00:30 after midnight is too.
 
 Time is input, independent of any particular clock, and **pushed** to Train Dispatch, never fetched, and not through
 HTTP: a source of time in the server pushes to the injected `ITime` service each new **fast** time, never real time: a
@@ -85,7 +87,9 @@ dispatchers (`Server/Simulation`, `DispatchSimulator`, `SimulatorSettings`) at e
 `Simulator:StationsLeftToPeople`: each fast minute they do what is due by the timetable (man, request, accept, depart,
 pass, arrive, through `IBroker.ExecuteAsync`, so in the register), never what a person must decide, with random delays.
 Passenger trains are never early; freight trains (`Train.IsFreight`, from the model's `IsCargo && !IsPassenger`) may
-start early and keep as early, standing their scheduled time at stations; a late train shortens its stand.
+start early and keep as early, standing their scheduled time at stations; a late train shortens its stand, to no less than
+`Simulator:MinimumMinutesForPassengers` (2) where a passenger train stops for passengers (`TrainStationCall.IsPassengerStop`)
+and `Simulator:MinimumMinutesAtStation` (1) otherwise, also when it only passes, since that takes time too.
 The model does not stop a departure onto an occupied line, so the simulator keeps trains apart itself: a train is requested
 only when no other has the line track (the library's rule), and is accepted on a station track with room (`TrackFor`), changed to
 a free one when its own is taken (`IBroker.ChangeTrackAsync`, a `TrackChangedEntry` in the register), or waits; no train against
@@ -97,7 +101,8 @@ trains ahead (`max`: 10 by default, or 20, 30 or all as chosen on the station pa
 departures counted together (`IBroker.GetCurrentTrainsFor`; panes per station, direction or neighbour), continuing into the next day for 24-hour operation. A clock's session is the operating day; a clock's weekday is
 turned into it with the timetable's start day (`IBroker.FirstSessionWeekday`, `IBrokerDataProvider.GetFirstSessionWeekdayAsync`,
 the model's `StartDay`): the first session is on that weekday, within one week. The GUI shows "Dag 2: 12:40" or "Må: 12:40".
-The clock's day changes at midnight, the operating day at the schedule's start. A clock without days has no day: that is an error (`OperatingDayUnknown`) when not all trains run every
+The clock's day changes at midnight; `OperatingTime` counts the night until the schedule's start with the day before, for the
+same moment in the period. A clock without days has no day: that is an error (`OperatingDayUnknown`) when not all trains run every
 day (`IBroker.DependsOnOperatingDay`); otherwise the clock time decides alone.
 
 ### Train Section Kinds
@@ -168,7 +173,9 @@ and never recorded: `TrainAtPlace` (with its `Track` and the place it goes to `N
 departed or last passed a controlled signal, and the next), with the unmarked places in its `Route`. Active is from manned
 until some fast minutes after the final arrival (`TrainOverview:MinutesShownAfterArrival`). A train manned by its duty is
 active when the duty's train before it has ended; one starting at a phone station when it leaves; one canceled on the line
-until it is cleared. Where no one marks the arrival (OneDispatcherOutbound) it is taken to arrive as late as it departed.
+until it is cleared. Where no one marks the arrival (OneDispatcherOutbound) it is taken to arrive as late as it departed, and beyond the places it
+is dispatched at (`Train.RunAfterDispatch`, `RunBeforeDispatch`: `UndispatchedStretch`es, such as Triangeln → Kjøllstad) to run as
+scheduled, as late as last marked. A train no dispatcher clears anywhere (Kjøllstad → Tveiten) is not in Dispatch at all.
 `broker.TrackUsesAt` gives the track each train uses (`TrackUse`: `StationTrackUse`, `LineTrackUse`), occupied or cleared: cleared
 when a departure is accepted (the line and the tracks at both ends); on departure the block the train is in is occupied, and what is beyond it, with the arrival track, is still cleared; tracks at places no dispatcher marks (`TrainSection.PassedTracks`) follow the line through them.
 The server puts both on the sections of the model's `LayoutTopology` (`LayoutTopologyExtensionsForTrains`), given by

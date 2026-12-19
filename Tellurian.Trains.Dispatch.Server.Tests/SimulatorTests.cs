@@ -69,6 +69,44 @@ public sealed class SimulatorTests
     }
 
     [TestMethod]
+    public async Task TrainsTake_TwoMinutesAtAStationForPassengers_AndOtherwiseOne_AlsoPassing()
+    {
+        await using var server = await StartedServerAsync();
+        var broker = server.Services.GetRequiredService<IBroker>();
+        var simulator = new DispatchSimulator(broker, new SimulatorSettings { DelayChance = 0.3, Seed = 5 });
+
+        await SimulateDayAsync(broker, simulator, operatingDay: 1);
+
+        var calls = DepartedSections(broker, operatingDay: 1)
+            .Select(s => s.Departure).Where(call => call.ArrivedAt is not null)
+            .ToLookup(call => call.IsPassengerStop);
+        var (forPassengers, others) = (calls[true], calls[false]);
+        Assert.IsNotEmpty(forPassengers);
+        Assert.IsNotEmpty(others);
+        Assert.IsTrue(forPassengers.All(call => !call.Train.IsFreight));
+        Assert.DoesNotContain(call => call.DepartedAt - call.ArrivedAt < 2 * Minute, forPassengers, "Passengers have two minutes to get on and off.");
+        Assert.DoesNotContain(call => call.DepartedAt - call.ArrivedAt < Minute, others);
+    }
+
+    // The trains of day 2 before 05:00, when day 1 started, run in the night after day 1.
+    [TestMethod]
+    public async Task TheNightAfterDay1_HasTheNightTrainsOfDay2()
+    {
+        await using var server = await StartedServerAsync();
+        var broker = server.Services.GetRequiredService<IBroker>();
+        var simulator = new DispatchSimulator(broker, new SimulatorSettings { DelayChance = 0, FreightEarlyChance = 0 });
+
+        await SimulateDayAsync(broker, simulator, operatingDay: 1);
+
+        var dayStart = broker.ScheduleStartTime;
+        var ofTheNight = TrainsOf(broker, operatingDay: 2)
+            .Where(train => broker.TrainSections.Where(s => s.Departure.Train.Id == train.Id).All(s => s.ScheduledArrivalInPeriod(dayStart) < TimeSpan.FromDays(1) + dayStart))
+            .ToList();
+        Assert.IsGreaterThan(20, ofTheNight.Count);
+        Assert.AreEqual(string.Empty, string.Join("\n", ofTheNight.Where(train => !HasEnded(broker, train)).Select(Describe)), "Trains not completed.");
+    }
+
+    [TestMethod]
     public async Task AStationLeftToPeople_IsNotDispatched_AndTrainsWaitForIt()
     {
         await using var server = await StartedServerAsync();

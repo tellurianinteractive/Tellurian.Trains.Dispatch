@@ -194,6 +194,34 @@ public sealed class TrainPositionTests
         Assert.IsNull(WhereIs(branch));
     }
 
+    // L 406 Steinsnes → Triangeln → Tveiten: beyond the junction Triangeln no one marks it. L 407 returns with the same duty.
+    [TestMethod]
+    public async Task ATrainBeyondThePlacesItIsDispatchedAt_RunsAsScheduled_AsLateAsItDeparted()
+    {
+        var section = SectionsOf(406).Single();
+        var back = SectionsOf(407)[0];
+        var beyond = section.Departure.Train.RunAfterDispatch.Single();
+        var before = back.Departure.Train.RunBeforeDispatch.Single();
+        var late = TimeSpan.FromMinutes(5);
+        _now = section.Departure.Scheduled.DepartureTime.TimeOfDay + late;
+        await DoAsync(section, "Ste", DispatchAction.AssignDriver);
+        await DoAsync(section, "Ste", DispatchAction.Depart);
+        Assert.AreEqual("Ste-Tri", WhereIs(section));
+
+        _now = beyond.Departure.TimeOfDay + late;
+        Assert.AreEqual("Tri-Tve", WhereIs(section));
+        Assert.AreEqual(late, Positions().Single().Delay);
+        Assert.AreEqual("Tri-Tve!", Uses());
+        _now = beyond.Arrival.TimeOfDay + late;
+        Assert.AreEqual("Tve", WhereIs(section));
+        Assert.AreEqual("Tve", WhereIs(back));
+
+        _now = before.Departure.TimeOfDay;
+        Assert.AreEqual("Tve-Tri", WhereIs(back));
+        _now = before.Arrival.TimeOfDay;
+        Assert.AreEqual("Tri", WhereIs(back), "It waits there for the go.");
+    }
+
     [TestMethod]
     public async Task ACanceledTrain_IsActiveOnlyUntilItIsClearedFromTheLine()
     {

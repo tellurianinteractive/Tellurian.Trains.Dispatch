@@ -5,11 +5,9 @@ namespace Tellurian.Trains.Dispatch.Server.Simulation;
 internal sealed class SimulatorClock(ITime time)
 {
     private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
     private readonly Lock _lock = new();
-    private int _session = 1;
-    private TimeSpan _timeOfDay;
+    private TimeSpan _time = TimeSpan.FromDays(1); // Its days are the session.
 
     public ClockState State { get; private set; } = ClockState.Stopped;
 
@@ -19,7 +17,7 @@ internal sealed class SimulatorClock(ITime time)
         var first = start.ToClockTime(dayStart);
         lock (_lock)
         {
-            (_session, _timeOfDay) = (first.Day.SessionNumber ?? 1, first.TimeOfDay);
+            _time = TimeSpan.FromDays(first.Day.SessionNumber ?? 1) + first.TimeOfDay;
             State = ClockState.Running;
             time.Changed(first);
             time.StateChanged(State);
@@ -32,9 +30,8 @@ internal sealed class SimulatorClock(ITime time)
         lock (_lock)
         {
             if (State != ClockState.Running) return;
-            _timeOfDay += Minute;
-            if (_timeOfDay >= Day) (_session, _timeOfDay) = (_session + 1, _timeOfDay - Day);
-            time.Changed(ClockTime.InSession(_session, _timeOfDay));
+            _time += Minute;
+            time.Changed(ClockTime.InSession(_time.Days, _time - TimeSpan.FromDays(_time.Days)));
         }
     }
 

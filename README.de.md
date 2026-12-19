@@ -187,7 +187,8 @@ Strecke oder in einen Blockabschnitt, den ein vorausfahrender Zug nicht verlasse
 | `Simulator:Seed` | keiner | Derselbe Wert ergibt dieselben Verspätungen. |
 | `Simulator:MinutesManningBeforeDeparture` | 15 | Wann ein Zug vor der Abfahrt besetzt wird. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | Wann ein Zug angeboten wird, bevor er abfahrbereit ist. |
-| `Simulator:MinimumMinutesAtStation` | 1 | Wie lange ein verspäteter Zug mindestens an einem Bahnhof hält. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Wie lange ein Zug mindestens an einem Bahnhof braucht, auch wenn er nur durchfährt. |
+| `Simulator:MinimumMinutesForPassengers` | 2 | Dasselbe für einen Reisezug, der für Fahrgäste hält. |
 | `Simulator:MetresForTwoTrains` | 5 | Wie viele Meter ein Bahnhofsgleis für zwei Züge lang sein muss; sonst wechselt der zweite auf ein freies Gleis oder wartet. |
 
 ## Kapazitätsmanagement

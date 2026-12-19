@@ -185,7 +185,8 @@ track or into a block a train ahead has not left.
 | `Simulator:Seed` | none | The same seed gives the same delays. |
 | `Simulator:MinutesManningBeforeDeparture` | 15 | When a train is manned before it departs. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | When a train is requested before it is ready to depart. |
-| `Simulator:MinimumMinutesAtStation` | 1 | The least a late train stands at a station. |
+| `Simulator:MinimumMinutesAtStation` | 1 | The least a train takes at a station, also when it only passes. |
+| `Simulator:MinimumMinutesForPassengers` | 2 | The same for a passenger train that stops for passengers. |
 | `Simulator:MetresForTwoTrains` | 5 | How long a station track must be for two trains; otherwise the second changes to a free track or waits. |
 
 ## Capacity Management

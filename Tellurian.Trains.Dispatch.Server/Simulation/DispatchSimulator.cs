@@ -106,8 +106,8 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
     private bool IsReadyToDepart(TrainSection section, TimeSpan moment) =>
         moment >= ReadyAt(section) && IsAtStation(section, moment) && CanDepart(section);
 
-    // When the train can leave in the section: as scheduled, late or early as it started, or standing a while after
-    // arriving late. A freight train that arrives early stands as long as scheduled and leaves as early as it came, but
+    // When the train can leave in the section: as scheduled, late or early as it started, or the least time at the
+    // station after arriving late. A freight train that arrives early stands as long as scheduled and leaves as early as it came, but
     // never more than the most it may start early; a passenger train never leaves before its time.
     private TimeSpan ReadyAt(TrainSection section)
     {
@@ -116,9 +116,12 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         var arrival = ArrivalOf(previous);
         var scheduledArrival = previous.ScheduledArrivalInPeriod(DayStart);
         if (section.Departure.Train.IsFreight && arrival < scheduledArrival)
-            return Max(arrival + (scheduled - scheduledArrival), scheduled - Minutes(settings.FreightMaxEarlyMinutes));
-        return Max(scheduled, arrival + Minutes(settings.MinimumMinutesAtStation));
+            return Max(arrival + Max(scheduled - scheduledArrival, LeastStandAt(section.Departure)), scheduled - Minutes(settings.FreightMaxEarlyMinutes));
+        return Max(scheduled, arrival + LeastStandAt(section.Departure));
     }
+
+    private TimeSpan LeastStandAt(TrainStationCall call) =>
+        Minutes(call.IsPassengerStop ? settings.MinimumMinutesForPassengers : settings.MinimumMinutesAtStation);
 
     private TimeSpan ArrivalOf(TrainSection section) => section.Arrival.ArrivedAt ?? ExpectedArrival(section);
 

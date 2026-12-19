@@ -164,10 +164,10 @@ public sealed class ScheduleDatabaseTests
             CollectionAssert.AreEqual(departures.Order().ToList(), departures, dispatcher.Name);
             Assert.IsGreaterThanOrEqualTo(TimeSpan.FromHours(5), departures[0], dispatcher.Name);
         }
-        // Times after midnight on a later day belong to the end of that day, not before its start.
-        Assert.IsTrue(broker.TrainSections.Any(s =>
-            s.Departure.Train.OperatingDay > 1 &&
-            s.Departure.Scheduled.DepartureTime - TimeSpan.FromDays(s.Departure.Train.OperatingDay - 1) < broker.ScheduleStartTime));
+        // The trains of day 2 before 05:00 run in the night between day 1 and 2, and one that is on its way at 05:00 runs in one piece.
+        Assert.Contains(s => s.Departure.Train.OperatingDay == 2 && s.ScheduledDepartureInPeriod(broker.ScheduleStartTime) < TimeSpan.FromHours(24 + 5), broker.TrainSections);
+        Assert.DoesNotContain(s => s.Previous is { } previous &&
+            s.ScheduledDepartureInPeriod(broker.ScheduleStartTime) < previous.ScheduledArrivalInPeriod(broker.ScheduleStartTime), broker.TrainSections);
     }
 
     [TestMethod]

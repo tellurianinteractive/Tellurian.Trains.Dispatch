@@ -247,18 +247,30 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider, ILayoutMapProvid
                 var legs = legsByTrain.TryGetValue(modelTrain, out var cached) ? cached : legsByTrain[modelTrain] = MergedLegs(modelTrain);
                 if (legs.Count == 0) continue;
                 var run = modelTrain.CallsInRunOrder;
+                var offset = TimeSpan.FromDays(session - 1);
                 var train = modelTrain.ToDispatchTrain() with
                 {
                     OperatingDay = session,
                     DriverDuty = DriverDutyOf(plan, modelTrain, session),
                     Origin = run is [var first, ..] ? _placesByModelId!.GetValueOrDefault(first.OperationLocation.Id) : null,
                     Destination = run is [.., var last] ? _placesByModelId!.GetValueOrDefault(last.OperationLocation.Id) : null,
+                    RunBeforeDispatch = UndispatchedRun([.. run.TakeWhile(call => call != legs[0].From), legs[0].From], offset),
+                    RunAfterDispatch = UndispatchedRun([.. run.SkipWhile(call => call != legs[^1].To)], offset),
                 };
                 _trains.Add(train);
-                AddCallsAndSections(modelTrain, train, legs, TimeSpan.FromDays(session - 1));
+                AddCallsAndSections(modelTrain, train, legs, offset);
             }
         }
     }
+
+    /// <summary>
+    /// The run between consecutive calls that no one clears, with times <paramref name="offset"/> later for later sessions.
+    /// </summary>
+    private List<UndispatchedStretch> UndispatchedRun(IReadOnlyList<ModelStationCall> calls, TimeSpan offset) =>
+        [.. calls.Zip(calls.Skip(1), (from, to) => new UndispatchedStretch(
+            _placesByModelId![from.OperationLocation.Id], from.Track.ToDispatchStationTrack(),
+            _placesByModelId[to.OperationLocation.Id], to.Track.ToDispatchStationTrack(),
+            from.Departure.Value + offset, to.Arrival.Value + offset))];
 
     /// <summary>
     /// The identity of the driver duty that works the train from its start on a session: of the plan's duties working

@@ -182,7 +182,8 @@ eller ind i en blokstrækning, som et tog foran ikke har forladt.
 | `Simulator:Seed` | ingen | Samme værdi giver de samme forsinkelser. |
 | `Simulator:MinutesManningBeforeDeparture` | 15 | Hvornår et tog bemandes før afgang. |
 | `Simulator:MinutesRequestingBeforeDeparture` | 5 | Hvornår der anmodes om et tog, før det er klar til afgang. |
-| `Simulator:MinimumMinutesAtStation` | 1 | Det mindste et forsinket tog holder på en station. |
+| `Simulator:MinimumMinutesAtStation` | 1 | Det mindste et tog bruger på en station, også når det kun kører igennem. |
+| `Simulator:MinimumMinutesForPassengers` | 2 | Det samme for et persontog, der standser for passagerer. |
 | `Simulator:MetresForTwoTrains` | 5 | Hvor mange meter et stationsspor skal være til to tog; ellers skifter det andet til et frit spor eller venter. |
 
 ## Kapacitetshåndtering

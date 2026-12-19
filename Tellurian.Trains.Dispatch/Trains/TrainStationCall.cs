@@ -24,6 +24,11 @@ public record TrainStationCall(Train Train, OperationPlace At, CallTime Schedule
     public TimeSpan? DepartedAt { get; internal set; }
     public bool IsArrival { get; init; } = true;
     public bool IsDeparture { get; init; } = true;
+
+    /// <summary>
+    /// True when the train is a passenger train that stops here for passengers to get on and off.
+    /// </summary>
+    public bool IsPassengerStop { get; init; }
     public int SequenceNumber { get; init; }
     public override string ToString() =>
         $"{At.Signature} track {PlannedTrack} arr {Scheduled.ArrivalTime:t} dep {Scheduled.DepartureTime:t}";

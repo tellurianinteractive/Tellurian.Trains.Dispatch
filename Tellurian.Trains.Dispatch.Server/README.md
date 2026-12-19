@@ -133,8 +133,8 @@ actions the dispatcher can take on each train section. The moment is the clock's
   (default), each `direction`, or each `neighbour`, as the lists of the GUI's views (`400 Bad Request` for other values).
   The trains ahead continue into the next operating day, so
   operation can go on around the clock;
-- the clock's day changes at midnight and the operating day at the schedule's start time, so 02:00 on the clock's
-  day 2 is the night of operating day 1 when days start at 05:00. A clock's weekday is the session counted from the
+- the clock's day changes at midnight, and operation goes on around the clock from the schedule's start time on day 1: at
+  02:00 on the clock's day 2, the trains of day 2 scheduled then run, after the last ones of day 1. A clock's weekday is the session counted from the
   timetable's start day: with Monday as the start day, Tuesday is operating day 2;
 - `sides` (with `per` direction or neighbour) gives the panes laid out from left to right by the side of the station
   their lines leave from (`Left`, `Up`, `Down`, `Right`, last `Unknown`), each side's panes nearest to the station
