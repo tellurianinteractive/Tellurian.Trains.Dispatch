@@ -130,4 +130,10 @@
   <data name="ZoomIn" xml:space="preserve"><value>Vergrößern</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Verkleinern</value></data>
   <data name="ZoomShowAll" xml:space="preserve"><value>Alles zeigen</value></data>
+  <data name="Action_requestlefttrack" xml:space="preserve"><value>Linkes Gleis anbieten</value></data>
+  <data name="Action_requestrighttrack" xml:space="preserve"><value>Rechtes Gleis anbieten</value></data>
+  <data name="OnLeftTrack" xml:space="preserve"><value>Auf dem linken Gleis</value></data>
+  <data name="OnRightTrack" xml:space="preserve"><value>Auf dem rechten Gleis</value></data>
+  <data name="LineTakenBy" xml:space="preserve"><value>Strecke belegt durch {0}</value></data>
+  <data name="Register_requestothertrack" xml:space="preserve"><value>Auf dem anderen Gleis angeboten</value></data>
 </root>

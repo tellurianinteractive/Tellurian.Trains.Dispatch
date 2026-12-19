@@ -130,4 +130,10 @@
   <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value><comment>Button in the overview: enlarge the diagram.</comment></data>
   <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value><comment>Button in the overview: make the diagram smaller.</comment></data>
   <data name="ZoomShowAll" xml:space="preserve"><value>Show all</value><comment>Button in the overview: the size where the whole diagram is seen.</comment></data>
+  <data name="Action_requestlefttrack" xml:space="preserve"><value>Request left track</value><comment>Button: ask the next dispatcher to accept the train on the left track, when its own is taken.</comment></data>
+  <data name="Action_requestrighttrack" xml:space="preserve"><value>Request right track</value><comment>Button: ask the next dispatcher to accept the train on the right track, when its own is taken.</comment></data>
+  <data name="OnLeftTrack" xml:space="preserve"><value>On the left track</value><comment>Under the state: the train uses the left track of the line, not its own.</comment></data>
+  <data name="OnRightTrack" xml:space="preserve"><value>On the right track</value><comment>Under the state: the train uses the right track of the line, not its own.</comment></data>
+  <data name="LineTakenBy" xml:space="preserve"><value>Line taken by {0}</value><comment>Under the state: why the train cannot be requested; {0} is the train that has the track.</comment></data>
+  <data name="Register_requestothertrack" xml:space="preserve"><value>Requested on the other track</value><comment>Train register: the train was requested on the other track of double track.</comment></data>
 </root>

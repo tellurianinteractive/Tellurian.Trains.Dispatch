@@ -8,6 +8,7 @@ internal static class ActionIcons
     private static readonly Dictionary<string, string> ByName = new(StringComparer.Ordinal)
     {
         [ActionNames.Request] = "fas fa-question-circle",
+        [ActionNames.RequestOtherTrack] = "fas fa-random",
         [ActionNames.Accept] = "fas fa-check",
         [ActionNames.Reject] = "fas fa-times",
         [ActionNames.Revoke] = "fas fa-ban",

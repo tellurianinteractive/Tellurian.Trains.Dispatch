@@ -39,7 +39,8 @@ public static class ActionContextExtensions
             return context.Action switch
             {
                 // Dispatch actions - change TrainSection.State
-                DispatchAction.Request => context.ExecuteDispatchAction(DispatchState.Requested),
+                DispatchAction.Request => context.ExecuteRequest(onOtherTrack: false),
+                DispatchAction.RequestOtherTrack => context.ExecuteRequest(onOtherTrack: true),
                 // On a branch, accepting the driver's call is the go: the train is on its way; so too from a phone station.
                 DispatchAction.Accept when context.Section.IsAcceptTheGo => context.ExecuteDepart(),
                 DispatchAction.Accept => context.ExecuteDispatchAction(DispatchState.Accepted),
@@ -98,7 +99,7 @@ public static class ActionContextExtensions
             switch (context.Action)
             {
                 // Dispatch actions - record to DispatchStateProvider
-                case DispatchAction.Request:
+                case DispatchAction.Request or DispatchAction.RequestOtherTrack:
                     await stateProvider.DispatchStateProvider.RecordDispatchStateChangeAsync(
                         section.Id, DispatchState.Requested, cancellationToken: cancellationToken).ConfigureAwait(false);
                     break;
@@ -200,9 +201,16 @@ public static class ActionContextExtensions
             return Option<ActionContext>.Success(context);
         }
 
+        private Option<ActionContext> ExecuteRequest(bool onOtherTrack)
+        {
+            context.Section.IsOnOtherTrack = onOtherTrack;
+            return context.ExecuteDispatchAction(DispatchState.Requested);
+        }
+
         private Option<ActionContext> ExecuteDispatchAction(DispatchState newState)
         {
             context.Section.State = newState;
+            if (newState is DispatchState.Rejected or DispatchState.Revoked) context.Section.IsOnOtherTrack = false;
             return Option<ActionContext>.Success(context);
         }
 

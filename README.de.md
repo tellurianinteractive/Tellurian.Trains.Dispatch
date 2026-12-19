@@ -101,6 +101,16 @@ Fahrdienstleiter interagieren durch explizite Aktionen. Die **Aktionszustandsmas
 
 Jeder Fahrdienstleiter sieht nur die Aktionen, zu deren Ausführung er berechtigt ist.
 
+## Wer die Strecke hat
+
+Jedes Streckengleis hat immer nur ein Zug, vom Anbieten bis er es verlassen hat. So lange kann kein anderer Zug für dieses
+Gleis angeboten werden: Die Seite des Bahnhofs sagt, welcher Zug es hat. Auf zweigleisiger Strecke haben die Züge jeder
+Richtung ihr eigenes Gleis. Ist das eigene Gleis belegt und das andere frei, kann der Zug auf dem anderen angeboten werden
+("Linkes Gleis anbieten"), und der Nachbar sieht beim Annehmen, um welches Gleis es geht.
+
+Wo ein Fahrdienstleiter unterwegs ein Signal bedient, gilt die Regel für die Strecke bis zum Signal: Dort kann ein Zug
+warten, hinter einem anderen oder an einer Abzweigung.
+
 ## Bahnhöfe mit Abfertigung per Telefon
 
 Ein Bahnhof, dessen Fahrdienstleiter kein Tablet und keinen Computer hat, wird als **per Telefon abgefertigt**

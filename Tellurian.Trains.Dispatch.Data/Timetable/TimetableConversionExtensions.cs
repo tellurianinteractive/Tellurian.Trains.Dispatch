@@ -99,7 +99,8 @@ public static class TimetableConversionExtensions
         /// Converts a model TrackStretch to a Dispatch TrackStretch.
         /// </summary>
         /// <param name="operationPlacesById">Dictionary of converted OperationPlaces by model station ID.</param>
-        public DispatchTrackStretch? ToDispatchTrackStretch(Dictionary<int, OperationPlace> operationPlacesById)
+        /// <param name="trafficSide">The side trains keep to on double track there.</param>
+        public DispatchTrackStretch? ToDispatchTrackStretch(Dictionary<int, OperationPlace> operationPlacesById, TrafficSide trafficSide = TrafficSide.NotGiven)
         {
             if (!operationPlacesById.TryGetValue(modelStretch.StartId, out var start) ||
                 !operationPlacesById.TryGetValue(modelStretch.EndId, out var end))
@@ -114,7 +115,8 @@ public static class TimetableConversionExtensions
                 Id = 0, // Auto-generate
                 Length = modelStretch.Distance > 0 ? (int)(modelStretch.Distance * 1000) : null, // km to meters
                 StartSide = modelStretch.StartSide.ToDispatchExitSide(),
-                EndSide = modelStretch.EndSide.ToDispatchExitSide()
+                EndSide = modelStretch.EndSide.ToDispatchExitSide(),
+                IsLeftHandTraffic = trafficSide == TrafficSide.LeftHand,
             };
         }
     }

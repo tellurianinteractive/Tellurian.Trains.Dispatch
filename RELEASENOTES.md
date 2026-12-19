@@ -3,6 +3,9 @@
 ## Release 5.4.0
 Released 2026-12-19
 
+- **One train at a time has each track of the line.** A train can no longer be requested for a track that another train is
+  requested or accepted for, or is on, as far as to the first signal a dispatcher controls; the station's page tells which
+  train has it. On double track, a train whose own track is taken can be requested on the other one (**Request left track**).
 - A **Train overview** shows where every active train is: at a place, or on the line between two places where dispatchers
   mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
   (`TrainOverview:MinutesShownAfterArrival`).

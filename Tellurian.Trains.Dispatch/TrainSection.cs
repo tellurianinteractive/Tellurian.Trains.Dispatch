@@ -57,6 +57,13 @@ public class TrainSection
     public TrainSection? Previous { get; internal set; }
 
     /// <summary>
+    /// True when the train is requested on the other track of double track than the one for its direction, see
+    /// <see cref="DispatchAction.RequestOtherTrack"/>.
+    /// </summary>
+    [JsonInclude]
+    public bool IsOnOtherTrack { get; internal set; }
+
+    /// <summary>
     /// Index of the current TrackStretch the train is on.
     /// Starts at 0 when departed, increments as train passes each control point.
     /// </summary>

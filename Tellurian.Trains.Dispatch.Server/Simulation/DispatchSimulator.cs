@@ -9,9 +9,9 @@ namespace Tellurian.Trains.Dispatch.Server.Simulation;
 // following the timetable would do by then. They man trains, request, accept, depart, pass signals and mark arrivals,
 // through the broker like any dispatcher, so it is all in the train register. What a person must decide (rejecting,
 // revoking, canceling, aborting, undoing) they never do, and they wait for the stations people work.
-// The model leaves it to the dispatchers to keep trains apart, so they do. On the line, a train is requested only when no
-// other is requested, accepted or on its way on the same track, except one that has passed a signal ahead. At a station,
-// the first train has its track: another changes to a free one or waits. Two share a track only when it is long enough.
+// The broker lets only one train have each track of the line; when it is taken they wait, and never ask for the other track.
+// At a station they keep trains apart themselves: the first train has its track, and another changes to a free one or waits.
+// Two share a track only when it is long enough.
 // Some trains start late and some lose time on the line, and some freight trains run early, at random as the settings say.
 // Not thread-safe: called under the broker's lock.
 public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings)
@@ -90,12 +90,12 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         return action.Action switch
         {
             DispatchAction.AssignDriver => moment >= ReadyAt(section) - Minutes(settings.MinutesManningBeforeDeparture) && TrackFor(section.Departure) is not null,
-            DispatchAction.Request => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && IsLineUnclaimedFor(section) && TrackFor(section.Arrival) is not null,
+            DispatchAction.Request => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && TrackFor(section.Arrival) is not null,
             // The driver or the phone station asks, and accepting is the go: as departing.
-            DispatchAction.Accept when section.IsAcceptTheGo => IsReadyToDepart(section, moment) && IsLineUnclaimedFor(section) && TrackFor(section.Arrival) is not null,
-            DispatchAction.Accept when section.State == DispatchState.Requested => HasLineFor(section) && TrackFor(section.Arrival) is not null,
+            DispatchAction.Accept when section.IsAcceptTheGo => IsReadyToDepart(section, moment) && TrackFor(section.Arrival) is not null,
+            DispatchAction.Accept when section.State == DispatchState.Requested => TrackFor(section.Arrival) is not null,
             // Sending to a station dispatched by phone: accepting on its behalf, as when requesting.
-            DispatchAction.Accept => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && IsLineUnclaimedFor(section) && TrackFor(section.Arrival) is not null,
+            DispatchAction.Accept => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && TrackFor(section.Arrival) is not null,
             DispatchAction.Depart => IsReadyToDepart(section, moment),
             DispatchAction.Pass => moment >= PassingAt(section) && CanEnterBlockAt(section, section.CurrentTrackStretchIndex + 1),
             DispatchAction.Arrive => moment >= ExpectedArrival(section),
@@ -150,27 +150,6 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
     private bool HasEnded(Train train) =>
         train.IsCanceledOrAborted ||
         broker.TrainSections.Where(s => s.Departure.Train.Id == train.Id).All(s => s.State == DispatchState.Arrived || s.IsOnlyByPhone);
-
-    // Requesting a train: no other train has the line, not even requested.
-    private bool IsLineUnclaimedFor(TrainSection section) =>
-        !OthersOnTheLine(section, DispatchState.Requested, DispatchState.Accepted, DispatchState.Departed).Any(other => ClaimsTheLineOf(section, other));
-
-    // Accepting a train that is requested: no other train is accepted or on its way on the line.
-    private bool HasLineFor(TrainSection section) =>
-        !OthersOnTheLine(section, DispatchState.Accepted, DispatchState.Departed).Any(other => ClaimsTheLineOf(section, other));
-
-    // The other train is to use the same line track: against the train on a single track, or ahead of it the same way. One
-    // ahead that is on its way leaves the line behind it, when there is a signal between them.
-    private static bool ClaimsTheLineOf(TrainSection section, TrainSection other)
-    {
-        if (MeetsOnSingleTrack(section, other)) return true;
-        var sameWay = Remaining(other).Where(stretch => section.TrackStretches.Contains(stretch) && !IsOpposite(section, other, stretch)).ToList();
-        if (sameWay.Count == 0) return false;
-        if (other.State != DispatchState.Departed) return true;
-        var firstBlock = BlockFrom(section, 0);
-        var occupied = Occupied(other).ToList();
-        return sameWay.Any(stretch => !occupied.Contains(stretch) || firstBlock.Contains(stretch));
-    }
 
     // The track for a train at a station: its own when there is room, or else the nearest free one; null when none is.
     private StationTrack? TrackFor(TrainStationCall call) =>

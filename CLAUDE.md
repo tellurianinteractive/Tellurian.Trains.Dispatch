@@ -28,6 +28,13 @@ This is a .NET library for dispatching trains between stations on a model railwa
 - **DispatchState**: None → Requested → [Accepted | Rejected] → Departed → [PassBlockSignal*] → Arrived (or Accepted → Revoked)
 - **BlockPassageState**: Expected → Passed (or Canceled)
 
+### Who has the line
+One train at a time has each track of the line (`LineClaimExtensions`, `TrainSection.LineTakenBy`): from when it is requested
+until it has left it, no other train may be requested for it, or let out on it, as far as to the first signal a dispatcher
+controls, where it can wait behind the other or at a junction. On double track each direction has the track on its traffic
+side (`TrackStretch.IsLeftHandTraffic`, from the model); when that is taken, `DispatchAction.RequestOtherTrack` requests the other
+(`TrainSection.IsOnOtherTrack`). The state machine offers only what the rule allows, for people and the simulator alike.
+
 ### Block Signal Handling
 A DispatchStretch can be divided into blocks by intermediate block signals:
 - **N block signals** create **N+1 blocks** (segments)
@@ -80,7 +87,7 @@ pass, arrive, through `IBroker.ExecuteAsync`, so in the register), never what a 
 Passenger trains are never early; freight trains (`Train.IsFreight`, from the model's `IsCargo && !IsPassenger`) may
 start early and keep as early, standing their scheduled time at stations; a late train shortens its stand.
 The model does not stop a departure onto an occupied line, so the simulator keeps trains apart itself: a train is requested
-only when no other has the line track (`IsLineUnclaimedFor`), and is accepted on a station track with room (`TrackFor`), changed to
+only when no other has the line track (the library's rule), and is accepted on a station track with room (`TrackFor`), changed to
 a free one when its own is taken (`IBroker.ChangeTrackAsync`, a `TrackChangedEntry` in the register), or waits; no train against
 another on a single track, none into a block a train ahead has not left. A train has ended when all its sections are
 arrived: nothing sets `TrainState.Completed`.

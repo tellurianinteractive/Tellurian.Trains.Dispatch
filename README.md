@@ -105,6 +105,16 @@ Dispatchers interact through explicit actions. The **ActionStateMachine** determ
 
 Each dispatcher sees only the actions they are authorized to perform.
 
+## Who Has the Line
+
+One train at a time has each track of the line, from when it is requested until it has left it. Meanwhile no other train can
+be requested for that track: the station's page tells which train has it. On double track, trains in each direction have
+their own track. When a train's own track is taken and the other is free, it can be requested on the other one ("Request left
+track"), and the neighbour sees which track it is about when accepting.
+
+Where a dispatcher controls a signal on the way, the rule is for the line as far as to the signal: there a train can wait,
+behind another or at a junction.
+
 ## Stations Dispatched by Phone
 
 A station whose dispatcher has no tablet or computer is set to be **dispatched by phone** (on the start page, or

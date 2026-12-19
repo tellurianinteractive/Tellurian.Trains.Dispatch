@@ -80,5 +80,11 @@ public enum DispatchAction
     /// Undo the last train state change, reverting to the previous state.
     /// This allows dispatchers to correct mistakes (e.g., accidentally canceling or aborting a train).
     /// </summary>
-    UndoTrainState
+    UndoTrainState,
+
+    /// <summary>
+    /// Request acceptance on the other track of double track than the one for the train's direction, when that one is
+    /// taken (None/Rejected/Revoked → Requested).
+    /// </summary>
+    RequestOtherTrack
 }

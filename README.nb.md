@@ -101,6 +101,16 @@ Togledere samhandler gjennom eksplisitte handlinger. **Handlingstilstandsmaskine
 
 Hver togleder ser kun de handlingene de er autorisert til å utføre.
 
+## Hvem som har linjen
+
+Ett tog om gangen har hvert spor på linjen, fra det bes om til det har forlatt det. Imens kan ingen andre tog bes om for det
+sporet: stasjonens side forteller hvilket tog som har det. På dobbeltspor har togene i hver retning sitt eget spor. Når
+togets eget spor er opptatt og det andre er ledig, kan det bes om på det andre ("Be om venstre spor"), og nabostasjonen ser
+hvilket spor det gjelder når den godtar.
+
+Der en togekspeditør styrer et signal underveis, gjelder regelen linjen fram til signalet: der kan et tog vente, bak et annet
+eller ved en forgrening.
+
 ## Stasjoner som klareres per telefon
 
 En stasjon der toglederen ikke har nettbrett eller datamaskin, markeres som **klareres per telefon** (på startsiden,

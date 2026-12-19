@@ -42,7 +42,10 @@ internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> section
 
     private static bool Is(IDispatcher? role, IDispatcher dispatcher) => role is not null && role.Id == dispatcher.Id;
 
-    private bool HasRoom(TrainSection section) => section.HasRoomAmong(sections());
+    // Letting a train out on the line: one that is requested has the track it is requested on.
+    private bool HasRoom(TrainSection section) =>
+        section.HasRoomAmong(sections()) &&
+        section.LineTakenBy(sections(), section.IsOnOtherTrack, isRequested: section.State == DispatchState.Requested) is null;
 
     /// <summary>
     /// Gets the dispatch actions available to the dispatcher in its roles for the section.
@@ -64,7 +67,12 @@ internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> section
             case DispatchState.Rejected:
             case DispatchState.Revoked:
                 if (isRequesting)
-                    yield return new ActionContext(section, DispatchAction.Request, dispatcher);
+                {
+                    if (section.LineTakenBy(sections()) is null)
+                        yield return new ActionContext(section, DispatchAction.Request, dispatcher);
+                    else if (section.HasOtherTrack && section.LineTakenBy(sections(), onOtherTrack: true) is null)
+                        yield return new ActionContext(section, DispatchAction.RequestOtherTrack, dispatcher);
+                }
                 if (section.IsAcceptTheGo && isAccepting)
                 {
                     // The driver or the phone station asks by phone; accepting is the go.
@@ -78,7 +86,7 @@ internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> section
                     // Sending to a phone station: accepting on its behalf, once it has said yes on the phone.
                     yield return new ActionContext(section, DispatchAction.Accept, dispatcher);
                 }
-                if (section.Kind == TrainSectionKind.OneDispatcherOutbound && isDeparting)
+                if (section.Kind == TrainSectionKind.OneDispatcherOutbound && isDeparting && HasRoom(section))
                     yield return new ActionContext(section, DispatchAction.Depart, dispatcher);
                 break;
 

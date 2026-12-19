@@ -171,7 +171,10 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider, ILayoutMapProvid
         var layout = timetable.Layout;
         _desksByControllerId = DesksOf(timetable);
         _placesByModelId = layout.OperationLocations.ToDictionary(l => l.Id, l => l.ToOperationPlace(LanguageOf(l, timetable), TrainControllerDispatcherIdOf(l)));
-        _trackStretches = [.. layout.TrackStretches.Select(s => s.ToDispatchTrackStretch(_placesByModelId)).OfType<DispatchTrackStretch>()];
+        var topology = timetable.ToLayoutTopology();
+        _trackStretches = [.. layout.TrackStretches
+            .Select(s => s.ToDispatchTrackStretch(_placesByModelId, topology.LineBetween(s.Start.Id, s.End.Id)?.TrafficSide ?? TrafficSide.NotGiven))
+            .OfType<DispatchTrackStretch>()];
         var stations = _placesByModelId.Values.OfType<DispatchStation>().ToDictionary(s => s.Id);
         _dispatchStretches = [.. _plan.Timetable.DispatchStretches.Select(s => s.ToDispatchStretch(stations, _trackStretches)).OfType<DispatchStretch>()];
         ConvertTrains();

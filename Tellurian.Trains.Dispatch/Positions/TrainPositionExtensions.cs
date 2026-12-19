@@ -170,7 +170,7 @@ public static class TrainPositionExtensions
         // The line through the places, and the tracks at those between the first and the last.
         private IEnumerable<TrackUse> UsesAlong(TrainSection section, IReadOnlyList<OperationPlace> places, bool isOccupied) =>
         [
-            .. places.Zip(places.Skip(1), (from, to) => new LineTrackUse(Train, isOccupied, from, to)),
+            .. places.Zip(places.Skip(1), (from, to) => new LineTrackUse(Train, isOccupied, from, to) { IsOnOtherTrack = section.IsOnOtherTrack }),
             .. places.Skip(1).SkipLast(1).SelectMany(place => PassedTrackAt(section, place, isOccupied)),
         ];
 

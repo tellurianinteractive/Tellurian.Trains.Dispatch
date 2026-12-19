@@ -130,4 +130,10 @@
   <data name="ZoomIn" xml:space="preserve"><value>Zoom inn</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Zoom ut</value></data>
   <data name="ZoomShowAll" xml:space="preserve"><value>Vis alt</value></data>
+  <data name="Action_requestlefttrack" xml:space="preserve"><value>Be om venstre spor</value></data>
+  <data name="Action_requestrighttrack" xml:space="preserve"><value>Be om høyre spor</value></data>
+  <data name="OnLeftTrack" xml:space="preserve"><value>På venstre spor</value></data>
+  <data name="OnRightTrack" xml:space="preserve"><value>På høyre spor</value></data>
+  <data name="LineTakenBy" xml:space="preserve"><value>Linjen er opptatt av {0}</value></data>
+  <data name="Register_requestothertrack" xml:space="preserve"><value>Bedt om på det andre sporet</value></data>
 </root>

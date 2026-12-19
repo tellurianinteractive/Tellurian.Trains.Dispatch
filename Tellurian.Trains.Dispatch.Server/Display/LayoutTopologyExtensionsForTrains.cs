@@ -59,7 +59,7 @@ internal static class LayoutTopologyExtensionsForTrains
         private TrackSection? SectionOf(TrackUse use) => use switch
         {
             StationTrackUse at => topology.TrackAt(at.Place.Id, at.Track.Number),
-            LineTrackUse line => topology.LineBetween(line.From.Id, line.To.Id)?.TrackFrom(line.From.Id),
+            LineTrackUse line => topology.LineBetween(line.From.Id, line.To.Id)?.TrackFrom(line.IsOnOtherTrack ? line.To.Id : line.From.Id),
         };
 
         private StationTrackSection? FreeTrackAt(int locationId, Dictionary<TrackSection, SectionState> states) =>

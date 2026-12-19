@@ -160,6 +160,21 @@ public record TrainSectionData
     public bool IsGoByPhone { get; init; }
 
     /// <summary>
+    /// On double track, the other track than the one for the train's direction: Left or Right, as the train goes. Null on
+    /// single track.
+    /// </summary>
+    public string? OtherTrack { get; init; }
+
+    /// <summary>True when the train is requested on the <see cref="OtherTrack"/>.</summary>
+    public bool IsOnOtherTrack { get; init; }
+
+    /// <summary>
+    /// In a dispatcher's lists, the train that has the track of the line, when this one cannot be requested for it; null
+    /// when it can, or when it is not for the dispatcher to request it now.
+    /// </summary>
+    public string? LineTakenBy { get; init; }
+
+    /// <summary>
     /// Available actions for this train section. HATEOAS links - clients follow hrefs.
     /// </summary>
     public required IReadOnlyList<ActionData> Actions { get; init; }

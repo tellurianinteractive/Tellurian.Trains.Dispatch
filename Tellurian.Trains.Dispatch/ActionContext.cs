@@ -24,6 +24,7 @@ public record ActionContext(
     {
         DispatchAction.Pass when PassTarget is not null => $"Pass {PassTarget.Name}",
         DispatchAction.UndoTrainState => $"Undo {Section.Train.State}",
+        DispatchAction.RequestOtherTrack => $"Request {(Section.IsOtherTrackLeft ? "left" : "right")} track",
         _ => Action.ToString()
     };
 
@@ -32,6 +33,7 @@ public record ActionContext(
     /// </summary>
     public bool IsDispatchAction => Action is
         DispatchAction.Request or
+        DispatchAction.RequestOtherTrack or
         DispatchAction.Accept or
         DispatchAction.Reject or
         DispatchAction.Revoke or
@@ -56,6 +58,7 @@ public record ActionContext(
     /// </summary>
     public bool IsDepartureAction => Action is
         DispatchAction.Request or
+        DispatchAction.RequestOtherTrack or
         DispatchAction.Revoke or
         DispatchAction.Depart;
 

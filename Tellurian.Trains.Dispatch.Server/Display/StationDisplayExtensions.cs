@@ -11,6 +11,7 @@ public static class StationDisplayExtensions
     private const string Unflipped = "";
     private const string OperatingDayUnknown = "OperatingDayUnknown";
     private const string Departed = "Departed";
+    private const string LeftTrack = "Left";
     private const string TrainController = "TrainController";
     private const string SidesSeparator = " – ";
     private const string PanesSeparator = "/";
@@ -135,6 +136,7 @@ public static class StationDisplayExtensions
                         // they work, and so is marking the train as departed from one of them.
                         ActionNames.Accept when section.Kind == TrainController => texts["Action_go"],
                         ActionNames.Depart when section.IsGoByPhone => texts["Action_go"],
+                        ActionNames.RequestOtherTrack => texts[section.OtherTrack == LeftTrack ? "Action_requestlefttrack" : "Action_requestrighttrack"],
                         _ => texts[$"Action_{action.Name}"],
                     },
                     Label = action.Name == ActionNames.AssignDriver ? section.DriverDuty : null,
@@ -160,6 +162,8 @@ public static class StationDisplayExtensions
             yield return section.DepartedFrom is { } departedFrom
                 ? texts.Format("DepartedFrom", departedFrom.Name)
                 : texts[$"TrainState_{section.TrainState}"];
+            if (section.IsOnOtherTrack) yield return texts[section.OtherTrack == LeftTrack ? "OnLeftTrack" : "OnRightTrack"];
+            if (section.LineTakenBy is { } other) yield return texts.Format("LineTakenBy", other);
             if (section.State == Departed && section.TotalTrackStretches > 1)
                 yield return texts.Format("Block", section.CurrentTrackStretch + 1, section.TotalTrackStretches);
         }

@@ -32,6 +32,11 @@ public class TrackStretch(OperationPlace start, OperationPlace end, IList<Track>
     public ExitSide StartSide { get; init; }
 
     /// <summary>
+    /// True where trains keep to the left on double track, false where they keep to the right.
+    /// </summary>
+    public bool IsLeftHandTraffic { get; init; }
+
+    /// <summary>
     /// The side of <see cref="End"/> the stretch leaves from.
     /// </summary>
     public ExitSide EndSide { get; init; }

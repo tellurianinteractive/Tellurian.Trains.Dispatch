@@ -101,6 +101,16 @@ Tågklarerare interagerar genom explicita åtgärder. **Åtgärdstillståndsmask
 
 Varje tågklarerare ser endast de åtgärder de är behöriga att utföra.
 
+## Vem som har linjen
+
+Ett tåg i taget har varje spår på linjen, från det att det begärs tills det har lämnat det. Under tiden kan inget annat tåg
+begäras för det spåret: stationens sida talar om vilket tåg som har det. På dubbelspår har tågen i varje riktning sitt eget
+spår. När tågets eget spår är upptaget och det andra är ledigt kan tåget begäras på det andra ("Begär vänster spår"), och
+grannstationen ser vilket spår det gäller när den godkänner.
+
+Där en tågklarerare styr en signal på vägen gäller regeln linjen fram till signalen: där kan ett tåg vänta, bakom ett annat
+eller vid en förgrening.
+
 ## Stationer som klareras per telefon
 
 En station vars tågklarerare saknar surfplatta eller dator markeras som **klareras per telefon** (på startsidan, eller

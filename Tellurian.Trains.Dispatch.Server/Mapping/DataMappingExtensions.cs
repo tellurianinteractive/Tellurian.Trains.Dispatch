@@ -82,8 +82,17 @@ public static class DataMappingExtensions
                     Direction = directions.DirectionOf(section)?.ToData(),
                     IsDelayed = now.Value is { } moment && (isArrival ? section.IsDelayedArrivalAt(moment, dayStart) : section.IsDelayedDepartureAt(moment, dayStart)),
                     DelayMinutes = WholeMinutesLate(isArrival ? section.ArrivalDelayAt(now.Value, dayStart) : section.DepartureDelayAt(now.Value, dayStart)),
-                    Sequence = sequence[(section.Id, isArrival)]
+                    Sequence = sequence[(section.Id, isArrival)],
+                    LineTakenBy = LineTakenBy(section, isArrival)?.Departure.Train.ToDisplayString(),
                 };
+
+            // Told where the dispatcher would request the train, if the line were free.
+            TrainSection? LineTakenBy(TrainSection section, bool isArrival) =>
+                !isArrival && section.RequestingDispatcher?.Id == dispatcher.Id &&
+                section.State is DispatchState.None or DispatchState.Rejected or DispatchState.Revoked &&
+                section.Departure.Train.IsDispatchable && section.IsPreviousDeparted
+                    ? section.LineTakenBy(broker.TrainSections)
+                    : null;
 
             // Where the dispatcher has the section both among the departures and the arrivals, as a train controller
             // has between two locations they work, the arrival row has the actions of the train arriving, and the
@@ -137,6 +146,8 @@ public static class DataMappingExtensions
                 CurrentTrackStretch = section.CurrentTrackStretchIndex,
                 TotalTrackStretches = section.TotalTrackStretches,
                 IsByPhone = section.IsByPhone,
+                OtherTrack = !section.HasOtherTrack ? null : section.IsOtherTrackLeft ? "Left" : "Right",
+                IsOnOtherTrack = section.IsOnOtherTrack,
                 IsGoByPhone = section.Kind == TrainSectionKind.TrainController || section.From.IsWorkedByTrainController,
                 Actions = [.. actions.Select(a => a.ToData())]
             };

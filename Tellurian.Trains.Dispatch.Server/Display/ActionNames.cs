@@ -8,6 +8,7 @@ public static class ActionNames
     public const string Arrive = "arrive";
     public const string Depart = "depart";
     public const string Request = "request";
+    public const string RequestOtherTrack = "requestothertrack";
     public const string AssignDriver = "assigndriver";
     public const string Cancel = "cancel";
     public const string Clear = "clear";
