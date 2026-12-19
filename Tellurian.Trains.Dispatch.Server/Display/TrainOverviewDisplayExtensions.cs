@@ -18,11 +18,12 @@ internal static class TrainOverviewDisplayExtensions
             var now = broker.OperatingTimeFrom(clock.Time).Value;
             var activeAfterArrival = TimeSpan.FromMinutes(settings.MinutesShownAfterArrival);
             var positions = broker.TrainPositionsAt(now, activeAfterArrival).OrderBy(position => position.Train.Identity.Number).ThenBy(position => position.Train.Id);
-            var (content, trains) = shown.Topology.ContentOf(positions, broker.TrackUsesAt(now, activeAfterArrival));
+            var (content, trains, minutesLate) = shown.Topology.ContentOf(positions, broker.TrackUsesAt(now, activeAfterArrival));
             return new(
                 DispatchDiagramStyles.Ebicos900PartOf(shown.WholeTopology).Draw(shown.Topology, content),
                 DispatchDiagramStyles.TrainAreasOf(shown.Topology, content, shown.WholeTopology),
-                trains);
+                trains,
+                minutesLate);
         }
     }
 

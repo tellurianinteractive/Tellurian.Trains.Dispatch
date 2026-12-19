@@ -11,6 +11,15 @@ internal static class EbicosColors
     private const string Grey = "#969696";
     private const string Green = "#008000";
     private const string Red = "#FF0000";
+    private const string Yellow = "#FFFF00";
+
+    // The colour of the minutes a train is ahead of schedule, on time or behind it.
+    public static string OfDelay(int minutesLate) => minutesLate switch
+    {
+        > 0 => Yellow,
+        < 0 => Red,
+        _ => Green,
+    };
 
     extension(SectionState state)
     {

@@ -156,8 +156,8 @@ passiert hat, zwischen Tjärby und Rotebro.
 
 Ein Bahnhof ist ein Kasten mit seinen planmäßigen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
 grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Die Nummer eines Zuges steht in Grün an
-allen Gleisen und Strecken, für die er freigegeben ist, und in Rot dort, wo er ist. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er zu spät (`+5`) oder
-zu früh (`−2`) ist. Der Plan ist so groß, wie das Fenster es zulässt,
+allen Gleisen und Strecken, für die er freigegeben ist, und in Rot dort, wo er ist. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er
+vor Plan (`+2`, rot), hinter Plan (`−5`, gelb) oder pünktlich (`±0`, grün) ist. Der Plan ist so groß, wie das Fenster es zulässt,
 und kann mit den Zoomtasten vergrößert werden.
 Zeige auf einen Zug oder tippe ihn an, um sein Unternehmen, seine ganze Bezeichnung und seinen Zielbahnhof zu sehen.
 Die Flaggen wählen die Sprache der Übersicht und der Startseite; sonst ist es die des Browsers.

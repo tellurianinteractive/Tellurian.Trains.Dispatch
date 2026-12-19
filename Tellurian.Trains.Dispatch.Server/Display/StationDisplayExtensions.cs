@@ -111,14 +111,13 @@ public static class StationDisplayExtensions
             {
                 Key = $"{section.Id}-{(item.IsArrival ? "a" : "d")}",
                 IsArrival = item.IsArrival,
-                IsDelayed = section.IsDelayed == true || section.DelayMinutes is not null,
+                IsDelayed = section.IsDelayed == true || section.DelayMinutes > 0,
                 DispatchState = section.State,
                 TrainState = section.TrainState,
                 ArrivalOrDeparture = item.IsArrival ? texts["Arrival"] : texts["Departure"],
                 Time = item.Time,
-                TimeNotes = section.DelayMinutes is { } minutes ? [texts.Format("MinutesLate", minutes)]
-                    : section.IsDelayed == true ? [texts["Delayed"]]
-                    : [],
+                Punctuality = texts.Punctuality(section.DelayMinutes),
+                TimeNotes = section.DelayMinutes is null && section.IsDelayed == true ? [texts["Delayed"]] : [],
                 Train = section.Train,
                 TrainNotes = section.OperatingDay > 1 ? [texts.Format("Day", section.OperatingDay)] : [],
                 OtherEnd = item.Terminus is { } terminus ? texts.Format(item.IsArrival ? "FromPlace" : "ToPlace", terminus.Name) : null,

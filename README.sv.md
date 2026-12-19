@@ -152,7 +152,8 @@ Gårdsjö till Rotebro är först mellan Gårdsjö och Tjärby, och när det pas
 
 En station är en ruta med sina schemalagda spår, placerad som i Timetable Planner men med plats för tågnummer. Spår är gröna när de är
 klarerade för ett tåg, röda där ett tåg är, och grå när de är lediga. Ett tågs nummer visas i grönt på alla
-spår och linjer som det är klarerat för, och i rött där det är. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det är sent (`+5`) eller tidigt (`−2`). Planen är så stor som
+spår och linjer som det är klarerat för, och i rött där det är. Vid spåret står tågets nummer, en pil åt det håll det kör, och hur många minuter det
+är före tidtabellen (`+2`, rött), efter den (`−5`, gult) eller i tid (`±0`, grönt). Planen är så stor som
 fönstret tillåter och kan förstoras med zoomknapparna.
 Peka på ett tåg, eller tryck på det, för att se dess operatör, hela identitet och slutstation.
 Flaggorna väljer språk för översikten och startsidan; annars är det webbläsarens.

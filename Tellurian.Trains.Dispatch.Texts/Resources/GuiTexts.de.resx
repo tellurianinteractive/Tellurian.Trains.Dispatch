@@ -99,7 +99,12 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Per Telefon abgefertigt: die Nachbarbahnhöfe übernehmen den Teil dieses Bahnhofs.</value></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>Per Telefon</value></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Kein Tablet im Bahnhof: er wird per Telefon abgefertigt, und die Nachbarbahnhöfe übernehmen seinen Teil.</value></data>
-  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="MinutesAhead" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="MinutesBehind" xml:space="preserve"><value>−{0} min</value></data>
+  <data name="OnTime" xml:space="preserve"><value>±0 min</value></data>
+  <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} Min. zu früh</value></data>
+  <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} Min. zu spät</value></data>
+  <data name="OnTimeInWords" xml:space="preserve"><value>Pünktlich</value></data>
   <data name="TrainRegister" xml:space="preserve"><value>Zugmeldebuch</value></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Noch nichts eingetragen.</value></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Vorgang</value></data>

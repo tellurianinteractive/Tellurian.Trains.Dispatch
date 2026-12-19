@@ -156,7 +156,8 @@ to Rotebro is first between Gårdsjö and Tjärby, and when it has passed the ju
 
 A station is a box with its scheduled tracks, placed as in the Timetable Planner but with room for train numbers. Track is green when it
 is cleared for a train, red where a train is, and grey when it is free. The number of a train is shown in green on every
-track and line it is cleared for, and in red where it is. Beside its track, a train has its number, an arrow the way it goes, and how many minutes it is late (`+5`) or early (`−2`). The diagram is as large
+track and line it is cleared for, and in red where it is. Beside its track, a train has its number, an arrow the way it goes, and how many minutes it is
+ahead of schedule (`+2`, red), behind it (`−5`, yellow), or on time (`±0`, green). The diagram is as large
 as the window allows, and can be enlarged with the zoom buttons.
 Point at a train, or tap it, to see its operator, its whole identity and its destination.
 The flags choose the language of the overview and the start page; otherwise it is the browser's.

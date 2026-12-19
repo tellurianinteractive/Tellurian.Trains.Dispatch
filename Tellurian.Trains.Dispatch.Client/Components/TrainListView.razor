@@ -37,6 +37,7 @@
                         <td class="time">
                             <span class="direction-mark" title="@row.ArrivalOrDeparture">@(row.IsArrival ? "↓" : "↑")</span>
                             @row.Time
+                            <Punctuality Of="row.Punctuality" />
                             <Notes Texts="row.TimeNotes" />
                         </td>
                         <td class="train">

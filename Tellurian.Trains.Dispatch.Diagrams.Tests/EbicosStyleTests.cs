@@ -10,6 +10,7 @@ public class EbicosStyleTests
     private const string Grey = "#969696";
     private const string Green = "#008000";
     private const string Red = "#FF0000";
+    private const string Yellow = "#FFFF00";
     private const double Tolerance = 0.001;
 
     private static readonly StationTrackSection A1 = new(1, 11, "1");
@@ -83,12 +84,25 @@ public class EbicosStyleTests
         Assert.AreEqual(lines[3].X1, lines[3].X2, Tolerance);
     }
 
+    // + is ahead of schedule and − behind it. The number keeps the colour of its section.
     [TestMethod]
-    [DataRow(0, "123")]
-    [DataRow(5, "123 +5")]
-    [DataRow(-2, "123 −2")]
-    public void DelayFollowsTheNumber(int delay, string expected) =>
-        Assert.IsNotNull(TextOf(Draw(new DiagramTrain("123", A1) { DelayMinutes = delay }), expected));
+    [DataRow(0, "±0", Green)]
+    [DataRow(5, "−5", Yellow)]
+    [DataRow(-2, "+2", Red)]
+    public void TheMinutesAheadOrBehind_FollowTheNumber_InTheirOwnColour(int minutesLate, string expected, string color)
+    {
+        var diagram = DrawWith(new() { [A1] = SectionState.Occupied }, new DiagramTrain("123", A1) { DelayMinutes = minutesLate });
+
+        var (number, minutes) = (TextOf(diagram, "123"), TextOf(diagram, expected));
+
+        Assert.AreEqual(Red, number.Color);
+        Assert.AreEqual(color, minutes.Color);
+        Assert.IsLessThan(minutes.Bounds.X, number.Bounds.X + number.Bounds.Width);
+    }
+
+    [TestMethod]
+    public void WhereATrainIsOnlyCleared_NoMinutesAreShown() =>
+        Assert.DoesNotContain("±0", TextsOf(DrawWith(new() { [A1] = SectionState.Reserved }, new DiagramTrain("123", A1))));
 
     [TestMethod]
     public void NumberHasTheColourOfItsSection() =>
@@ -129,7 +143,7 @@ public class EbicosStyleTests
         var box = BoxesOf(diagram)[0].Area;
         var designations = diagram.Shapes.OfType<DiagramText>().Where(t => t.Text == "1").Take(1).Append(TextOf(diagram, "2")).ToList();
 
-        foreach (var number in new[] { TextOf(diagram, "12345 +10"), TextOf(diagram, "54321 +10") })
+        foreach (var number in diagram.Shapes.OfType<DiagramText>().Where(t => t.Text.Contains("12345", StringComparison.Ordinal) || t.Text.Contains("54321", StringComparison.Ordinal) || t.Text == "−10"))
         {
             Assert.AreEqual(box, box.Including(number.Bounds));
             foreach (var designation in designations)
@@ -160,17 +174,17 @@ public class EbicosStyleTests
         Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.LineBetween(from, to)!.Tracks[0]) { TowardsLocationId = towards })));
 
     [TestMethod]
-    [DataRow(2, "123▶ +5")]
-    [DataRow(1, "◀123 +5")]
+    [DataRow(2, "123▶")]
+    [DataRow(1, "◀123")]
     public void ArrowIsBesideTheNumberAndNotTheDelay(int towards, string expected) =>
         Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", AB1) { TowardsLocationId = towards, DelayMinutes = 5 })));
 
     // B is to the right of A, to the left of C and above D.
     [TestMethod]
-    [DataRow(1, 2, "123◀ +5")]
-    [DataRow(3, 2, "▶123 +5")]
-    [DataRow(4, 2, "▼123 +5")]
-    [DataRow(1, null, "123 +5")]
+    [DataRow(1, 2, "123◀")]
+    [DataRow(3, 2, "▶123")]
+    [DataRow(4, 2, "▼123")]
+    [DataRow(1, null, "123")]
     public void ArrowWhereATrainEndsIsAtTheSideItCameFrom(int at, int? comesFrom, string expected) =>
         Assert.Contains(expected, TextsOf(Draw(new DiagramTrain("123", Topology.PlaceOf(at)!.Tracks[0]) { ComesFromLocationId = comesFrom, DelayMinutes = 5 })));
 
@@ -214,8 +228,15 @@ public class EbicosStyleTests
     private static IEnumerable<string> TextsOf(Diagram diagram) => diagram.Shapes.OfType<DiagramText>().Select(t => t.Text.Replace("\uFE0E", "", StringComparison.Ordinal));
 
     [TestMethod]
-    public void TrainsOnTheSameSectionAreWrittenAfterEachOther() =>
-        Assert.IsNotNull(TextOf(Draw(new DiagramTrain("1", A1), new DiagramTrain("2", A1) { DelayMinutes = 3 }), "1  2 +3"));
+    public void TrainsOnTheSameSectionAreWrittenAfterEachOther()
+    {
+        var diagram = Draw(new DiagramTrain("111", A1) { DelayMinutes = -4 }, new DiagramTrain("222", A1) { DelayMinutes = 3 });
+
+        string[] inOrder = ["111", "+4", "222", "−3"];
+        var texts = inOrder.Select(text => TextOf(diagram, text).Bounds).ToList();
+
+        Assert.IsTrue(texts.Zip(texts.Skip(1)).All(pair => pair.First.X + pair.First.Width <= pair.Second.X + 1), "In order, without covering each other.");
+    }
 
     [TestMethod]
     public void TrainOutsideTheDiagramIsNotDrawn()

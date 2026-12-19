@@ -21,6 +21,9 @@ public sealed record TrainRegisterRowData
     /// <summary>The station whose dispatcher did it.</summary>
     public string? By { get; init; }
 
-    /// <summary>Small texts under what was done, such as how late the train departed.</summary>
+    /// <summary>How the train kept its time when it departed or arrived; null for other entries.</summary>
+    public PunctualityData? Punctuality { get; init; }
+
+    /// <summary>Small texts under what was done.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
 }

@@ -12,7 +12,7 @@ internal static class LayoutTopologyExtensionsForTrains
     extension(LayoutTopology topology)
     {
         // Every train on each section it uses, with its delay only where it is. Also which train each one in the content is.
-        public (DiagramContent Content, IReadOnlyDictionary<DiagramTrain, Train> Trains) ContentOf(IEnumerable<TrainPosition> positions, IEnumerable<TrackUse> uses)
+        public (DiagramContent Content, IReadOnlyDictionary<DiagramTrain, Train> Trains, IReadOnlyDictionary<int, int> MinutesLate) ContentOf(IEnumerable<TrainPosition> positions, IEnumerable<TrackUse> uses)
         {
             var states = new Dictionary<TrackSection, SectionState>();
             var shown = new OrderedDictionary<(int TrainId, TrackSection Section), (Train Train, bool IsThere, int? Towards, int? ComesFrom)>();
@@ -44,7 +44,7 @@ internal static class LayoutTopologyExtensionsForTrains
                     DelayMinutes = isThere ? delays.GetValueOrDefault(trainId) : 0,
                 }, train);
             }
-            return (new() { States = states, Trains = [.. trains.Keys] }, trains);
+            return (new() { States = states, Trains = [.. trains.Keys] }, trains, delays);
 
             // Where a train is, is occupied also when it is cleared for that train or another.
             void Use(Train train, TrackSection section, bool isThere, int? towards, int? comesFrom)

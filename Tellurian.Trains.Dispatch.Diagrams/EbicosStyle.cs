@@ -14,6 +14,8 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
     private const double NumberSize = 11;
     private const double NumberHeight = 8; // Of digits, which have nothing below the baseline.
     private const double NumberGap = 5;
+    private const double CharacterWidth = NumberSize * 0.58; // Reckoned, of the fonts above.
+    private const double TrainGap = 2 * CharacterWidth;
     private const double TrackWidth = 4;
     private const double FrameWidth = 1;
     private const double Margin = 16;
@@ -31,13 +33,13 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
             [
                 .. lines.SelectMany(line => line.Path.Pieces.Select(piece => TrackOf(piece.From, piece.To, content.StateOf(line.Track)))),
                 .. layout.Places.SelectMany(place => ShapesOf(place, layout.HasUprightLine(place), content)),
-                .. NumbersOf(topology, layout, content).Select(number => number.Text),
+                .. NumbersOf(topology, layout, content).SelectMany(number => number.Texts),
             ],
             EbicosColors.Background, Margin);
     }
 
     public IReadOnlyList<TrainArea> TrainAreasOf(LayoutTopology topology, DiagramContent content) =>
-        [.. NumbersOf(topology, new EbicosLayout(topology, whole), content).Select(number => new TrainArea(number.Trains, number.Text.Bounds))];
+        [.. NumbersOf(topology, new EbicosLayout(topology, whole), content).Select(number => new TrainArea(number.Trains, number.Texts.Select(text => text.Bounds).Aggregate((all, next) => all.Including(next))))];
 
     private static DiagramLine TrackOf(Point from, Point to, SectionState state) =>
         new(from.X, from.Y, to.X, to.Y, state.Color, TrackWidth) { HasRoundEnds = true };
@@ -76,48 +78,77 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
     }
 
     // Trains on the same section, on the same side of its track, are written after each other.
-    private static IEnumerable<(IReadOnlyList<DiagramTrain> Trains, DiagramText Text)> NumbersOf(LayoutTopology topology, EbicosLayout layout, DiagramContent content) =>
+    private static IEnumerable<(IReadOnlyList<DiagramTrain> Trains, List<DiagramText> Texts)> NumbersOf(LayoutTopology topology, EbicosLayout layout, DiagramContent content) =>
         content.Trains
             .Select(train => (Train: train, Position: PositionOf(train, topology, layout)))
             .Where(train => train.Position is not null)
             .GroupBy(train => (train.Train.Section, train.Position!.Value.At, train.Position.Value.Angle))
-            .Select(trains => ((IReadOnlyList<DiagramTrain>)[.. trains.Select(train => train.Train)], NumberAt(
+            .Select(trains => ((IReadOnlyList<DiagramTrain>)[.. trains.Select(train => train.Train)], TextsAt(
                 trains.Key.At,
                 trains.Key.Angle,
-                string.Join("  ", trains.Select(train => TextOf(train.Train, train.Position!.Value))),
+                [.. trains.Select(train => (NumberOf(train.Train, train.Position!.Value), DelayOf(train.Train, content)))],
                 content.StateOf(trains.Key.Section).Color)));
 
-    // The number with an arrow beside it, and then the delay. The arrow is at the side that goes first, or, where the train
-    // ends, at the side it came from.
-    private static string TextOf(DiagramTrain train, TrainNumberPosition position)
+    // Each number in the colour of the section, and the delay in its own, all centred at the point. The browser's font may be
+    // somewhat wider or narrower than reckoned here: so the two meet at the space between them.
+    private static List<DiagramText> TextsAt(Point centre, double angle, IReadOnlyList<(string Number, (string Text, string Color)? Delay)> trains, string color)
     {
-        var number = position.Direction switch
+        if (trains is [(var only, null)]) return [TextAt(centre, only, DiagramTextAnchor.Middle)];
+        var (sin, cos) = Math.SinCos(angle * Math.PI / 180);
+        var texts = new List<DiagramText>();
+        var along = -(trains.Sum(train => WidthOf(train.Number) + (train.Delay is { } delay ? CharacterWidth + WidthOf(delay.Text) : 0)) + (trains.Count - 1) * TrainGap) / 2;
+        foreach (var (number, delay) in trains)
         {
-            TrainDirection.Forward when position.IsArriving => $"▶{AsText}{train.Number}",
-            TrainDirection.Backward when position.IsArriving => $"{train.Number}◀{AsText}",
-            TrainDirection.Up when position.IsArriving => $"▲{AsText}{train.Number}",
-            TrainDirection.Down when position.IsArriving => $"▼{AsText}{train.Number}",
-            TrainDirection.Forward => $"{train.Number}▶{AsText}",
-            TrainDirection.Backward => $"◀{AsText}{train.Number}",
-            TrainDirection.Up => $"{train.Number}▲{AsText}",
-            TrainDirection.Down => $"{train.Number}▼{AsText}",
-            _ => train.Number,
-        };
-        return train.DelayMinutes switch
-        {
-            > 0 => $"{number} +{train.DelayMinutes}",
-            < 0 => $"{number} −{-train.DelayMinutes}",
-            _ => number,
-        };
-    }
+            along += WidthOf(number);
+            texts.Add(TextAt(PointAt(along), number, DiagramTextAnchor.End));
+            if (delay is { } late)
+            {
+                along += CharacterWidth;
+                texts.Add(TextAt(PointAt(along), late.Text, DiagramTextAnchor.Start) with { Color = late.Color });
+                along += WidthOf(late.Text);
+            }
+            along += TrainGap;
+        }
+        return texts;
 
-    private static DiagramText NumberAt(Point at, double angle, string text, string color) =>
-        new(at.X, at.Y, text, DiagramTextAnchor.Middle, NumberSize, color)
+        Point PointAt(double distance) => centre + new Point(cos, sin) * distance;
+
+        DiagramText TextAt(Point at, string text, DiagramTextAnchor anchor) => new(at.X, at.Y, text, anchor, NumberSize, color)
         {
             Angle = angle,
             FontFamily = NumberFont,
             FontWeight = Bold,
         };
+    }
+
+    private static double WidthOf(string text) => text.Replace(AsText, string.Empty, StringComparison.Ordinal).Length * CharacterWidth;
+
+    // The number with an arrow beside it: at the side that goes first, or, where the train ends, at the side it came from.
+    private static string NumberOf(DiagramTrain train, TrainNumberPosition position) => position.Direction switch
+    {
+        TrainDirection.Forward when position.IsArriving => $"▶{AsText}{train.Number}",
+        TrainDirection.Backward when position.IsArriving => $"{train.Number}◀{AsText}",
+        TrainDirection.Up when position.IsArriving => $"▲{AsText}{train.Number}",
+        TrainDirection.Down when position.IsArriving => $"▼{AsText}{train.Number}",
+        TrainDirection.Forward => $"{train.Number}▶{AsText}",
+        TrainDirection.Backward => $"◀{AsText}{train.Number}",
+        TrainDirection.Up => $"{train.Number}▲{AsText}",
+        TrainDirection.Down => $"{train.Number}▼{AsText}",
+        _ => train.Number,
+    };
+
+    // How many minutes the train is ahead of schedule (+) or behind it (−), told where the train is.
+    private static (string Text, string Color)? DelayOf(DiagramTrain train, DiagramContent content)
+    {
+        if (train.DelayMinutes == 0 && content.StateOf(train.Section) != SectionState.Occupied) return null;
+        var text = train.DelayMinutes switch
+        {
+            > 0 => $"−{train.DelayMinutes}",
+            < 0 => $"+{-train.DelayMinutes}",
+            _ => "±0",
+        };
+        return (text, EbicosColors.OfDelay(train.DelayMinutes));
+    }
 
     // Null for a train on a section that isn't in the diagram.
     private static TrainNumberPosition? PositionOf(DiagramTrain train, LayoutTopology topology, EbicosLayout layout) => train.Section switch

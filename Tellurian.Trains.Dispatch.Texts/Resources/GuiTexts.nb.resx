@@ -99,7 +99,12 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Klareres per telefon: nabostasjonene gjør stasjonens del.</value></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>Per telefon</value></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>Ingen nettbrett på stasjonen: den klareres per telefon, og nabostasjonene gjør dens del.</value></data>
-  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="MinutesAhead" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="MinutesBehind" xml:space="preserve"><value>−{0} min</value></data>
+  <data name="OnTime" xml:space="preserve"><value>±0 min</value></data>
+  <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} min foran</value></data>
+  <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} min etter</value></data>
+  <data name="OnTimeInWords" xml:space="preserve"><value>I rute</value></data>
   <data name="TrainRegister" xml:space="preserve"><value>Togjournal</value></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Ingenting er gjort ennå.</value></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Handling</value></data>

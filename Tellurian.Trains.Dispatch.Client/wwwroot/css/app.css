@@ -15,7 +15,9 @@
     --error: #b00020;
     --live: #2e7d32;
     --lost: #b26a00;
-    --delayed: #b3261e;
+    --ahead: #b3261e;
+    --on-time: #2e7d32;
+    --behind: #8a6a00;
     --notice: #8a5a00;
 }
 
@@ -34,7 +36,9 @@
         --error: #ff6b81;
         --live: #6cc070;
         --lost: #e0a84b;
-        --delayed: #ff8a80;
+        --ahead: #ff8a80;
+        --on-time: #6cc070;
+        --behind: #ffd54f;
         --notice: #e0a84b;
     }
 }
@@ -281,7 +285,11 @@ td small { display: block; color: var(--muted); font-size: .8rem; }
 tr.arrival .direction-mark { color: var(--arrival); }
 tr.departure .direction-mark { color: var(--departure); }
 
-tr.delayed td.time, .delayed-mark { color: var(--delayed); }
+tr.delayed td.time, .delayed-mark { color: var(--behind); }
+/* More specific than the colour of other small texts. */
+td small.punctuality.ahead { color: var(--ahead); }
+td small.punctuality.ontime { color: var(--on-time); }
+td small.punctuality.behind { color: var(--behind); }
 
 tr.train-canceled td, tr.train-aborted td { color: var(--muted); text-decoration: line-through; }
 tr.train-canceled td.actions, tr.train-aborted td.actions { text-decoration: none; }

@@ -24,6 +24,9 @@ public sealed record TrainRowData
     /// <summary>The scheduled time at the station.</summary>
     public required string Time { get; init; }
 
+    /// <summary>How the train keeps its time, under the time; null when it is not known.</summary>
+    public PunctualityData? Punctuality { get; init; }
+
     /// <summary>Small texts under the time.</summary>
     public IReadOnlyList<string> TimeNotes { get; init; } = [];
 

@@ -99,7 +99,12 @@
   <data name="DispatchedByPhone" xml:space="preserve"><value>Dispatched by phone: the neighbouring stations do this station’s part.</value><comment>Above the lists of a station dispatched by phone, without a tablet.</comment></data>
   <data name="ByPhoneChoice" xml:space="preserve"><value>By phone</value><comment>Checkbox on the start page by a station: it has no tablet and is dispatched by phone.</comment></data>
   <data name="ByPhoneChoiceTitle" xml:space="preserve"><value>No tablet at the station: it is dispatched by phone, and the neighbouring stations do its part.</value><comment>Tooltip of the checkbox by phone on the start page.</comment></data>
-  <data name="MinutesLate" xml:space="preserve"><value>+{0} min</value><comment>Under a train's time: how many minutes late it is; {0} is the number of minutes.</comment></data>
+  <data name="MinutesAhead" xml:space="preserve"><value>+{0} min</value><comment>How many minutes ahead of schedule a train is; {0} is the number of minutes.</comment></data>
+  <data name="MinutesBehind" xml:space="preserve"><value>−{0} min</value><comment>How many minutes behind schedule a train is; {0} is the number of minutes.</comment></data>
+  <data name="OnTime" xml:space="preserve"><value>±0 min</value><comment>A train on time, to the minute.</comment></data>
+  <data name="MinutesAheadInWords" xml:space="preserve"><value>{0} min ahead</value><comment>The same in words, when a train in the overview is pointed at; {0} is the number of minutes.</comment></data>
+  <data name="MinutesBehindInWords" xml:space="preserve"><value>{0} min behind</value><comment>The same in words, when a train in the overview is pointed at; {0} is the number of minutes.</comment></data>
+  <data name="OnTimeInWords" xml:space="preserve"><value>On time</value><comment>The same in words, when a train in the overview is pointed at.</comment></data>
   <data name="TrainRegister" xml:space="preserve"><value>Train register</value><comment>Link to, and heading of, the station's train register: what was done with its trains, and when.</comment></data>
   <data name="NoRegisterEntries" xml:space="preserve"><value>Nothing has been done yet.</value><comment>When nothing is entered in the train register yet.</comment></data>
   <data name="RegisterWhat" xml:space="preserve"><value>Done</value><comment>Column heading in the train register: what was done.</comment></data>

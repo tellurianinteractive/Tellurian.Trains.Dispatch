@@ -153,7 +153,8 @@ Gårdsjö til Rotebro er først mellem Gårdsjö og Tjärby, og når det har pas
 En station er en boks med sine planlagte spor, placeret som i Timetable Planner, men med plads til tognumre. Spor er grønne, når de er
 klareret til et tog, røde, hvor et tog er, og grå, når de er frie. Et togs nummer vises i grønt på alle
 spor og strækninger, det er klareret til, og i rødt, hvor det er.
-Ved sporet står togets nummer, en pil i den retning, det kører, og hvor mange minutter det er forsinket (`+5`) eller for tidligt (`−2`). Planen er så stor, som
+Ved sporet står togets nummer, en pil i den retning, det kører, og hvor mange minutter
+det er foran køreplanen (`+2`, rødt), efter den (`−5`, gult) eller til tiden (`±0`, grønt). Planen er så stor, som
 vinduet tillader, og kan forstørres med zoomknapperne.
 Peg på et tog, eller tryk på det, for at se dets operatør, hele identitet og endestation.
 Flagene vælger sprog til oversigten og startsiden; ellers er det browserens.

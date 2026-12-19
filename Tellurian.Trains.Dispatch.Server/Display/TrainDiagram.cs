@@ -6,8 +6,8 @@ using Tellurian.Trains.Models.Diagrams;
 
 namespace Tellurian.Trains.Dispatch.Server.Display;
 
-// A drawn diagram with where the trains are in it.
-internal sealed record TrainDiagram(Diagram Diagram, IReadOnlyList<TrainArea> Areas, IReadOnlyDictionary<DiagramTrain, Train> Trains)
+// A drawn diagram with where the trains are in it. MinutesLate: by the train's id, negative when it is early.
+internal sealed record TrainDiagram(Diagram Diagram, IReadOnlyList<TrainArea> Areas, IReadOnlyDictionary<DiagramTrain, Train> Trains, IReadOnlyDictionary<int, int> MinutesLate)
 {
     private const double Percent = 100;
     private const double Margin = 3; // Around the number, for it to be easier to point at.
@@ -34,8 +34,9 @@ internal sealed record TrainDiagram(Diagram Diagram, IReadOnlyList<TrainArea> Ar
             [.. trains.Select(train => InfoOf(train, texts))]);
     }
 
-    private static TrainInfoData InfoOf(Train train, Translations texts) => new(
+    private TrainInfoData InfoOf(Train train, Translations texts) => new(
         train.Company.Name,
         train.Identity.FullText,
-        train.Destination is { } destination ? texts.Format("ToPlace", destination.Name) : string.Empty);
+        train.Destination is { } destination ? texts.Format("ToPlace", destination.Name) : string.Empty,
+        texts.PunctualityInWords(MinutesLate.GetValueOrDefault(train.Id)));
 }

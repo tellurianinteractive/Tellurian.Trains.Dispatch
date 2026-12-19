@@ -10,8 +10,9 @@ Released 2026-12-19
   mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
   (`TrainOverview:MinutesShownAfterArrival`).
 - The overview is a diagram of the tracks in the style of EBICOS 900: stations are boxes with their scheduled tracks, track is green
-  when it is cleared for a train and red where a train is, with the number of the train in the same colour, and each train has its number, an arrow the way it goes, and the minutes it is late or
-  early. One or several timetable stretches can be chosen to see only them and their trains. The
+  when it is cleared for a train and red where a train is, with the number of the train in the same colour, and each train has its number, an arrow the way it goes, and the minutes it is
+  ahead of schedule (`+`, red) or behind it (`−`, yellow), or `±0` (green). The station pages and the train register use the
+  same signs: until now, `+` was late there. One or several timetable stretches can be chosen to see only them and their trains. The
   whole diagram is seen in the window, and can be enlarged. Pointing at a train tells its operator, its whole identity and
   its destination.
 - The language of the overview and the start page is chosen with flags, as in the Yard Controller, and kept for the browser.

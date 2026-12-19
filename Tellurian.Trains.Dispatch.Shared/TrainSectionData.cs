@@ -135,9 +135,9 @@ public record TrainSectionData
     public bool? IsDelayed { get; init; }
 
     /// <summary>
-    /// In a dispatcher's lists, how many minutes late the train arrives at or departs from the dispatcher's station:
-    /// as it was marked arrived or departed, or as expected from how late it is now. Null when it is not late by a
-    /// whole minute, and outside a dispatcher's lists.
+    /// In a dispatcher's lists, how many whole minutes late the train arrives at or departs from the dispatcher's station,
+    /// negative when it is early and 0 when it is on time: as it was marked arrived or departed, or as expected from how late
+    /// it is now. Null when it is not known yet, and outside a dispatcher's lists.
     /// </summary>
     public int? DelayMinutes { get; init; }
 

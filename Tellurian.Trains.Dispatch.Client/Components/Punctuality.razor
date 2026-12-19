@@ -1,0 +1,11 @@
+@* How a train keeps its time: ahead of schedule, on time or behind, each in its colour. *@
+
+@if (Of is { } punctuality)
+{
+    <small class="punctuality @punctuality.Kind">@punctuality.Text</small>
+}
+
+@code {
+    [Parameter]
+    public PunctualityData? Of { get; set; }
+}

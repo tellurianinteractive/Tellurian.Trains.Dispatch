@@ -59,7 +59,7 @@ public static class TrainRegisterDisplayExtensions
                     : texts[$"Register_{done.Action.ToString().ToLowerInvariant()}"],
                 Between = $"{section.From.Name}{BetweenSeparator}{section.To.Name}",
                 By = stations.TryGetValue(done.DispatcherId, out var by) ? by.Name : null,
-                Notes = DataMappingExtensions.WholeMinutesLate(DelayOf(done, section)) is { } minutes ? [texts.Format("MinutesLate", minutes)] : [],
+                Punctuality = texts.Punctuality(DataMappingExtensions.WholeMinutesOf(DelayOf(done, section))),
             };
 
             TrainRegisterRowData TrackRowOf(TrackChangedEntry changed, TrainSection section) => new()

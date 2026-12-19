@@ -62,7 +62,7 @@ public sealed class TrainRegisterTests
         Assert.IsGreaterThanOrEqualTo(6, late.DelayMinutes.Value);
         var display = await server.GetStationDisplayAsync($"{dispatcher.Href}/display?max=all", Cancellation);
         var row = display.Lists.SelectMany(l => l.Rows).Single(r => r.Key == $"{section.Id}-d");
-        Assert.Contains($"+{late.DelayMinutes} min", row.TimeNotes);
+        Assert.AreEqual(new PunctualityData($"−{late.DelayMinutes} min", "behind"), row.Punctuality);
         Assert.IsTrue(row.IsDelayed);
     }
 
