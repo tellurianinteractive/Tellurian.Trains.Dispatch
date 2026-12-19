@@ -197,6 +197,13 @@ Panes per direction or neighbour are laid out left to right from the track stret
 /`EndSide`, from the plan; `StationDirections.SidesOf`), nearest neighbour next to the station; the GUI can flip them.
 A station's views group its trains by `StationDirections` (the line out of the station) and `TrainSection.NeighbourOf`.
 
+### The EBICOS 900 style (`Tellurian.Trains.Dispatch.Diagrams`)
+A package of its own, with a style (`DispatchDiagramStyles.Ebicos900`) for the diagrams of `Tellurian.Trains.Models.Diagrams`
+(`IDiagramStyle`, `DiagramView`), which draws the model's `LayoutTopology` with the state of each section and the trains.
+`EbicosLayout` places everything (places keep their order and rows from the plan, moved apart to give room for boxes and train
+numbers), `EbicosStyle` draws it. It knows nothing of dispatching: which sections are green or red is decided by who gives it
+its `DiagramContent`. The train overview does not use it yet (`Specifications/TrainOverviewViews.md`, step 6).
+
 ## .NET Version
 This project targets .NET 11.0 and the .NET 11 SDK. This is only defined globally in Directory.Build.props.
 Test projects should use MSTest.Sdk, the Microsoft Testing Platform and NOT VS Test.

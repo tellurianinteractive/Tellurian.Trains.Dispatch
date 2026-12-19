@@ -1,8 +1,8 @@
 name: Publish NuGet packages
 
-# Packs the libraries Tellurian.Trains.Dispatch and Tellurian.Trains.Dispatch.Data and pushes them to nuget.org.
+# Packs the libraries Tellurian.Trains.Dispatch, Tellurian.Trains.Dispatch.Data and Tellurian.Trains.Dispatch.Diagrams and pushes them to nuget.org.
 # Push to master: publishes when nuget.org has no Tellurian.Trains.Dispatch with <Version> from Directory.Build.props yet.
-# Both packages share the version in Directory.Build.props, so bumping it publishes both.
+# The packages share the version in Directory.Build.props, so bumping it publishes them all.
 # Manual run: publishes the current version; versions already on nuget.org are skipped.
 
 on:
@@ -21,8 +21,8 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   # Packed one by one: the solution also holds the Server app, which is not a package.
-  LIBRARIES: Tellurian.Trains.Dispatch Tellurian.Trains.Dispatch.Data
-  TESTS: Tellurian.Trains.Dispatch.Tests Tellurian.Trains.Dispatch.Data.Tests
+  LIBRARIES: Tellurian.Trains.Dispatch Tellurian.Trains.Dispatch.Data Tellurian.Trains.Dispatch.Diagrams
+  TESTS: Tellurian.Trains.Dispatch.Tests Tellurian.Trains.Dispatch.Data.Tests Tellurian.Trains.Dispatch.Diagrams.Tests
 
 jobs:
   publish:

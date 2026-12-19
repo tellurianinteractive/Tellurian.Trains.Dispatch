@@ -19,4 +19,6 @@
   <Project Path="Tellurian.Trains.Dispatch.Texts/Tellurian.Trains.Dispatch.Texts.csproj" />
   <Project Path="Tellurian.Trains.Dispatch.Client.Tests/Tellurian.Trains.Dispatch.Client.Tests.csproj" />
   <Project Path="Tellurian.Trains.Dispatch.Data.Tests/Tellurian.Trains.Dispatch.Data.Tests.csproj" />
+  <Project Path="Tellurian.Trains.Dispatch.Diagrams/Tellurian.Trains.Dispatch.Diagrams.csproj" />
+  <Project Path="Tellurian.Trains.Dispatch.Diagrams.Tests/Tellurian.Trains.Dispatch.Diagrams.Tests.csproj" />
 </Solution>

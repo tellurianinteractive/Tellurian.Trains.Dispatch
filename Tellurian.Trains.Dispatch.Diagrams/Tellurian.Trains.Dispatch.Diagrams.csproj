@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Title>$(AssemblyName)</Title>
+		<Description>The EBICOS 900 style for the topology diagram of a model railway layout: stations as boxes with their tracks, sections in grey, green and red, and train numbers with their delay along the track.</Description>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<RepositoryUrl>https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch</RepositoryUrl>
+		<PackageProjectUrl>https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch</PackageProjectUrl>
+		<PackageTags>Model railway, Train dispatch, EBICOS</PackageTags>
+		<Copyright>Stefan Fjällemark, Sweden</Copyright>
+		<DebugType>portable</DebugType>
+		<IsAotCompatible>true</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Tellurian.Trains.Models.Diagrams" Version="1.9.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Tellurian.Trains.Dispatch.Diagrams.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="README.md" Pack="True" PackagePath="\" />
+	</ItemGroup>
+
+</Project>
