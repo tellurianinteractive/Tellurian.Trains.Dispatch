@@ -30,12 +30,32 @@ public static class TrainPositionExtensions
         /// final destination.</param>
         public IReadOnlyList<TrainPosition> TrainPositionsAt(OperatingTime? now, TimeSpan activeAfterArrival)
         {
-            var dayStart = broker.ScheduleStartTime;
-            var runs = broker.TrainSections
-                .GroupBy(section => section.Train.Id)
-                .ToDictionary(train => train.Key, train => new TrainRun([.. train.OrderBy(s => s.Departure.SequenceNumber)], now, dayStart));
+            var runs = broker.RunsAt(now);
             return [.. runs.Values.Select(run => run.PositionAmong(runs, activeAfterArrival)).OfType<TrainPosition>()];
         }
+
+        /// <summary>
+        /// The track every train uses: occupied where it is, and cleared for it ahead. The same track may be used more
+        /// than once, as when a train stands where its departure is cleared.
+        /// </summary>
+        /// <remarks>
+        /// When a departure is accepted, the line and the tracks at both ends are cleared. When the train departs, it
+        /// leaves the track it stood on, and occupies the line to the next signal a dispatcher controls and the track it
+        /// arrives at. The tracks at places no dispatcher marks follow the line through them. A train canceled on the
+        /// line occupies only where it is.
+        /// </remarks>
+        /// <param name="now">As for the positions.</param>
+        /// <param name="activeAfterArrival">As for the positions: so long a train occupies its last track.</param>
+        public IReadOnlyList<TrackUse> TrackUsesAt(OperatingTime? now, TimeSpan activeAfterArrival)
+        {
+            var runs = broker.RunsAt(now);
+            return [.. runs.Values.SelectMany(run => run.TrackUsesAmong(runs, activeAfterArrival))];
+        }
+
+        private Dictionary<int, TrainRun> RunsAt(OperatingTime? now) =>
+            broker.TrainSections
+                .GroupBy(section => section.Train.Id)
+                .ToDictionary(train => train.Key, train => new TrainRun([.. train.OrderBy(s => s.Departure.SequenceNumber)], now, broker.ScheduleStartTime));
     }
 
     extension(TrainSection section)
@@ -100,11 +120,68 @@ public static class TrainPositionExtensions
         {
             if (_latest is { State: DispatchState.Departed }) return Between(_latest.RouteToNextMarkedPlace);
             if (Train.IsCanceledOrAborted) return null;
-            if (_latest is null) return IsMannedAmong(runs) ? At(Train.Origin ?? sections[0].From, sections[0].DepartureDelayAt(now, dayStart)) : null;
-            if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? At(sections[^1].To, _latest.ArrivalDelayAt(now, dayStart)) : null;
+            if (_latest is null) return IsMannedAmong(runs) ? AtStart : null;
+            if (HasEnded) return IsActiveAfterArrival(activeAfterArrival) ? At(sections[^1].To, sections[^1].Arrival.Track, _latest.ArrivalDelayAt(now, dayStart)) : null;
             if (IsArrivalUnmarked) return Between(_latest.Places);
             var next = sections.SkipWhile(s => s != _latest).Skip(1).FirstOrDefault();
-            return At(_latest.To, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next) };
+            return At(_latest.To, _latest.Arrival.Track, next?.DepartureDelayAt(now, dayStart)) with { Next = next is null ? null : NextPlaceIn(next) };
+        }
+
+        public IEnumerable<TrackUse> TrackUsesAmong(IReadOnlyDictionary<int, TrainRun> runs, TimeSpan activeAfterArrival)
+        {
+            var occupied = PositionAmong(runs, activeAfterArrival) switch
+            {
+                TrainAtPlace { Track: { } track } at => [new StationTrackUse(Train, true, at.Place, track)],
+                TrainBetweenPlaces between => UsesOnLine(_latest!, between.Route),
+                _ => [],
+            };
+            return Train.IsCanceledOrAborted ? occupied : [.. occupied, .. sections.Where(s => s.State == DispatchState.Accepted).SelectMany(UsesWhenAccepted)];
+        }
+
+        private IEnumerable<TrackUse> UsesWhenAccepted(TrainSection section) =>
+        [
+            new StationTrackUse(Train, false, section.From, section.Departure.Track),
+            .. UsesAlong(section, section.Places, isOccupied: false),
+            new StationTrackUse(Train, false, section.To, section.Arrival.Track),
+        ];
+
+        // The route occupied, and what is cleared beyond it to where the train arrives.
+        private IEnumerable<TrackUse> UsesOnLine(TrainSection section, IReadOnlyList<OperationPlace> route)
+        {
+            var occupied = UsesAlong(section, route, isOccupied: true);
+            if (Train.IsCanceledOrAborted) return occupied;
+            var ahead = section.Places.Skip(section.CurrentTrackStretchIndex + 1).SkipWhile(place => !place.Equals(route[^1])).ToList();
+            return
+            [
+                .. occupied,
+                .. ahead.Count > 1 ? PassedTrackAt(section, ahead[0], isOccupied: false) : [],
+                .. UsesAlong(section, ahead, isOccupied: false),
+                new StationTrackUse(Train, true, section.To, section.Arrival.Track),
+            ];
+        }
+
+        // The line through the places, and the tracks at those between the first and the last.
+        private IEnumerable<TrackUse> UsesAlong(TrainSection section, IReadOnlyList<OperationPlace> places, bool isOccupied) =>
+        [
+            .. places.Zip(places.Skip(1), (from, to) => new LineTrackUse(Train, isOccupied, from, to)),
+            .. places.Skip(1).SkipLast(1).SelectMany(place => PassedTrackAt(section, place, isOccupied)),
+        ];
+
+        private IEnumerable<TrackUse> PassedTrackAt(TrainSection section, OperationPlace place, bool isOccupied) =>
+            section.PassedTracks.TryGetValue(place.Id, out var track) ? [new StationTrackUse(Train, isOccupied, place, track)] : [];
+
+        // A train may start before the first place it is dispatched at; its track there is not known.
+        private TrainAtPlace AtStart
+        {
+            get
+            {
+                var first = sections[0];
+                var isDispatched = Train.Origin is null || Train.Origin.Equals(first.From);
+                return At(Train.Origin ?? first.From, isDispatched ? first.Departure.Track : null, first.DepartureDelayAt(now, dayStart)) with
+                {
+                    Next = isDispatched ? NextPlaceIn(first) : first.From,
+                };
+            }
         }
 
         // The first place the train comes to in the section, after the one it departs from.
@@ -116,8 +193,8 @@ public static class TrainPositionExtensions
             Train.EarlierInDuty.LastOrDefault(earlier => earlier.IsNotCancelledOrAborted) is { } before &&
             runs.TryGetValue(before.Id, out var run) && run.HasEnded;
 
-        private TrainAtPlace At(OperationPlace place, TimeSpan? delay) =>
-            new() { Train = Train, Destination = Destination, Delay = delay, Place = place };
+        private TrainAtPlace At(OperationPlace place, StationTrack? track, TimeSpan? delay) =>
+            new() { Train = Train, Destination = Destination, Delay = delay, Place = place, Track = track };
 
         private TrainBetweenPlaces Between(IReadOnlyList<OperationPlace> route) =>
             new() { Train = Train, Destination = Destination, Delay = _latest?.ArrivalDelayAt(now, dayStart), Route = route };

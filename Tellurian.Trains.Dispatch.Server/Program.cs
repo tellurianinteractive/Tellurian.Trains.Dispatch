@@ -20,6 +20,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, Tellurian.Trains.Dispatch.Shared.DispatchJsonContext.Default));
 builder.Services.AddSingleton<DispatchEventService>();
 builder.Services.AddClock(builder.Configuration);
+builder.Services.AddSingleton<DiagramRenderer>();
 builder.Services.Configure<TrainOverviewSettings>(builder.Configuration.GetSection(TrainOverviewSettings.SectionName));
 builder.Services.AddSetup();
 builder.Services.AddDispatchState();

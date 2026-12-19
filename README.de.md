@@ -138,15 +138,20 @@ betrieben werden: der Triebfahrzeugführer ruft den Zugleiter an jeder Betriebss
 
 ## Zugübersicht
 
-Die **Zugübersicht** zeigt, wo jeder aktive Zug ist, auf einer Karte der Anlage und in einer Liste. Ein Zug ist aktiv, sobald
+Die **Zugübersicht** zeigt, wo jeder aktive Zug ist, auf einem Gleisplan im Stil von EBICOS 900. Ein Zug ist aktiv, sobald
 er besetzt ist, bis einige Minuten (Modellzeit) nach der Ankunft an seinem Zielbahnhof (`TrainOverview:MinutesShownAfterArrival`,
 normalerweise 10). Er ist entweder an einem Ort oder auf der Strecke zwischen zwei Orten, an denen Fahrdienstleiter ihn
 melden: Ein Zug von Gårdsjö nach Rotebro ist zuerst zwischen Gårdsjö und Tjärby und, nachdem er die Abzweigung Tjärby
 passiert hat, zwischen Tjärby und Rotebro.
 
-Die Karte ist die im Timetable Planner gezeichnete Topologie, mit den Fahrplanstrecken in ihren Farben. Eine oder mehrere
-Strecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl steht in der Adresse der
-Seite. In der Bibliothek liefert `broker.TrainPositionsAt` die Positionen. Ein Zug unterwegs hat einen Pfeil in seine Fahrtrichtung, auf der Strecke und auch an einem Ort unterwegs.
+Ein Bahnhof ist ein Kasten mit seinen Gleisen, angeordnet wie im Timetable Planner, aber mit Platz für Zugnummern. Gleise sind
+grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, wenn sie frei sind. Das Gleis, auf dem ein Zug
+ankommt, ist rot, sobald er abfährt. Neben dem Gleis stehen die Nummer des Zuges und wie viele Minuten er zu spät (`+5`) oder
+zu früh (`−2`) ist.
+
+Eine oder mehrere der Fahrplanstrecken können gewählt werden, dann werden nur sie und die Züge auf ihnen gezeigt; die Auswahl
+steht in der Adresse der Seite. In der Bibliothek liefert `broker.TrainPositionsAt` die Positionen und `broker.TrackUsesAt`
+die benutzten Gleise.
 
 ## Simulator
 

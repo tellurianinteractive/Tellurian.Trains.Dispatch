@@ -139,14 +139,17 @@ In the Timetable Planner, a line of unmanned locations, typically a branch, can 
 
 ## Train Overview
 
-The **Train overview** shows where every active train is, on a map of the layout and in a list. A train is active from when
+The **Train overview** shows where every active train is, on a diagram of the tracks in the style of EBICOS 900. A train is active from when
 it is manned until some fast clock minutes after it has arrived at its final destination (`TrainOverview:MinutesShownAfterArrival`,
 10 by default). It is either at a place, or on the line between two places where dispatchers mark it: a train from Gårdsjö
 to Rotebro is first between Gårdsjö and Tjärby, and when it has passed the junction Tjärby, between Tjärby and Rotebro.
 
-The map is the topology drawn in the Timetable Planner, with its timetable stretches in their colours. One or several
-stretches can be chosen, and then only they and the trains on them are shown; the choice is in the page address. In the
-library, `broker.TrainPositionsAt` gives the positions. A train on its way has an arrow the way it goes, on the line and also at a place along its run.
+A station is a box with its tracks, placed as in the Timetable Planner but with room for train numbers. Track is green when it
+is cleared for a train, red where a train is, and grey when it is free. The track a train arrives at is red from when it
+departs. Beside its track, a train has its number and how many minutes it is late (`+5`) or early (`−2`).
+
+One or several of the timetable stretches can be chosen, and then only they and the trains on them are shown; the choice is in
+the page address. In the library, `broker.TrainPositionsAt` gives the positions and `broker.TrackUsesAt` the track used.
 
 ## Simulator
 

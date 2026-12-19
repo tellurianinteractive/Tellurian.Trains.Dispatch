@@ -125,7 +125,5 @@
   <data name="TrainOverview" xml:space="preserve"><value>Train overview</value><comment>Link to, and heading of, the overview of where every train is.</comment></data>
   <data name="WholeLayout" xml:space="preserve"><value>Whole layout</value><comment>Choice in the overview: show the whole layout, not only some timetable stretches.</comment></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Timetable stretches</value><comment>Label of the choices of timetable stretches in the overview.</comment></data>
-  <data name="TrainWhere" xml:space="preserve"><value>Where</value><comment>Column heading in the overview: where the train is.</comment></data>
-  <data name="TrainDestination" xml:space="preserve"><value>Destination</value><comment>Column heading in the overview: where the train ends its run.</comment></data>
-  <data name="NoActiveTrains" xml:space="preserve"><value>No trains are manned or running here.</value><comment>In the overview, when no train shown is manned or running.</comment></data>
+  <data name="NoTrack" xml:space="preserve"><value>The timetable has no track to show.</value><comment>In the overview, when the layout has no track to draw.</comment></data>
 </root>

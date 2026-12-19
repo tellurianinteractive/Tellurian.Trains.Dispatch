@@ -135,13 +135,17 @@ I Timetable Planner kan en linje med obemannade driftplatser, oftast en bana som
 
 ## Tågöversikt
 
-**Tågöversikten** visar var varje aktivt tåg är, på en karta över anläggningen och i en lista. Ett tåg är aktivt från det att
+**Tågöversikten** visar var varje aktivt tåg är, på en spårplan i stil med EBICOS 900. Ett tåg är aktivt från det att
 det bemannas tills några minuter (snabbklocktid) efter att det ankommit till sin slutstation (`TrainOverview:MinutesShownAfterArrival`,
 normalt 10). Det är antingen på en plats eller på linjen mellan två platser där tågklarerare markerar det: ett tåg från
 Gårdsjö till Rotebro är först mellan Gårdsjö och Tjärby, och när det passerat förgreningen Tjärby, mellan Tjärby och Rotebro.
 
-Kartan är topologin som ritats i Timetable Planner, med tidtabellssträckorna i sina färger. En eller flera sträckor kan
-väljas, och då visas bara de och tågen på dem; valet finns i sidans adress. I biblioteket ger `broker.TrainPositionsAt` positionerna. Ett tåg på väg har en pil åt det håll det kör, på linjen och även vid en plats under vägen.
+En station är en ruta med sina spår, placerad som i Timetable Planner men med plats för tågnummer. Spår är gröna när de är
+klarerade för ett tåg, röda där ett tåg är, och grå när de är lediga. Spåret som ett tåg ankommer till är rött från det att
+tåget avgår. Vid spåret står tågets nummer och hur många minuter det är sent (`+5`) eller tidigt (`−2`).
+
+En eller flera av tidtabellssträckorna kan väljas, och då visas bara de och tågen på dem; valet finns i sidans adress. I
+biblioteket ger `broker.TrainPositionsAt` positionerna och `broker.TrackUsesAt` de spår som används.
 
 ## Simulator
 

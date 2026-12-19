@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 @inject Texts T
 
-@* Where every active train is, on a map of the timetable stretches chosen and in a list, as the server lays it out.
+@* Where every active train is, on a diagram of the timetable stretches chosen, as the server draws it.
    The stretches are in the page address. Server-sent events tell when something has changed; the page then reloads. *@
 
 <PageTitle>@T["TrainOverview"]</PageTitle>
@@ -53,42 +53,14 @@ else
         </nav>
     }
 
-    @if (_overview.Map is { } map)
+    @if (_overview.DiagramSvg is { } diagram)
     {
-        <TrainMapView Map="map" Label="@T["TrainOverview"]" />
+        <div class="train-diagram">@((MarkupString)diagram)</div>
     }
-
-    <section class="train-list overview">
-        @if (_overview.Rows.Count == 0)
-        {
-            <p class="message">@T["NoActiveTrains"]</p>
-        }
-        else
-        {
-            <table>
-                <thead>
-                    <tr>
-                        <th class="train">@T["Train"]</th>
-                        <th class="where">@T["TrainWhere"]</th>
-                        <th class="destination">@T["TrainDestination"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in _overview.Rows)
-                    {
-                        <tr @key="row.Key" class="@(row.IsDelayed ? "delayed" : null)">
-                            <td class="train">@row.Train</td>
-                            <td class="where @(row.IsOnLine ? "on-line" : null)">
-                                @row.Where
-                                <Notes Texts="row.Notes" />
-                            </td>
-                            <td class="destination">@row.Destination</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </section>
+    else
+    {
+        <p class="message">@T["NoTrack"]</p>
+    }
 }
 
 @code {

@@ -135,13 +135,17 @@ I Timetable Planner kan en strekning med ubemannede driftssteder, oftest en side
 
 ## Togoversikt
 
-**Togoversikten** viser hvor hvert aktive tog er, på et kart over anlegget og i en liste. Et tog er aktivt fra det bemannes
+**Togoversikten** viser hvor hvert aktive tog er, på en sporplan i stil med EBICOS 900. Et tog er aktivt fra det bemannes
 til noen minutter (hurtigklokketid) etter at det har ankommet endestasjonen (`TrainOverview:MinutesShownAfterArrival`,
 normalt 10). Det er enten på et sted eller på linjen mellom to steder der togekspeditører markerer det: et tog fra Gårdsjö
 til Rotebro er først mellom Gårdsjö og Tjärby, og når det har passert forgreningen Tjärby, mellom Tjärby og Rotebro.
 
-Kartet er topologien tegnet i Timetable Planner, med rutestrekningene i sine farger. Én eller flere strekninger kan velges,
-og da vises bare de og togene på dem; valget står i sidens adresse. I biblioteket gir `broker.TrainPositionsAt` posisjonene. Et tog på vei har en pil i den retningen det kjører, på linjen og også på et sted underveis.
+En stasjon er en boks med sporene sine, plassert som i Timetable Planner, men med plass til tognumre. Spor er grønne når de er
+klarert for et tog, røde der et tog er, og grå når de er ledige. Sporet et tog ankommer til, er rødt fra toget kjører. Ved
+sporet står togets nummer og hvor mange minutter det er forsinket (`+5`) eller for tidlig (`−2`).
+
+Én eller flere av rutestrekningene kan velges, og da vises bare de og togene på dem; valget står i sidens adresse. I
+biblioteket gir `broker.TrainPositionsAt` posisjonene og `broker.TrackUsesAt` sporene som brukes.
 
 ## Simulator
 

@@ -1,4 +1,5 @@
 using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Data.Timetable;
 using Tellurian.Trains.Dispatch.Layout;
 using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Trains;
@@ -7,7 +8,7 @@ namespace Tellurian.Trains.Dispatch.Server.Setup;
 
 // The data source of a timetable kept in a database: that timetable, or no data until a plan file is uploaded on the
 // start page, when there is no database to load from or it cannot be read.
-internal sealed class SwitchableDataProvider(IBrokerDataProvider initial, string? databasePath) : IBrokerDataProvider
+internal sealed class SwitchableDataProvider(IBrokerDataProvider initial, string? databasePath) : IBrokerDataProvider, ILayoutMapProvider
 {
     private volatile IBrokerDataProvider _current = initial;
 
@@ -28,5 +29,6 @@ internal sealed class SwitchableDataProvider(IBrokerDataProvider initial, string
     public Task<TimeSpan> GetScheduleStartTimeAsync(CancellationToken cancellationToken = default) => _current.GetScheduleStartTimeAsync(cancellationToken);
     public Task<DayOfWeek> GetFirstSessionWeekdayAsync(CancellationToken cancellationToken = default) => _current.GetFirstSessionWeekdayAsync(cancellationToken);
     public Task<IEnumerable<TrainSectionDefinition>> GetTrainSectionsAsync(CancellationToken cancellationToken = default) => _current.GetTrainSectionsAsync(cancellationToken);
-    public Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default) => _current.GetLayoutMapAsync(cancellationToken);
+    public Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default) =>
+        _current is ILayoutMapProvider maps ? maps.GetLayoutMapAsync(cancellationToken) : Task.FromResult<LayoutMap?>(null);
 }

@@ -6,8 +6,12 @@ Not released yet
 - A **Train overview** shows where every active train is: at a place, or on the line between two places where dispatchers
   mark it. A train is shown from when it is manned until 10 fast clock minutes after its final arrival
   (`TrainOverview:MinutesShownAfterArrival`).
-- The trains are shown on a map, the topology drawn in the Timetable Planner, and in a list. One or several timetable
-  stretches can be chosen to see only them and their trains.
+- The overview is a diagram of the tracks in the style of EBICOS 900: stations are boxes with their tracks, track is green
+  when it is cleared for a train and red where a train is, and each train has its number with the minutes it is late or
+  early. One or several timetable stretches can be chosen to see only them and their trains.
+- The style is a package of its own, **Tellurian.Trains.Dispatch.Diagrams**, for the diagrams of
+  `Tellurian.Trains.Models.Diagrams`.
+- The library tells which track each train uses (`broker.TrackUsesAt`), occupied or cleared for it.
 - A **simulator** (`"Clock": { "Source": "Simulator" }`) dispatches by itself, to try out the station pages and the
   overview: the clock runs at `Simulator:Speed` times real time (10 by default), and a simulated dispatcher at each
   station mans, requests, accepts, departs, passes signals and marks arrivals as the timetable says, keeping trains apart
@@ -16,7 +20,6 @@ Not released yet
   early (`Simulator:FreightEarlyChance`, `Simulator:FreightMaxEarlyMinutes`) and keep as early.
 - After a restart, the manual and simulator clocks continue from the latest time in the train register, not from the
   start of the day, so trains are not shown where they were before what has been done.
-- A train on its way has an arrow on the map also when it stands at, or runs through, a place along its run.
 - A train knows whether it is a freight train (`Train.IsFreight`), from its category in the timetable.
 
 ## Release 5.3.0

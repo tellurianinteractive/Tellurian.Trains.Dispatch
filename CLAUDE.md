@@ -152,14 +152,18 @@ server's `BrokerLock`, so actions are done one at a time.
 
 ### The train overview
 Where every active train is (`Positions/`, `broker.TrainPositionsAt(now, activeAfterArrival)`), derived from the states
-and never recorded: `TrainAtPlace` (with the place it goes to `Next` while on its way, for the map's arrow) or `TrainBetweenPlaces`, the latter between places a dispatcher marks (where the train
+and never recorded: `TrainAtPlace` (with its `Track` and the place it goes to `Next`) or `TrainBetweenPlaces`, the latter between places a dispatcher marks (where the train
 departed or last passed a controlled signal, and the next), with the unmarked places in its `Route`. Active is from manned
 until some fast minutes after the final arrival (`TrainOverview:MinutesShownAfterArrival`). A train manned by its duty is
 active when the duty's train before it has ended; one starting at a phone station when it leaves; one canceled on the line
 until it is cleared. Where no one marks the arrival (OneDispatcherOutbound) it is taken to arrive as late as it departed.
-The map is the model's `TopologyDiagram` (`Tellurian.Trains.Models.Timetables`, shared with the Planner), given by
-`IBrokerDataProvider.GetLayoutMapAsync` as a `LayoutMap`; the server places the trains on it (`TrainMapLayout`) and
-filters map and list by the chosen timetable stretches (`ShownStretches`), at `/api/v1/trains/overview?stretches=1,5`.
+`broker.TrackUsesAt` gives the track each train uses (`TrackUse`: `StationTrackUse`, `LineTrackUse`), occupied or cleared: cleared
+when a departure is accepted (the line and the tracks at both ends); on departure the block the train is in and the arrival
+track are occupied; tracks at places no dispatcher marks (`TrainSection.PassedTracks`) follow the line through them.
+The server puts both on the sections of the model's `LayoutTopology` (`LayoutTopologyExtensionsForTrains`), given by
+`ILayoutMapProvider` in Dispatch.Data as a `LayoutMap`, for the chosen timetable stretches (`ShownStretches`), draws it in the
+EBICOS 900 style and sends it as SVG (`DiagramRenderer`), at `/api/v1/trains/overview?stretches=1,5`: the client has nothing of the
+plan model or the styles. There is no list of trains beside the diagram (the owner's decision).
 
 ## Architecture Patterns
 
@@ -202,7 +206,7 @@ A package of its own, with a style (`DispatchDiagramStyles.Ebicos900`) for the d
 (`IDiagramStyle`, `DiagramView`), which draws the model's `LayoutTopology` with the state of each section and the trains.
 `EbicosLayout` places everything (places keep their order and rows from the plan, moved apart to give room for boxes and train
 numbers), `EbicosStyle` draws it. It knows nothing of dispatching: which sections are green or red is decided by who gives it
-its `DiagramContent`. The train overview does not use it yet (`Specifications/TrainOverviewViews.md`, step 6).
+its `DiagramContent`.
 
 ## .NET Version
 This project targets .NET 11.0 and the .NET 11 SDK. This is only defined globally in Directory.Build.props.

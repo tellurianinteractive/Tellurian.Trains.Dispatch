@@ -83,11 +83,4 @@ public interface IBrokerDataProvider
     /// </remarks>
     Task<IEnumerable<TrainSectionDefinition>> GetTrainSectionsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IEnumerable<TrainSectionDefinition>>([]);
-
-    /// <summary>
-    /// Gets the layout drawn as a schematic, for showing where the trains are. The <see cref="IBroker"/> does not use it.
-    /// </summary>
-    /// <remarks>The default is null: there is no drawing.</remarks>
-    Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<LayoutMap?>(null);
 }

@@ -9,7 +9,7 @@ using Tellurian.Trains.Models.Timetables.Json;
 namespace Tellurian.Trains.Dispatch.Data.Tests;
 
 /// <summary>
-/// Where trains of the Värnamo plan are as they are dispatched, on day 2.
+/// Where trains of the Värnamo plan are, and the track they use, as they are dispatched, on day 2.
 /// </summary>
 [TestClass]
 public sealed class TrainPositionTests
@@ -68,12 +68,12 @@ public sealed class TrainPositionTests
     }
 
     [TestMethod]
-    public async Task ATrainOnItsWay_AtAPlace_GoesNextToTheFirstPlaceAhead_ButNotBeforeItLeaves_NorAtTheEnd()
+    public async Task ATrainAtAPlace_GoesNextToTheFirstPlaceAhead_ButNotAtTheEnd()
     {
-        // 3133 Göteborg → Ebbehøj → (Rytterhagen, Holmlid, Tjärby) → Gårdsjö.
+        // 3133 Göteborg → (Hgt) → Ebbehøj → (Rytterhagen, Holmlid, Tjärby) → Gårdsjö.
         var sections = SectionsOf(3133);
         await DoAsync(sections[0], "Gbg", DispatchAction.AssignDriver);
-        Assert.IsNull(((TrainAtPlace)Positions().Single()).Next, "Not on its way before it leaves.");
+        Assert.AreEqual("Hgt", ((TrainAtPlace)Positions().Single()).Next?.Signature);
 
         await RunAsync(sections[0], "Gbg", "Ebh");
         var atEbbehoj = (TrainAtPlace)Positions().Single();
@@ -89,6 +89,61 @@ public sealed class TrainPositionTests
             await DoAsync(section, section.ArrivingDispatcher!.Signature, DispatchAction.Arrive);
         }
         Assert.IsNull(((TrainAtPlace)Positions().Single()).Next, "Not on its way at its final destination.");
+    }
+
+    // The tracks of Gårdsjö, Tjärby (a junction worked from Gårdsjö) and Rotebro, and the line between them.
+    [TestMethod]
+    public async Task TheTrackATrainUses_IsClearedWhenAccepted_OccupiedWhereItIs_AndReleasedBehindIt()
+    {
+        var section = _broker.TrainSections.First(s =>
+            s.Departure.Train.OperatingDay == Day && s.IsFirst && s.From.Signature == "Gdö" && s.To.Signature == "R" && s.Departure.Train.EarlierInDuty.Count == 0);
+        Assert.AreEqual("", Uses());
+
+        await DoAsync(section, "Gdö", DispatchAction.AssignDriver);
+        Assert.AreEqual("Gdö!", Uses());
+        await DoAsync(section, "Gdö", DispatchAction.Request);
+        Assert.AreEqual("Gdö!", Uses());
+        await DoAsync(section, "R", DispatchAction.Accept);
+        Assert.AreEqual("Gdö! Gdö-Tby R Tby Tby-R", Uses());
+        await DoAsync(section, "Gdö", DispatchAction.Depart);
+        Assert.AreEqual("Gdö-Tby! R! Tby Tby-R", Uses());
+        await DoAsync(section, "Gdö", DispatchAction.Pass);
+        Assert.AreEqual("R! Tby-R!", Uses());
+        await DoAsync(section, "R", DispatchAction.Arrive);
+        Assert.AreEqual("R!", Uses());
+        Assert.AreEqual(section.Arrival.Track, _broker.TrackUsesAt(Now, ActiveAfterArrival).OfType<StationTrackUse>().Single().Track);
+    }
+
+    [TestMethod]
+    public async Task TracksAtPlacesNoDispatcherMarks_FollowTheLineThroughThem()
+    {
+        // 3133 Göteborg → Ebbehøj → (Rytterhagen, Holmlid: industrial areas) → Tjärby → Gårdsjö.
+        var sections = SectionsOf(3133);
+        await DoAsync(sections[0], "Gbg", DispatchAction.AssignDriver);
+        await RunAsync(sections[0], "Gbg", "Ebh");
+        await DoAsync(sections[1], "Ebh", DispatchAction.Request);
+        await DoAsync(sections[1], "Gdö", DispatchAction.Accept);
+        Assert.AreEqual("Ebh! Ebh-Ryt Gdö Hld Hld-Tby Ryt Ryt-Hld Tby Tby-Gdö", Uses());
+
+        await DoAsync(sections[1], "Ebh", DispatchAction.Depart);
+        Assert.AreEqual("Ebh-Ryt! Gdö! Hld! Hld-Tby! Ryt! Ryt-Hld! Tby Tby-Gdö", Uses());
+
+        await DoAsync(sections[1], "Ebh", DispatchAction.Abort);
+        Assert.AreEqual("Ebh-Ryt! Hld! Hld-Tby! Ryt! Ryt-Hld!", Uses(), "Canceled on the line, only where it is.");
+        await DoAsync(sections[1], "Ebh", DispatchAction.Clear);
+        Assert.AreEqual("", Uses());
+    }
+
+    [TestMethod]
+    public async Task ARevokedDeparture_IsNoLongerClearedButTheTrainStands()
+    {
+        var section = SectionsOf(3133)[0];
+        await DoAsync(section, "Gbg", DispatchAction.AssignDriver);
+        await DoAsync(section, "Gbg", DispatchAction.Request);
+        await DoAsync(section, "Ebh", DispatchAction.Accept);
+        await DoAsync(section, "Gbg", DispatchAction.Revoke);
+
+        Assert.AreEqual("Gbg!", Uses());
     }
 
     [TestMethod]
@@ -188,6 +243,16 @@ public sealed class TrainPositionTests
     private OperatingTime Now => new(Day, _now);
 
     private IReadOnlyList<TrainPosition> Positions() => _broker.TrainPositionsAt(Now, ActiveAfterArrival);
+
+    // What is used, occupied with a "!" when anything is: places, and lines as from-to.
+    private string Uses() => string.Join(' ', _broker.TrackUsesAt(Now, ActiveAfterArrival)
+        .GroupBy(use => use switch
+        {
+            StationTrackUse at => at.Place.Signature,
+            LineTrackUse line => $"{line.From.Signature}-{line.To.Signature}",
+        })
+        .Select(uses => $"{uses.Key}{(uses.Any(use => use.IsOccupied) ? "!" : "")}")
+        .Order(StringComparer.Ordinal));
 
     private string? WhereIs(TrainSection section) =>
         Positions().SingleOrDefault(p => p.Train.Id == section.Departure.Train.Id) switch

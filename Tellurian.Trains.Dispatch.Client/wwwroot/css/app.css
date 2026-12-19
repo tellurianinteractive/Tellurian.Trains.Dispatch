@@ -203,26 +203,16 @@ h2 small { display: block; font-size: .85rem; font-weight: normal; color: var(--
 .register-heading { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--muted); }
 .train-list.register td.between, .train-list.register td.by { white-space: nowrap; }
 
-/* The overview of trains: a map, and a list of the same trains. The map is always light, since the colours of the
-   timetable stretches are chosen for white paper. */
+/* The overview of trains: a diagram on the dark background it is drawn for, scrolled when the screen is small. */
 .stretches { margin-bottom: 1rem; flex-wrap: wrap; }
 .stretch-color { display: inline-block; margin-right: .4rem; width: .8rem; height: .8rem; border: 1px solid #ffffff; border-radius: 50%; vertical-align: -.05rem; }
-.train-map {
-    display: block;
-    width: 100%;
-    max-height: 75vh;
-    margin-bottom: 1rem;
-    background: #ffffff;
+.train-diagram {
+    overflow-x: auto;
+    background: #1a1a1a;
     border: 1px solid var(--border);
     border-radius: .5rem;
 }
-.train-map text { fill: #222233; font-weight: 600; }
-.train-map .place { fill: #ffffff; stroke: #222233; stroke-width: 2; }
-.train-map .train rect { fill: #fff3c4; stroke: #222233; stroke-width: 1; }
-.train-map .train.on-line rect { fill: #cfe8ff; }
-.train-map .train.delayed rect { stroke: #b3261e; stroke-width: 2; }
-.train-map .train.delayed text { fill: #b3261e; }
-.train-list.overview tr.delayed td.where small:first-of-type { color: var(--delayed); }
+.train-diagram svg { display: block; }
 
 .train-lists { display: grid; gap: 1rem; }
 /* Three panes side by side on a tablet in landscape, down to an iPad mini (1133 px). */

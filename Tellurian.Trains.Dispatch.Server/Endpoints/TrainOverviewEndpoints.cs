@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Tellurian.Trains.Dispatch.Brokers;
+using Tellurian.Trains.Dispatch.Data.Timetable;
 using Tellurian.Trains.Dispatch.Server.Display;
 using Tellurian.Trains.Dispatch.Server.Services;
 using Tellurian.Trains.Dispatch.Shared;
@@ -11,27 +12,35 @@ public static class TrainOverviewEndpoints
 {
     public static IEndpointRouteBuilder MapTrainOverviewEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/trains/overview", GetTrainOverview)
+        app.MapGet("/api/v1/trains/overview", GetTrainOverviewAsync)
             .WithTags("Trains")
             .WithName("GetTrainOverview")
-            .WithSummary("Get where every active train is as the GUI shows it, on a map and in a list, in the browser's language (Accept-Language): stretches is the ids of the timetable stretches to show, such as 1,5; without it, the whole layout")
+            .WithSummary("Get where every active train is as the GUI shows it, on a diagram of the tracks as SVG, in the browser's language (Accept-Language): stretches is the ids of the timetable stretches to show, such as 1,5; without it, the whole layout")
             .Produces<TrainOverviewDisplayData>();
 
         return app;
     }
 
-    private static Task<IResult> GetTrainOverview(
+    private static async Task<IResult> GetTrainOverviewAsync(
         string? stretches,
         HttpRequest request,
         IBroker broker,
         IBrokerDataProvider dataProvider,
         IClock clock,
         BrokerLock brokerLock,
+        DiagramRenderer renderer,
         IOptions<TrainOverviewSettings> settings,
-        CancellationToken cancellationToken) =>
-        brokerLock.RunAsync(async () =>
+        CancellationToken cancellationToken)
+    {
+        var texts = Translations.For(null, request.BrowserLanguages);
+        var (reading, map, shown, diagram) = await brokerLock.RunAsync(async () =>
         {
-            var map = await dataProvider.GetLayoutMapAsync(cancellationToken);
-            return Results.Ok(broker.ToOverviewDisplayData(clock.Reading, map, stretches, settings.Value, Translations.For(null, request.BrowserLanguages)));
+            var reading = clock.Reading;
+            var map = dataProvider is ILayoutMapProvider maps ? await maps.GetLayoutMapAsync(cancellationToken) : null;
+            var shown = map is null ? null : new ShownStretches(map, stretches);
+            return (reading, map, shown, shown is null ? null : broker.ToTrainDiagram(reading, shown, settings.Value));
         }, cancellationToken);
+        var svg = diagram is null ? null : await renderer.ToSvgAsync(diagram, texts["TrainOverview"]);
+        return Results.Ok(reading.ToOverviewDisplayData(map, shown, svg, texts));
+    }
 }

@@ -1,6 +1,6 @@
 # Topology diagram and train overview — specification
 
-Status: approved by the owner 2026-12-19. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
+Status: approved by the owner 2026-12-19. Steps 1, 2, 5 and 6 of section 5 are built. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
 
 Repositories: **D** = Tellurian.Trains.Dispatch, **M** = Tellurian.Trains.Models, **P** = Tellurian.Trains.Planning (Timetable Planner), **MD** = Tellurian.Trains.Drawing (Module Draw), **Y** = Tellurian.Trains.YardController.App.
 
@@ -211,7 +211,7 @@ A **style** (`IDiagramStyle`) draws the whole diagram: it is given the topology 
 - place names;
 - train number windows, with the delay.
 
-`DiagramView` shows the shapes as SVG, in the Planner and in Dispatch. Something on top, such as what is dragged in the Planner, is its content.
+`DiagramView` shows the shapes as SVG, in the Planner and in Dispatch. Dispatch's server renders it and sends the SVG, so that its client needs neither the model nor the styles. Something on top, such as what is dragged in the Planner, is its content.
 
 | Package (nuget.org) | Contents | Used by |
 |---|---|---|

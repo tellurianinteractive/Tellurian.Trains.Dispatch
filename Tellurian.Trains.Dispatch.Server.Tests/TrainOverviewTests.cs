@@ -1,5 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Microsoft.Extensions.DependencyInjection;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Positions;
 using Tellurian.Trains.Dispatch.Server.Simulation;
@@ -7,11 +9,13 @@ using Tellurian.Trains.Dispatch.Shared;
 
 namespace Tellurian.Trains.Dispatch.Server.Tests;
 
-// The overview of where every train is, with the Värnamo plan: its map, and the timetable stretches chosen.
+// The overview of where every train is, with the Värnamo plan: its diagram, and the timetable stretches chosen.
 [TestClass]
-public sealed class TrainOverviewTests
+public sealed partial class TrainOverviewTests
 {
     private const string Overview = "/api/v1/trains/overview";
+    private const string Reserved = "#008000";
+    private const string Occupied = "#FF0000";
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -24,8 +28,9 @@ public sealed class TrainOverviewTests
 
         var overview = await GetOverviewAsync(server, Overview);
 
-        Assert.IsEmpty(overview.Rows, "No train is manned.");
-        Assert.HasCount(31, overview.Map!.Places);
+        Assert.HasCount(31, Places(overview));
+        Assert.IsEmpty(Numbers(overview), "No train is manned.");
+        Assert.IsEmpty(TrackColors(overview).Intersect([Reserved, Occupied]));
         Assert.HasCount(10, overview.Stretches);
         Assert.AreEqual((null, true), (overview.Stretches[0].Value, overview.Stretches[0].IsSelected));
         Assert.AreEqual("1 Danmark", overview.Stretches[1].Text);
@@ -40,12 +45,11 @@ public sealed class TrainOverviewTests
         var denmark = all.Stretches.Single(s => s.Text.StartsWith("1 ", StringComparison.Ordinal));
 
         var one = await GetOverviewAsync(server, Href(denmark));
-        Assert.AreEqual("Ful,Mkd,Sbg", Places(one));
-        Assert.IsLessThan(all.Map!.Width * all.Map.Height, one.Map!.Width * one.Map.Height, "The map is of the part shown.");
+        Assert.AreEqual("Ful,Mkd,Sbg", string.Join(',', Places(one)));
         Assert.IsNull(one.Stretches.Single(s => s.Text == denmark.Text).Value, "Turning off the only one shows the whole layout.");
 
         var two = await GetOverviewAsync(server, Href(one.Stretches.Single(s => s.Text.StartsWith('2'))));
-        Assert.AreEqual("Ful,Isy,Mkd,Sbg", Places(two));
+        Assert.AreEqual("Ful,Isy,Mkd,Sbg", string.Join(',', Places(two)));
         Assert.HasCount(2, two.Stretches.Where(s => s.IsSelected));
     }
 
@@ -54,13 +58,11 @@ public sealed class TrainOverviewTests
     {
         await using var server = new DispatchServer();
 
-        var overview = await GetOverviewAsync(server, $"{Overview}?stretches=abc,9999");
-
-        Assert.HasCount(31, overview.Map!.Places);
+        Assert.HasCount(31, Places(await GetOverviewAsync(server, $"{Overview}?stretches=abc,9999")));
     }
 
     [TestMethod]
-    public async Task MannedTrains_AreOnTheMapAndInTheList_OfTheirStretchesOnly()
+    public async Task MannedTrains_AreOnTheDiagram_OfTheirStretchesOnly()
     {
         await using var server = new DispatchServer();
         server.Time.Changed(ClockTime.InSession(2, new TimeSpan(5, 0, 0)));
@@ -70,54 +72,67 @@ public sealed class TrainOverviewTests
         Assert.HasCount(3, starting);
         foreach (var train in starting)
             Assert.IsTrue((await server.ExecuteAsync(train.Actions.Single(a => a.Name == "assigndriver"), Cancellation)).Success);
+        var numbers = starting.Select(train => DigitsAtEnd().Match(train.Train).Value).Order(StringComparer.Ordinal).ToArray();
 
         var overview = await GetOverviewAsync(server, Overview);
 
-        Assert.AreSequenceEqual(starting.Select(t => t.Train).Order().ToArray(), overview.Rows.Select(r => r.Train).Order().ToArray());
-        Assert.IsTrue(overview.Rows.All(r => r.Where == "Nättelund" && !r.IsOnLine));
-        Assert.IsTrue(overview.Map!.Trains.All(b => !b.Text.Any(Arrows.Contains)), "No arrow before the trains leave.");
-        var boxes = overview.Map!.Trains;
-        Assert.HasCount(3, boxes);
-        Assert.IsFalse(boxes.Any(a => boxes.Any(b => a != b && a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height)), "No train covers another.");
-        Assert.IsTrue(boxes.All(b => b.Y >= overview.Map.Y && b.Y + b.Height <= overview.Map.Y + overview.Map.Height), "All are within the map.");
-
-        var denmark = await GetOverviewAsync(server, Href(overview.Stretches.Single(s => s.Text.StartsWith("1 ", StringComparison.Ordinal))));
-        Assert.IsEmpty(denmark.Rows);
-        Assert.IsEmpty(denmark.Map!.Trains);
-        var main = await GetOverviewAsync(server, Href(overview.Stretches.Single(s => s.Text.StartsWith("3 ", StringComparison.Ordinal))));
-        Assert.HasCount(3, main.Rows);
+        Assert.AreSequenceEqual(numbers, Numbers(overview));
+        Assert.Contains(Occupied, TrackColors(overview));
+        Assert.IsEmpty(Numbers(await GetOverviewAsync(server, Href(Stretch(overview, "1 ")))));
+        Assert.AreSequenceEqual(numbers, Numbers(await GetOverviewAsync(server, Href(Stretch(overview, "3 ")))));
     }
 
+    // With trains all over the layout, each active one is on the diagram once.
     [TestMethod]
-    public async Task TrainsOnTheirWay_HaveAnArrow_AlsoAtAPlace()
+    public async Task EveryActiveTrain_IsOnTheDiagram()
     {
         await using var server = new DispatchServer();
         _ = await server.GetDispatchersAsync(Cancellation);
         var broker = server.Services.GetRequiredService<IBroker>();
         var simulator = new DispatchSimulator(broker, new SimulatorSettings { DelayChance = 0, FreightEarlyChance = 0 });
         var now = new OperatingTime(1, broker.ScheduleStartTime);
-        while (!broker.TrainPositionsAt(now, TimeSpan.FromMinutes(10)).OfType<TrainAtPlace>().Any(at => at.Next is not null))
+        IReadOnlyList<TrainPosition> positions = [];
+        while (positions.OfType<TrainBetweenPlaces>().Count() < 2 || !positions.OfType<TrainAtPlace>().Any())
         {
             now = now with { TimeOfDay = now.TimeOfDay + TimeSpan.FromMinutes(1) };
             await simulator.DispatchAsync(now, Cancellation);
+            positions = broker.TrainPositionsAt(now, TimeSpan.FromMinutes(10));
         }
         server.Time.Changed(ClockTime.InSession(1, now.TimeOfDay));
 
         var overview = await GetOverviewAsync(server, Overview);
 
-        var onTheirWay = overview.Rows.Where(r => !r.IsOnLine && overview.Map!.Trains.Single(b => b.Key == r.Key).Text.Any(Arrows.Contains)).ToList();
-        Assert.IsNotEmpty(onTheirWay, "A train at a place along its run has an arrow.");
-        Assert.IsTrue(overview.Map!.Trains.Where(b => b.IsOnLine).All(b => b.Text.Any(Arrows.Contains)));
+        Assert.AreSequenceEqual(positions.Select(p => $"{p.Train.Identity.Number}").Order(StringComparer.Ordinal), Numbers(overview));
+        Assert.Contains(Occupied, TrackColors(overview));
     }
 
-    private static readonly char[] Arrows = ['◀', '▶', '▲', '▼'];
+    private static StretchChoiceData Stretch(TrainOverviewDisplayData overview, string start) =>
+        overview.Stretches.Single(s => s.Text.StartsWith(start, StringComparison.Ordinal));
 
     private static string Href(StretchChoiceData stretch) => $"{Overview}?stretches={stretch.Value}";
 
-    private static string Places(TrainOverviewDisplayData overview) =>
-        string.Join(',', overview.Map!.Places.Select(p => p.Signature).Order(StringComparer.Ordinal));
+    private static IEnumerable<XElement> Elements(TrainOverviewDisplayData overview, string name) =>
+        XElement.Parse(overview.DiagramSvg!).Descendants().Where(element => element.Name.LocalName == name);
+
+    // The signatures are the largest texts, and the train numbers those in a monospaced font.
+    private static string[] Places(TrainOverviewDisplayData overview) =>
+        [.. Elements(overview, "text").Where(t => t.Attribute("font-size")?.Value == "14").Select(t => t.Value).Order(StringComparer.Ordinal)];
+
+    // Without delays; trains on the same track are written together.
+    private static string[] Numbers(TrainOverviewDisplayData overview) =>
+        [.. Elements(overview, "text")
+            .Where(t => t.Attribute("font-family")?.Value.Contains("monospace", StringComparison.Ordinal) == true)
+            .SelectMany(t => t.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(word => char.IsDigit(word[0]))
+            .Order(StringComparer.Ordinal)];
+
+    private static string[] TrackColors(TrainOverviewDisplayData overview) =>
+        [.. Elements(overview, "line").Select(line => line.Attribute("stroke")!.Value).Distinct()];
 
     private async Task<TrainOverviewDisplayData> GetOverviewAsync(DispatchServer server, string href) =>
         await server.CreateClient().GetFromJsonAsync(href, DispatchJsonContext.Default.TrainOverviewDisplayData, Cancellation)
             ?? throw new AssertFailedException($"No overview at {href}.");
+
+    [GeneratedRegex(@"\d+$")]
+    private static partial Regex DigitsAtEnd();
 }

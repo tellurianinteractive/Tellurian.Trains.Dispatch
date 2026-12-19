@@ -1,4 +1,5 @@
 using Tellurian.Trains.Dispatch.Layout;
+using Tellurian.Trains.Dispatch.Trains;
 
 namespace Tellurian.Trains.Dispatch.Positions;
 
@@ -9,8 +10,10 @@ public sealed record TrainAtPlace : TrainPosition
     public required OperationPlace Place { get; init; }
 
     /// <summary>
-    /// The place the train comes to next, while it is on its way: standing at a place along its run, or running through
-    /// it. Null where it starts, before it has left, and at its final destination.
+    /// The place the train comes to next; null at its final destination.
     /// </summary>
     public OperationPlace? Next { get; init; }
+
+    /// <summary>The track the train is on; null when it is not known, as at a place it is not dispatched at.</summary>
+    public StationTrack? Track { get; init; }
 }

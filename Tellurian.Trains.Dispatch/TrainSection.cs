@@ -76,6 +76,13 @@ public class TrainSection
     public IReadOnlyList<OperationPlace> Places { get; }
 
     /// <summary>
+    /// The tracks the train passes on at the places between the first and the last, by the id of the place; without those
+    /// not known.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyDictionary<int, StationTrack> PassedTracks { get; private init; } = new Dictionary<int, StationTrack>();
+
+    /// <summary>
     /// The current TrackStretch the train is on, or null if not yet departed.
     /// </summary>
     public TrackStretch? CurrentTrackStretch =>
@@ -296,7 +303,10 @@ public class TrainSection
             return Option<TrainSection>.Fail("Departure and arrival are not on the same train.");
         return Option<TrainSection>.Success(new TrainSection(
             definition.Kind, null, definition.FromStation, definition.ToStation, definition.TrackStretches,
-            definition.Departure, definition.Arrival));
+            definition.Departure, definition.Arrival)
+        {
+            PassedTracks = definition.PassedTracks,
+        });
     }
 
     /// <summary>

@@ -26,4 +26,10 @@ public sealed record TrainSectionDefinition(TrainStationCall Departure, TrainSta
     /// The track stretches the train runs on, in the order of travel. Empty where they are not known.
     /// </summary>
     public IReadOnlyList<TrackStretch> TrackStretches { get; init; } = [];
+
+    /// <summary>
+    /// The tracks the train passes on at the places between the two calls, by the id of the place. Places whose track is
+    /// not known are left out.
+    /// </summary>
+    public IReadOnlyDictionary<int, StationTrack> PassedTracks { get; init; } = new Dictionary<int, StationTrack>();
 }

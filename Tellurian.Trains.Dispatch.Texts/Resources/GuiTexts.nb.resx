@@ -125,7 +125,5 @@
   <data name="TrainOverview" xml:space="preserve"><value>Togoversikt</value></data>
   <data name="WholeLayout" xml:space="preserve"><value>Hele anlegget</value></data>
   <data name="TimetableStretches" xml:space="preserve"><value>Rutestrekninger</value></data>
-  <data name="TrainWhere" xml:space="preserve"><value>Hvor</value></data>
-  <data name="TrainDestination" xml:space="preserve"><value>Endestasjon</value></data>
-  <data name="NoActiveTrains" xml:space="preserve"><value>Ingen tog er bemannet eller i trafikk her.</value></data>
+  <data name="NoTrack" xml:space="preserve"><value>Ruteplanen har ingen spor å vise.</value></data>
 </root>

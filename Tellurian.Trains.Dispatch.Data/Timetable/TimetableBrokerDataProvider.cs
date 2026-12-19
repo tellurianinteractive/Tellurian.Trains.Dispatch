@@ -32,7 +32,7 @@ namespace Tellurian.Trains.Dispatch.Data.Timetable;
 /// session is decided by each train's own start. The plan is loaded lazily when the first data method is called.
 /// </para>
 /// </remarks>
-public class TimetableBrokerDataProvider : IBrokerDataProvider
+public class TimetableBrokerDataProvider : IBrokerDataProvider, ILayoutMapProvider
 {
     private readonly Func<Task<Plan>> _planLoader;
     private Plan? _plan;
@@ -144,8 +144,8 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
     }
 
     /// <summary>
-    /// The layout as the Timetable Planner draws it (the model's <c>TopologyDiagram</c>): automatically, with the
-    /// locations the planner has moved where they were put; null for a layout without track.
+    /// The track of the layout (the model's <c>LayoutTopology</c>), with the places where the Timetable Planner has them;
+    /// null for a layout without track.
     /// </summary>
     public async Task<LayoutMap?> GetLayoutMapAsync(CancellationToken cancellationToken = default)
     {
@@ -298,7 +298,12 @@ public class TimetableBrokerDataProvider : IBrokerDataProvider
             {
                 FromStation = StationOf(leg.FromDispatcher, leg.FromController),
                 ToStation = StationOf(leg.ToDispatcher, leg.ToController),
-                TrackStretches = TrackStretchesBetween(run, leg.From, leg.To)
+                TrackStretches = TrackStretchesBetween(run, leg.From, leg.To),
+                PassedTracks = run
+                    .SkipWhile(call => call != leg.From).Skip(1)
+                    .TakeWhile(call => call != leg.To)
+                    .DistinctBy(call => call.OperationLocation.Id)
+                    .ToDictionary(call => call.OperationLocation.Id, call => call.Track.ToDispatchStationTrack()),
             });
         }
     }
