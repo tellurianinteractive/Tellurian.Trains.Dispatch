@@ -13,7 +13,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Tellurian.Trains.Models.Diagrams" Version="1.9.0" />
+		<PackageReference Include="Tellurian.Trains.Models.Diagrams" Version="1.9.1" />
 	</ItemGroup>
 
 	<ItemGroup>

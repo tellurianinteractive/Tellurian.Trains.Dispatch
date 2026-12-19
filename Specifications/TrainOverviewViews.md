@@ -90,7 +90,7 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
     - the interface, and the **print style** (white, the timetable stretches' colours, as today), are in **`Tellurian.Trains.Models.Diagrams`**;
     - the EBICOS 900 style is in **`Tellurian.Trains.Dispatch.Diagrams`**;
     - both are published on nuget.org. Other styles can be added later.
-18. **Line track before the traffic side is built.** Until step 8, the line track a train uses on double track follows from the default side of the country.
+18. **Line track before the traffic side is built.** Until step 8, the line track a train uses on double track follows from the default side of the country. Across a border between sides, trains keep the side of the other country until they reach the layout's default country: at Värnamo right-hand from Skovborg to Lekby, left-hand from Lekby to Nättelund.
 19. **Places no dispatcher marks** (e.g. Tjärby between Gårdsjö and Rotebro). The tracks a train runs through there follow the block they are in: green when the block is, red when it is occupied, and released with it.
 
 ---
