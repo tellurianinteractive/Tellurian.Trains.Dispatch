@@ -51,6 +51,7 @@ app.UseCors();
 app.MapStaticAssets();
 
 // Map endpoints
+app.MapStartEndpoints();
 app.MapDispatcherEndpoints();
 app.MapTrainSectionEndpoints();
 app.MapTrainOverviewEndpoints();

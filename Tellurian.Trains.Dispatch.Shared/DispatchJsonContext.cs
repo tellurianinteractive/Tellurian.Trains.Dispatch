@@ -8,6 +8,7 @@ namespace Tellurian.Trains.Dispatch.Shared;
 /// The trimmed, AOT-compiled client uses only these, since it serializes nothing by reflection.
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(StartData))]
 [JsonSerializable(typeof(List<DispatcherSummaryData>))]
 [JsonSerializable(typeof(DispatcherData))]
 [JsonSerializable(typeof(StationDisplayData))]

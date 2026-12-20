@@ -1,5 +1,13 @@
 # Release Notes
 
+## Release 5.5.0
+Released 2026-12-20
+
+- **A client needs to know only the server's address:** the root of the web service, such as `http://localhost/`, gives the links to
+  the rest. In a browser it is the dispatcher pages, as before.
+- The guide for writing a client (`Clients`) is rewritten in plain English. It now also explains the concepts,
+  and how to install and start the server.
+
 ## Release 5.4.0
 Released 2026-12-19
 

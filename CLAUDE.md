@@ -220,6 +220,7 @@ Panes per direction or neighbour are laid out left to right from the track stret
 A station's views group its trains by `StationDirections` (the line out of the station) and `TrainSection.NeighbourOf`.
 
 ### For those who write clients
+A client starts at the server's root (`StartEndpoints`, `StartData`), which gives it the links; a request accepting `text/html` gets the GUI there.
 The folder `Clients` has all a developer of another client needs, without a running server: the guide (`README.md`, in plain
 English, also for AI assistants), `openapi.json` and `example.html`. The server gives the same description at `/openapi/v1.json`
 (`ApiDescriptionExtensions`), made from the endpoints and the `///` comments on the types in Shared, so those are read by others.

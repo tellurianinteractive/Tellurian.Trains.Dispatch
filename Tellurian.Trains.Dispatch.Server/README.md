@@ -89,6 +89,14 @@ Real-time updates are delivered via SSE rather than WebSockets or polling. SSE p
 
 ## Endpoints
 
+### Start
+```
+GET /
+```
+
+Returns the links a client starts from (`stations`, `trainOverview`, `events`, `texts`, `setup`, `description`), so it needs to know
+only the server's address. A request that accepts `text/html`, as a browser's does, gets the dispatcher GUI instead.
+
 ### Dispatchers
 
 #### List the stations that have a dispatcher

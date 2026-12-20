@@ -39,7 +39,8 @@
             e.preventDefault();
             try {
                 server = $('server').value;
-                const stations = await send('/api/v1/dispatchers'); // The only address to know beforehand.
+                const start = await send('/'); // The server's root has the links to the rest.
+                const stations = await send(start.stations);
                 $('stations').replaceChildren(...stations.map(s => new Option(s.stationName, s.display)));
                 $('stations').hidden = false;
                 open();

@@ -6,6 +6,27 @@
     "version": "v1"
   },
   "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Start"
+        ],
+        "summary": "Where a client starts: the links to what the server has. A browser, which asks for text/html, gets the dispatcher GUI instead",
+        "operationId": "GetStart",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trains/overview": {
       "get": {
         "tags": [
@@ -1537,6 +1558,44 @@
         },
         "description": "The result of loading a plan on the start page."
       },
+      "StartData": {
+        "required": [
+          "stations",
+          "trainOverview",
+          "events",
+          "texts",
+          "setup",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "stations": {
+            "type": "string",
+            "description": "The stations that have a dispatcher (a list of DispatcherSummaryData)."
+          },
+          "trainOverview": {
+            "type": "string",
+            "description": "Where every active train is (TrainOverviewDisplayData)."
+          },
+          "events": {
+            "type": "string",
+            "description": "The server-sent events of all stations."
+          },
+          "texts": {
+            "type": "string",
+            "description": "The texts of the server's own pages (TextsData)."
+          },
+          "setup": {
+            "type": "string",
+            "description": "Whether a timetable is loaded, and where to load one (SetupData)."
+          },
+          "description": {
+            "type": "string",
+            "description": "The description of every address and field (OpenAPI)."
+          }
+        },
+        "description": "Where a client starts: the links to what the server has. The only address to know is the server's own."
+      },
       "StationDisplayData": {
         "required": [
           "id",
@@ -2478,6 +2537,9 @@
     },
     {
       "name": "Setup"
+    },
+    {
+      "name": "Start"
     },
     {
       "name": "Texts"
