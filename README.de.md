@@ -268,10 +268,10 @@ Fahrdienstleiter können bestimmte Zugzustandsänderungen rückgängig machen, u
 
 | Aktueller Zustand | Vorheriger Zustand | Rückgängig macht | Anzeigename |
 |-------------------|-------------------|------------------|-------------|
-| Manned | Planned | Planned | "Undo Manned" |
-| Canceled | Planned | Planned | "Undo Canceled" |
-| Canceled | Manned | Manned | "Undo Canceled" |
-| Aborted | Running | Running | "Undo Aborted" |
+| Manned | Planned | Planned | "Besetzt rückgängig" |
+| Canceled | Planned | Planned | "Ausfall rückgängig" |
+| Canceled | Manned | Manned | "Ausfall rückgängig" |
+| Aborted | Running | Running | "Abbruch rückgängig" |
 
 Die Rückgängig-Aktion ist nur unmittelbar nach der Zustandsänderung verfügbar (eine Ebene des Rückgängigmachens). Nach dem Rückgängigmachen kehrt der Zug in seinen vorherigen Zustand zurück, und Rückgängig ist nicht mehr verfügbar, bis eine weitere Zustandsänderung eintritt.
 

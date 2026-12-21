@@ -262,10 +262,10 @@ Tågklarerare kan ångra vissa tågtillståndsändringar för att korrigera miss
 
 | Nuvarande tillstånd | Föregående tillstånd | Ångrar till | Visningsnamn |
 |---------------------|---------------------|-------------|--------------|
-| Manned | Planned | Planned | "Undo Manned" |
-| Canceled | Planned | Planned | "Undo Canceled" |
-| Canceled | Manned | Manned | "Undo Canceled" |
-| Aborted | Running | Running | "Undo Aborted" |
+| Manned | Planned | Planned | "Ångra bemannat" |
+| Canceled | Planned | Planned | "Ångra inställt" |
+| Canceled | Manned | Manned | "Ångra inställt" |
+| Aborted | Running | Running | "Ångra avbrutet" |
 
 Ångraåtgärden är endast tillgänglig omedelbart efter tillståndsändringen (en nivå av ångra). När det är ångrat återgår tåget till sitt tidigare tillstånd och ångra är inte längre tillgängligt förrän en ny tillståndsändring sker.
 
