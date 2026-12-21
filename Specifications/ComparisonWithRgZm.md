@@ -1,6 +1,6 @@
 # RgZm and Train Dispatch compared
 
-December 2026. Train Dispatch 5.5.0 and [RgZm](RgZm.md) 4.3.0.
+December 2026. Train Dispatch 5.6.0 and [RgZm](RgZm.md) 4.3.0.
 
 The facts about RgZm are from its public documents (see [Sources](#sources)); it has not been tested for this comparison. Some of the
 documents are from 2012, so newer versions may do more. **Not documented** means that nothing was found about it, not that RgZm cannot do it.

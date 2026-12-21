@@ -1,6 +1,7 @@
 # Release Notes
 
-## Unreleased
+## Release 5.6.0
+Released 2026-12-22
 
 - **Departure without request:** two stations with double track between them can agree that trains depart without being requested
   and accepted. Either station proposes it on its page, and either can revoke it. One train at a time still has each track, and
