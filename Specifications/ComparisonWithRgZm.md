@@ -54,7 +54,9 @@ Both replace the phone between dispatchers at meetings with a timetable and a fa
 | | RgZm | Train Dispatch |
 |---|---|---|
 | Timetable | A text file (BFO) for each station. FBS exports it, or it is made in a spreadsheet | One plan for the layout, from the Timetable Planner or XPLN |
-| Several days or sessions | Not documented | Yes |
+| Operation around the clock | Not documented. Times have no day, and nothing is said about midnight | Yes. Operation continues from day to day, with the night trains in the right night |
+| Timetable per session | No field for day or session in the timetable. A session that differs needs its own files, one per station (our conclusion) | The plan says which sessions each train runs in. If they differ, the clock must give the session or weekday |
+| Train state per session | Not documented. A train is known by its name only, so the same train in two sessions cannot be told apart in one timetable (our conclusion) | A train is a separate one in each session, with its own state and delay |
 | Clock | Its own master clock, or MRclock and Rocrail through a bridge. The master clock also drives slave clocks | The Tellurian Fastclock |
 | Trying it out | All stations can be opened on one computer, and worked by hand | A simulator dispatches by itself, with delays. People can take some of the stations |
 | Freight planning | Yes, a freight matrix and station data sheets | No |
