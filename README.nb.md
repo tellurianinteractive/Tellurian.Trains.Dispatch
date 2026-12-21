@@ -263,10 +263,10 @@ Togekspeditører kan angre visse togtilstandsendringer for å korrigere feil. An
 
 | Nåværende tilstand | Forrige tilstand | Angrer til | Visningsnavn |
 |--------------------|------------------|------------|--------------|
-| Manned | Planned | Planned | "Angre bemannet" |
-| Canceled | Planned | Planned | "Angre innstilt" |
-| Canceled | Manned | Manned | "Angre innstilt" |
-| Aborted | Running | Running | "Angre avbrutt" |
+| Manned | Planned | Planned | "Undo Manned" |
+| Canceled | Planned | Planned | "Undo Canceled" |
+| Canceled | Manned | Manned | "Undo Canceled" |
+| Aborted | Running | Running | "Undo Aborted" |
 
 Angre-handlingen er kun tilgjengelig umiddelbart etter tilstandsendringen (ett nivå av angre). Når det er angret, går toget tilbake til sin forrige tilstand, og angre er ikke lenger tilgjengelig før en ny tilstandsendring skjer.
 

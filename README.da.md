@@ -263,10 +263,10 @@ Togekspeditører kan fortryde visse togtilstandsændringer for at rette fejl. Fo
 
 | Nuværende tilstand | Tidligere tilstand | Fortryder til | Visningsnavn |
 |--------------------|--------------------|---------------|--------------|
-| Manned | Planned | Planned | "Fortryd bemandet" |
-| Canceled | Planned | Planned | "Fortryd aflyst" |
-| Canceled | Manned | Manned | "Fortryd aflyst" |
-| Aborted | Running | Running | "Fortryd afbrudt" |
+| Manned | Planned | Planned | "Undo Manned" |
+| Canceled | Planned | Planned | "Undo Canceled" |
+| Canceled | Manned | Manned | "Undo Canceled" |
+| Aborted | Running | Running | "Undo Aborted" |
 
 Fortryd-handlingen er kun tilgængelig umiddelbart efter tilstandsændringen (ét niveau af fortryd). Når det er fortrudt, vender toget tilbage til sin tidligere tilstand, og fortryd er ikke længere tilgængelig, indtil en ny tilstandsændring sker.
 
