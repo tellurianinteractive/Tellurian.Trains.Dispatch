@@ -1,107 +1,76 @@
-# Tellurian.Trains.Dispatch
+# Train Dispatch
 
-Et moderne .NET-bibliotek til togledning mellem stationer på en modeljernbane.
+Train Dispatch er en app til togekspedition på en modeljernbane, som på den rigtige. Hver togekspeditør har en tablet eller computer,
+der viser stationens tog, og togekspeditørerne anmoder om, godkender og melder tog til hinanden med et tryk i stedet for pr.
+telefon. Appen er lavet til trafikspil med køreplan og hurtigur, for eksempel på modultræf.
+En strækning med ubemandede driftssteder, for eksempel en sidebane, kan betjenes af en **togleder**, som ekspederer alle dens tog, mens førerne ringer ind.
 
-> **Vil du skrive din egen klient?** Alt, hvad du behøver, er i mappen [Clients](Clients) (på engelsk): en vejledning, beskrivelsen af webtjenesten (OpenAPI) og et eksempel, der virker.
+Serveren kører på én computer på anlæggets netværk. Togekspeditørerne behøver kun en browser.
 
-## Hvorfor dette bibliotek?
+> **På andre sprog:** [English](README.md) | [Deutsch](README.de.md) | [Norsk](README.nb.md) | [Svenska](README.sv.md)
 
-At køre en realistisk trafiksession på en modeljernbane kræver koordinering mellem flere togledere. Dette bibliotek tilbyder:
+## Det vigtigste
 
-- **Realistisk togledningsflow** modelleret efter virkelig jernbanedrift
-- **Kapacitetshåndtering** for enkeltsporede og dobbeltsporede strækninger
-- **Mellemliggende kontrolpunkter** for bloksignaler, krydsningsspor og kryds
-- **Regelstyrede handlinger** som sikrer, at kun gyldige operationer er tilgængelige
-- **Fleksibel integration** med valgfrit brugergrænseflade, datalagring og tidsstyring
+- **En side for hver station**, med ankommende og afgående tog og knapper kun til det, togekspeditøren kan gøre lige nu.
+  Den opdateres af sig selv, når en anden togekspeditør gør noget, og markerer forsinkede tog.
+- **Sikker trafik på strækningen:** ét tog ad gangen på hvert spor, på enkeltspor og dobbeltspor, med signaler og forgreninger undervejs.
+- **En togoversigt**, der viser, hvor hvert tog er, på en sporplan i stil med en rigtig fjernstyringscentral.
+- **Din køreplan**, indlæst fra en planfil gemt i Timetable Planner.
+- **Dit ur:** appen følger Tellurian Fastclock, så hver station ser, hvad der er forsinket, og hvad der kommer som det næste.
+- **Togleder:** én person betjener en hel strækning med ubemandede driftssteder og giver førerne tilladelse, når de ringer. [Mere](#strækninger-der-betjenes-af-en-togleder)
+- **Stationer uden tablet** ekspederes pr. telefon, sammen med dem, der har en.
+- **En togjournal** over alt, der gøres. Efter en genstart fortsætter serveren, hvor den slap.
+- **En simulator**, der selv ekspederer stationerne, så du kan prøve appen alene.
+- **Fem sprog:** dansk, engelsk, norsk, svensk og tysk. Hver stations side er på stationens eget sprog.
+- **Åben for andre klienter:** en webtjeneste til dine egne paneler, apps og andre systemer.
 
-Biblioteket håndterer den komplekse logik for togledning, så du kan fokusere på brugeroplevelsen.
+## Kom i gang
 
-## Grundlæggende arkitektur
+1. Hent serveren til din computer fra [udgivelserne](https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch/releases).
+   Der er udgaver til Windows, Linux og Raspberry Pi. Du behøver ikke installere .NET.
+2. Pak den ud i en mappe for sig, og start `Tellurian.Trains.Dispatch.Server` fra en terminal **i den mappe**.
+3. Åbn `http://localhost` i en browser. Første gang beder siden om planfilen og urets adresse og navn.
+4. Åbn `http://<servercomputerens adresse>` på hver togekspeditørs tablet, og vælg stationen.
 
-### Fysisk infrastruktur
+Serveren bruger port 80. Hvis porten er optaget eller kræver en særlig rettighed som på Linux, se
+[Running the server](Tellurian.Trains.Dispatch.Server/README.md#running-the-server) (på engelsk).
 
-**Driftssted** (Operation Place) er basen for alle steder, hvor tog kører:
-- **Station** – Bemandede steder, hvor tog standser for passagerer eller gods
-- **Signalstyret sted** (Signal Controlled Place) – Bloksignaler, krydsningsspor eller kryds, der styres af en togleder
-- **Andet sted** (Other Place) – Enkle holdepladser eller usignalerede kryds
+**For at prøve uden anlæg eller ur** starter du serveren med [simulatoren](#simulator).
+[Klientvejledningen](Clients/README.md#install-and-start-the-server) (på engelsk) viser hvordan, trin for trin, med en testplan, du kan hente.
 
-Hvert driftssted har et eller flere **spor** (Station Track), der repræsenterer tilgængelige spor/perroner, med egenskaber for visningsrækkefølge og perronlængde (som indikerer mulighed for passagerudveksling).
+## Mere dokumentation
 
-**Sporstrækning** (Track Stretch) repræsenterer den fysiske bane mellem to tilstødende steder, med et eller flere spor (enkeltspor, dobbeltspor osv.). Valgfrie egenskaber inkluderer længde (til grafisk visning og køretidsberegninger) og CSS-klasse (til UI-styling).
+| Dokument | Om |
+|---|---|
+| [Serveren](Tellurian.Trains.Dispatch.Server/README.md) (på engelsk) | Alle indstillinger, ure, kilder til køreplanen, stationssiderne i detaljer og webtjenesten |
+| [Klienter](Clients/README.md) (på engelsk) | At skrive din egen klient: en vejledning, OpenAPI-beskrivelsen og et eksempel, der virker |
+| [Versionsnyheder](RELEASENOTES.md) (på engelsk) | Hvad der er nyt i hver version |
+| [Biblioteket](#biblioteket) | At bruge reglerne for togekspedition i dit eget .NET-program |
 
-### Logiske togruter
+## Sådan ekspederes et tog
 
-**Togledningsstrækning** (Dispatch Stretch) definerer den logiske rute mellem to stationer. Den kan strække sig over flere sporstrækninger og inkludere mellemliggende signalstyrede steder. Hver togledningsstrækning understøtter tovejsdrift gennem **togledningsstrækningsretning** (Dispatch Stretch Direction). En valgfri CSS-klasseegenskab muliggør UI-styling for at skelne mellem forskellige ruter.
+To togekspeditører samarbejder om at køre et tog fra station A til station B:
 
-### Tog
+| Trin | Hvem | Knap | Betydning |
+|---|---|---|---|
+| 1 | A | **Anmod** | Må jeg sende toget? |
+| 2 | B | **Godkend** eller **Afvis** | Ja, eller ikke nu |
+| 3 | A | **Afgået** | Toget er afgået |
+| 4 | B | **Ankommet** | Toget er her |
 
-- **Tog** (Train) – Identificeres af trafikselskab og tognummer (f.eks. "DSB IC 123")
-- **Togophold** (Train Station Call) – En planlagt ankomst eller afgang ved et specifikt sted og spor
-- **Togsektion** (Train Section) – Et togs bevægelse over en togledningsstrækning, fra afgangsopkald til ankomstopkald
+- På togets første station markerer togekspeditøren først toget som **Bemandet**, når det har sin fører.
+- Indtil toget er afgået, kan en godkendt anmodning tages tilbage med **Tilbagekald**.
+- Hvor der er et signal undervejs, markerer den togekspeditør, der styrer det, når toget har **Passeret** det.
+- Togets næste delstrækning kan ekspederes, når toget er afgået på den foregående.
+- Det spor, et tog bruger på en station, kan ændres på stationens side, indtil toget er ankommet eller afgået.
 
-## Tilstandsmaskiner
+### Bemande og aflyse tog
 
-### Togtilstande
-```
-Planned → Manned → Running → Completed
-   ↓        ↓         ↓
-Canceled Canceled  Aborted
-```
-
-Et tog går fra planlagt (Planned) når toget er bemandet (Manned), og efter afgang i drift (Running), og derefter enten afsluttes normalt eller afbrydes. Et tog kan aflyses, inden det begynder at køre (fra Planned eller Manned-tilstand).
-
-**Bemærk:**
-- Handlingerne Manned og Canceled er kun tilgængelige på den første togsektion af et togs rejse
-- Et tog, der starter et sted uden togekspedient efter et tidligere tog i samme lokomotivførertur samme dag, bemandes ikke for sig, men regnes som bemandet (Manned), når turen er bemandet; på en station med togekspedient kontrolleres bemandingen igen, hvis føreren har glemt at vende blad i turen
-- Aflyses et tog til et sted uden togekspedient, aflyses også turens returtog derfra, kun for den session; fortrydes aflysningen, kommer returtoget tilbage, og returtoget kan også genoprettes for sig
-- På efterfølgende sektioner er kun Aborted-handlingen tilgængelig (når Running), for togekspedienten hvor toget afgår i sektionen ("aflys toget her fra"), altså aldrig på dets endestation
-- Et tog bliver automatisk **Running**, når et tog afgår fra første station - der er ingen eksplicit "Running"-handling
-
-#### Fortryd togtilstand
-
-Togledere kan fortryde visse togtilstandsændringer for at rette fejl. Fortrydelsen gendanner den tilstand, toget var i før ændringen:
-
-| Nuværende tilstand | Tidligere tilstand | Fortryder til | Visningsnavn |
-|--------------------|--------------------|---------------|--------------|
-| Manned | Planned | Planned | "Fortryd bemandet" |
-| Canceled | Planned | Planned | "Fortryd aflyst" |
-| Canceled | Manned | Manned | "Fortryd aflyst" |
-| Aborted | Running | Running | "Fortryd afbrudt" |
-
-Fortryd-handlingen er kun tilgængelig umiddelbart efter tilstandsændringen (ét niveau af fortryd). Når det er fortrudt, vender toget tilbage til sin tidligere tilstand, og fortryd er ikke længere tilgængelig, indtil en ny tilstandsændring sker.
-
-### Togledningstilstande
-```
-None → Requested → Accepted → Departed → Arrived
-                        ↓
-                   Rejected/Revoked
-```
-
-Hver togsektion sporer sin togledningsfremdrift uafhængigt, fra første anmodning gennem afgang og ankomst.
-
-### Togsektionssekvensering
-
-Et togs rejse består af flere togsektioner forbundet via egenskaben `Previous`:
-
-- **Første sektion** har ingen foregående sektion: Det er her togtilstandshandlinger (Manned, Canceled) er tilgængelige. Et tog skal være Manned, før dets første afgang kan anmodes.
-- **Efterfølgende sektioner**: Togledningshandlinger er kun tilgængelige, efter at foregående sektion er afgået. Kun Aborted-handlingen er tilgængelig for togtilstandsændringer.
-
-Dette sikrer, at tog bevæger sig gennem deres rejse i sekvens - du kan ikke anmode om afgang fra station B, før toget har forladt station A.
-
-## Handlingsbaseret togledning
-
-Togledere interagerer gennem eksplicitte handlinger. **Handlingstilstandsmaskinen** (Action State Machine) afgør, hvilke handlinger der er gyldige baseret på aktuel tilstand og toglederens rolle:
-
-| Handling | Udføres af | Beskrivelse |
-|----------|------------|-------------|
-| Request | Afgangstogleder | Anmoder om tilladelse til togafgang |
-| Accept/Reject | Ankomsttogleder | Svarer på togledningsanmodning |
-| Revoke | Begge togledere | Annullerer en accepteret anmodning (før afgang) |
-| Depart | Afgangstogleder | Toget forlader stationen |
-| Pass | Kontrolpunktstogleder | Bekræfter, at toget har passeret et signal |
-| Arrive | Ankomsttogleder | Toget er ankommet til næste station |
-
-Hver togleder ser kun de handlinger, de er autoriseret til at udføre.
+- Et tog, der starter et sted uden togekspeditør efter et tidligere tog i samme førertur samme dag, regnes som bemandet, når
+  turen er bemandet. På en station med togekspeditør kontrolleres bemandingen igen, hvis føreren har glemt at vende blad i turen.
+- Et tog kan aflyses på sin første station, før det kører. Når det kører, kan togekspeditøren, hvor det afgår, aflyse det derfra.
+- Aflyses et tog til et sted uden togekspeditør, aflyses også turens returtog derfra, kun for den session.
+- Den seneste bemanding eller aflysning kan fortrydes. Fortrydes en aflysning, kommer returtoget også tilbage, og det kan også genoprettes for sig.
 
 ## Hvem der har strækningen
 
@@ -110,20 +79,20 @@ for det spor: stationens side fortæller, hvilket tog der har det. På dobbeltsp
 Når togets eget spor er optaget, og det andet er frit, kan det anmodes på det andet ("Anmod om venstre spor"), og
 nabostationen ser, hvilket spor det gælder, når den godkender.
 
-Hvor en stationsbestyrer styrer et signal undervejs, gælder reglen strækningen frem til signalet: der kan et tog vente, bag et
+Hvor en togekspeditør styrer et signal undervejs, gælder reglen strækningen frem til signalet: der kan et tog vente, bag et
 andet eller ved en forgrening.
 
 ## Stationer der ekspederes pr. telefon
 
-En station, hvis togleder ikke har en tablet eller computer, markeres som **ekspederes pr. telefon** (på startsiden,
-eller med `IBroker.SetDispatchedByPhoneAsync`; bevares ved genstart). Toglederen i den anden ende af hver strækning
+En station, hvis togekspeditør ikke har en tablet eller computer, markeres som **ekspederes pr. telefon** på startsiden
+med afkrydsningsfeltet **Pr. telefon**. Valget bevares ved genstart. Togekspeditøren i den anden ende af hver strækning
 dertil gør dens del i appen efter en telefonsamtale:
 
 - **Sende et tog dertil:** et tog, der starter her, skal stadig være bemandet. Der anmodes ikke: efter samtalen
-  modtager toglederen toget på telefonstationens vegne, markerer det som afgået, og som ankommet når telefonstationen
+  modtager togekspeditøren toget på telefonstationens vegne, markerer det som afgået, og som ankommet når telefonstationen
   har bekræftet ankomsten.
 - **Modtage et tog derfra:** telefonstationen ringer, og at modtage toget er klarsignalet: det er på vej, da der ikke
-  markeres nogen afgang fra telefonstationen. Toglederen markerer det som ankommet og bekræfter det pr. telefon.
+  markeres nogen afgang fra telefonstationen. Togekspeditøren markerer det som ankommet og bekræfter det pr. telefon.
 - **Ét tog ad gangen:** på en strækning til en telefonstation kan intet tog modtages, mens et andet er modtaget eller
   på vej mellem de to stationer (på dobbeltspor ét i hver retning), før det er markeret som ankommet.
 - Et tog, der starter ved en telefonstation, regnes som bemandet; den anden ende kan aflyse det.
@@ -149,7 +118,7 @@ I Timetable Planner kan en strækning med ubemandede driftssteder, oftest en sid
 
 **Togoversigten** viser, hvor hvert aktivt tog er, på en sporplan i stil med EBICOS 900. Et tog er aktivt, fra det bemandes,
 til nogle minutter (hurtigurstid) efter at det er ankommet til sin endestation (`TrainOverview:MinutesShownAfterArrival`,
-normalt 10). Det er enten på et sted eller på strækningen mellem to steder, hvor stationsbestyrere markerer det: et tog fra
+normalt 10). Det er enten på et sted eller på strækningen mellem to steder, hvor togekspeditører markerer det: et tog fra
 Gårdsjö til Rotebro er først mellem Gårdsjö og Tjärby, og når det har passeret forgreningen Tjärby, mellem Tjärby og Rotebro.
 
 En station er en boks med sine planlagte spor, placeret som i Timetable Planner, men med plads til tognumre. Spor er grønne, når de er
@@ -161,16 +130,24 @@ vinduet tillader, og kan forstørres med zoomknapperne.
 Peg på et tog, eller tryk på det, for at se dets operatør, hele identitet og endestation.
 Flagene vælger sprog til oversigten og startsiden; ellers er det browserens.
 
-En eller flere af køreplansstrækningerne kan vælges, og så vises kun de og togene på dem; valget står i sidens adresse. I
-biblioteket giver `broker.TrainPositionsAt` positionerne og `broker.TrackUsesAt` de spor, der bruges.
+En eller flere af køreplansstrækningerne kan vælges, og så vises kun de og togene på dem; valget står i sidens adresse.
+
+## Togjournalen
+
+Alt, hvad togekspeditørerne gør, føres ind i togjournalen med hurtigurets tid, da det blev gjort. Hver stations side linker til dens journal
+med den seneste post først. Journalen viser også, hvor forsinket hvert tog er, under dets tid på stationens side.
+
+Journalen gemmes, før noget vises, så efter en genstart eller et nedbrud fortsætter serveren, hvor den slap.
+Den er en CSV-fil, `train-register.csv`, i mappen `State` i opsætningsmappen eller i `DispatchState:Folder`.
+Den hører til sin køreplan: med en anden køreplan begynder journalen forfra.
 
 ## Simulator
 
-Med `"Clock": { "Source": "Simulator" }` ekspederer serveren selv, så stationssiderne og togoversigten kan prøves uden folk
+Med `"Clock": { "Source": "Simulator" }` i `appsettings.json` ekspederer serveren selv, så stationssiderne og togoversigten kan prøves uden folk
 på hver station. Uret går `Simulator:Speed` gange hurtigere end virkelig tid, normalt 10 (et minut er da 6 sekunder),
-og mellemrum i serverens konsol pauser og genoptager det. På hver station gør en simuleret stationsbestyrer det, der er
-tid til efter køreplanen: bemander tog, anmoder, accepterer, afsender, passerer signaler og melder ankomster, alt indført i
-togregistret. Den afviser, tilbagekalder, aflyser og afbryder aldrig, og sender aldrig et tog mod et andet på enkeltspor
+og mellemrum i serverens konsol pauser og genoptager det. På hver station gør en simuleret togekspeditør det, der er
+tid til efter køreplanen: bemander tog, anmoder, godkender, afsender, passerer signaler og melder ankomster, alt indført i
+togjournalen. Den afviser, tilbagekalder, aflyser og afbryder aldrig, og sender aldrig et tog mod et andet på enkeltspor
 eller ind i en blokstrækning, som et tog foran ikke har forladt.
 
 | Indstilling | Normalt | |
@@ -188,52 +165,27 @@ eller ind i en blokstrækning, som et tog foran ikke har forladt.
 | `Simulator:MinimumMinutesForPassengers` | 2 | Det samme for et persontog, der standser for passagerer. |
 | `Simulator:MetresForTwoTrains` | 5 | Hvor mange meter et stationsspor skal være til to tog; ellers skifter det andet til et frit spor eller venter. |
 
-## Kapacitetshåndtering
+## Biblioteket
 
-Biblioteket håndhæver kapacitetsbegrænsninger på sporstrækningsniveau:
+Reglerne for togekspedition er i .NET-biblioteker for sig, som serveren bygger på. Du kan bruge dem i et program med din egen
+brugergrænseflade, dine egne data og dit eget ur. Vil du kun lave en anden brugergrænseflade til serveren, så skriv en [klient](Clients/README.md) i stedet.
 
-- **Sportilgængelighed** – Hvert fysisk spor kan kun optages af ét tog ad gangen
-- **Retningskonflikter** – På enkeltspor blokeres modgående bevægelser
-- **Bloksektioner** – Signalstyrede steder opdeler strækninger i blokke, hvilket muliggør flere tog med sikre afstande
+| NuGet-pakke | Indhold |
+|---|---|
+| [Tellurian.Trains.Dispatch](https://www.nuget.org/packages/Tellurian.Trains.Dispatch) | Reglerne for togekspedition og hvert togs tilstand |
+| [Tellurian.Trains.Dispatch.Data](https://www.nuget.org/packages/Tellurian.Trains.Dispatch.Data) | Køreplaner fra Timetable Planner og XPLN, og togjournalen i en fil. [Mere](Tellurian.Trains.Dispatch.Data/README.md) |
+| [Tellurian.Trains.Dispatch.Diagrams](https://www.nuget.org/packages/Tellurian.Trains.Dispatch.Diagrams) | Sporplanens stil, EBICOS 900. [Mere](Tellurian.Trains.Dispatch.Diagrams/README.md) |
 
-Når et tog afgår, optager det den første sporsektion. Når det passerer hvert kontrolpunkt, avancerer det til næste sektion og frigør den foregående for efterfølgende tog.
+De kræver .NET 11.0 eller nyere.
 
-## Integration
-
-Implementer disse grænseflader for at integrere biblioteket:
-
-### IBrokerDataProvider
-Leverer initialdata i en specifik rækkefølge:
-1. Driftssteder (stationer, signaler, holdepladser)
-2. Sporstrækninger (fysisk infrastruktur)
-3. Togledningsstrækninger (logiske ruter)
-4. Tog
-5. Togstationsopkald (køreplanen)
-
-### ITrainRegisterProvider
-Holder togjournalen: hver handling, der udføres, og hver station, der sættes til ekspedition pr. telefon, med
-hurtigtiden, da det skete. Hver post registreres, før brokeren udfører den, og når serveren startes igen, afspilles
-journalen i rækkefølge, så hvert togs og hver strækningsdels tilstand kommer tilbage, og en genstart eller et nedbrud
-fortsætter, hvor det slap. Serveren gemmer den i en CSV-fil (`CsvTrainRegisterProvider`, `train-register.csv` i
-mappen `State` i opsætningsmappen, eller `DispatchState:Folder`). Hver stations side linker til dens journal, den
-seneste post først. En journal registreret for en anden køreplan afspilles ikke; indlæses en ny plan, begynder man
-forfra. Tiderne for afgange og ankomster i den viser også, hvor mange minutter forsinket hvert tog er, under dets tid på
-stationens side.
-
-`ICompositeStateProvider`, som registrerer selve tilstanden i stedet for handlingerne, kan stadig gives til brokeren i
-stedet.
-
-### ITime
-Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et sessionsnummer, en ugedag eller ingen, når uret ikke bruger dage. `DispatchTime` holder den seneste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` afgør, hvilke tog der er forsinkede, og hvilke der kommer; en ugedag regnes som sessionen fra køreplanens startdag.
-
-## Kom i gang
+### Brug af brokeren
 
 ```csharp
 // Opret broker med dine implementeringer
 var broker = new Broker(dataProvider, registerProvider, logger);
 await broker.InitAsync();
 
-// Hent en stationstogleder (Station Dispatcher)
+// Hent en stationstogekspeditør (Station Dispatcher)
 var dispatcher = broker.GetDispatchers()
     .First(d => d.Station.Name == "København");
 
@@ -242,14 +194,124 @@ var departureActions = dispatcher.DepartureActions;
 var arrivalActions = dispatcher.ArrivalActions;
 ```
 
-Broker er den centrale koordinator. Hver stationstogleder præsenterer ankomster og afgange relevante for den station, med handlinger filtreret til, hvad toglederen kan udføre.
+Broker er den centrale koordinator. Hver stationstogekspeditør præsenterer ankomster og afgange relevante for den station, med handlinger filtreret til, hvad togekspeditøren kan udføre.
 
-`dispatcher.GetArrivals()` og `GetDepartures()` giver selve togsektionerne i tidsorden, også dem toglederen endnu ikke har nogen handling for. `StationDirections` grupperer en stations tog efter retning: strækningen ud fra stationen, så tog til forskellige togledere over en fælles strækning kører i samme retning. `section.NeighbourOf(station)` giver den anden ende.
+`dispatcher.GetArrivals()` og `GetDepartures()` giver selve togsektionerne i tidsorden, også dem togekspeditøren endnu ikke har nogen handling for. `StationDirections` grupperer en stations tog efter retning: strækningen ud fra stationen, så tog til forskellige togekspeditører over en fælles strækning kører i samme retning. `section.NeighbourOf(station)` giver den anden ende.
 
-## Krav
+`broker.TrainPositionsAt` fortæller, hvor hvert aktivt tog er, og `broker.TrackUsesAt`, hvilket spor hvert tog bruger.
 
-- .NET 11.0 eller nyere
-- Microsoft.Extensions.DependencyInjection (valgfrit, til DI-integration)
+### Integration
+
+Implementer disse grænseflader for at integrere biblioteket:
+
+#### IBrokerDataProvider
+Leverer initialdata i en specifik rækkefølge:
+1. Driftssteder (stationer, signaler, holdepladser)
+2. Sporstrækninger (fysisk infrastruktur)
+3. Togledningsstrækninger (logiske ruter)
+4. Tog
+5. Togstationsopkald (køreplanen)
+
+#### ITrainRegisterProvider
+Holder [togjournalen](#togjournalen): hver handling, der udføres, hvert ændret spor, og hver station, der sættes til ekspedition pr.
+telefon (`IBroker.SetDispatchedByPhoneAsync`). Hver post registreres, før brokeren udfører den, og brokeren afspiller dem i rækkefølge, når den
+starter igen. `CsvTrainRegisterProvider` gemmer journalen i en CSV-fil.
+
+`ICompositeStateProvider`, som registrerer selve tilstanden i stedet for handlingerne, kan gives til brokeren i stedet.
+
+#### ITime
+Tiden som input, uafhængigt af et bestemt ur: uret rapporterer hver ny hurtigtid som en `ClockTime`, tiden på døgnet og dens dag: et sessionsnummer, en ugedag eller ingen, når uret ikke bruger dage. `DispatchTime` holder den seneste (`IClock.Reading`), og `broker.OperatingTimeFrom(clock.Reading.Time)` afgør, hvilke tog der er forsinkede, og hvilke der kommer; en ugedag regnes som sessionen fra køreplanens startdag.
+
+### Modellen
+
+#### Fysisk infrastruktur
+
+**Driftssted** (Operation Place) er basen for alle steder, hvor tog kører:
+- **Station** – Bemandede steder, hvor tog standser for passagerer eller gods
+- **Signalstyret sted** (Signal Controlled Place) – Bloksignaler, krydsningsspor eller kryds, der styres af en togekspeditør
+- **Andet sted** (Other Place) – Enkle holdepladser eller usignalerede kryds
+
+Hvert driftssted har et eller flere **spor** (Station Track), der repræsenterer tilgængelige spor/perroner, med egenskaber for visningsrækkefølge og perronlængde (som indikerer mulighed for passagerudveksling).
+
+**Sporstrækning** (Track Stretch) repræsenterer den fysiske bane mellem to tilstødende steder, med et eller flere spor (enkeltspor, dobbeltspor osv.). Valgfrie egenskaber inkluderer længde (til grafisk visning og køretidsberegninger) og CSS-klasse (til UI-styling).
+
+#### Logiske togruter
+
+**Togledningsstrækning** (Dispatch Stretch) definerer den logiske rute mellem to stationer. Den kan strække sig over flere sporstrækninger og inkludere mellemliggende signalstyrede steder. Hver togledningsstrækning understøtter tovejsdrift gennem **togledningsstrækningsretning** (Dispatch Stretch Direction). En valgfri CSS-klasseegenskab muliggør UI-styling for at skelne mellem forskellige ruter.
+
+#### Tog
+
+- **Tog** (Train) – Identificeres af trafikselskab og tognummer (f.eks. "DSB IC 123")
+- **Togophold** (Train Station Call) – En planlagt ankomst eller afgang ved et specifikt sted og spor
+- **Togsektion** (Train Section) – Et togs bevægelse over en togledningsstrækning, fra afgangsopkald til ankomstopkald
+
+### Tilstande
+
+#### Togtilstande
+```
+Planned → Manned → Running → Completed
+   ↓        ↓         ↓
+Canceled Canceled  Aborted
+```
+
+Et tog går fra planlagt (Planned) til bemandet (Manned) og derefter i drift (Running). Det er Running fra sin første afgang: der er
+ingen særskilt handling for det. Reglerne er beskrevet i [Bemande og aflyse tog](#bemande-og-aflyse-tog).
+
+##### Fortryd togtilstand
+
+Togekspeditører kan fortryde visse togtilstandsændringer for at rette fejl. Fortrydelsen gendanner den tilstand, toget var i før ændringen:
+
+| Nuværende tilstand | Tidligere tilstand | Fortryder til | Visningsnavn |
+|--------------------|--------------------|---------------|--------------|
+| Manned | Planned | Planned | "Fortryd bemandet" |
+| Canceled | Planned | Planned | "Fortryd aflyst" |
+| Canceled | Manned | Manned | "Fortryd aflyst" |
+| Aborted | Running | Running | "Fortryd afbrudt" |
+
+Fortryd-handlingen er kun tilgængelig umiddelbart efter tilstandsændringen (ét niveau af fortryd). Når det er fortrudt, vender toget tilbage til sin tidligere tilstand, og fortryd er ikke længere tilgængelig, indtil en ny tilstandsændring sker.
+
+#### Togledningstilstande
+```
+None → Requested → Accepted → Departed → Arrived
+                        ↓
+                   Rejected/Revoked
+```
+
+Hver togsektion sporer sin togledningsfremdrift uafhængigt, fra første anmodning gennem afgang og ankomst.
+
+#### Togsektionssekvensering
+
+Et togs rejse består af flere togsektioner forbundet via egenskaben `Previous`:
+
+- **Første sektion** har ingen foregående sektion: Det er her togtilstandshandlinger (Manned, Canceled) er tilgængelige. Et tog skal være Manned, før dets første afgang kan anmodes.
+- **Efterfølgende sektioner**: Togledningshandlinger er kun tilgængelige, efter at foregående sektion er afgået. Kun Aborted-handlingen er tilgængelig for togtilstandsændringer.
+
+Dette sikrer, at tog bevæger sig gennem deres rejse i sekvens - du kan ikke anmode om afgang fra station B, før toget har forladt station A.
+
+### Handlinger
+
+Togekspeditører interagerer gennem eksplicitte handlinger. **Handlingstilstandsmaskinen** (Action State Machine) afgør, hvilke handlinger der er gyldige baseret på aktuel tilstand og togekspeditørens rolle:
+
+| Handling | Udføres af | Beskrivelse |
+|----------|------------|-------------|
+| Request | Afgangstogekspeditør | Anmoder om tilladelse til togafgang |
+| Accept/Reject | Ankomsttogekspeditør | Svarer på togledningsanmodning |
+| Revoke | Begge togekspeditører | Annullerer en accepteret anmodning (før afgang) |
+| Depart | Afgangstogekspeditør | Toget forlader stationen |
+| Pass | Kontrolpunktstogekspeditør | Bekræfter, at toget har passeret et signal |
+| Arrive | Ankomsttogekspeditør | Toget er ankommet til næste station |
+
+Hver togekspeditør ser kun de handlinger, de er autoriseret til at udføre.
+
+### Kapacitet
+
+Biblioteket håndhæver kapacitetsbegrænsninger på sporstrækningsniveau:
+
+- **Sportilgængelighed** – Hvert fysisk spor kan kun optages af ét tog ad gangen
+- **Retningskonflikter** – På enkeltspor blokeres modgående bevægelser
+- **Bloksektioner** – Signalstyrede steder opdeler strækninger i blokke, hvilket muliggør flere tog med sikre afstande
+
+Når et tog afgår, optager det den første sporsektion. Når det passerer hvert kontrolpunkt, avancerer det til næste sektion og frigør den foregående for efterfølgende tog.
 
 ## Licens
 

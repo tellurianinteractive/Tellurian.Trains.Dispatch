@@ -9,8 +9,8 @@ The server serves the dispatcher GUI (`Tellurian.Trains.Dispatch.Client`, Blazor
 open `http://<the server's address>/` in a browser on any tablet or computer on the layout's network.
 
 - The start page lists the stations that have a dispatcher. Select the station you work. A station without a tablet
-  is ticked **By phone**: the dispatchers at the other end of its lines then do its part, after a call (see the
-  library's README, *Stations Dispatched by Phone*), and its trains say "by phone" under where they come from or run to.
+  is ticked **By phone**: the dispatchers at the other end of its lines then do its part, after a call (see
+  [Stations dispatched by phone](../README.md#stations-dispatched-by-phone)), and its trains say "by phone" under where they come from or run to.
 - When there is no timetable, the start page asks for it instead: upload the plan file saved by the Timetable Planner,
   and give the clock's server address and name. The plan is converted to a database and loaded at once, without a
   restart, and the page then lists the stations (see [Setup](#setup)). There is no timetable when no data source is

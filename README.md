@@ -1,111 +1,76 @@
-# Tellurian.Trains.Dispatch
+# Train Dispatch
 
-A modern .NET library for dispatching trains between stations on a model railway.
+Train Dispatch is an app for dispatching trains on a model railway, as on the real one. Each dispatcher has a tablet or computer
+that shows the trains of their station, and the dispatchers request, accept and report trains to each other with a tap
+instead of by phone. It is made for operating sessions with a timetable and a fast clock, such as at module meetings.
+A line of unmanned places, such as a branch, can be worked by a **train controller**, who clears all its trains while the drivers phone in.
 
-> **Translations:** [Dansk](README.da.md) | [Deutsch](README.de.md) | [Norsk](README.nb.md) | [Svenska](README.sv.md)
->
-> **For detailed technical information**, see the [Specification](Specifications/SPECIFICATION.md).
->
-> **Writing a client of your own?** Everything you need is in the folder [Clients](Clients): a guide, the description of the web service (OpenAPI) and a working example.
+You run the server on one computer on the layout's network. The dispatchers need only a web browser.
 
-## Why This Library?
+> **In other languages:** [Dansk](README.da.md) | [Deutsch](README.de.md) | [Norsk](README.nb.md) | [Svenska](README.sv.md)
 
-Running a realistic train operations session on a model railway requires coordination between multiple dispatchers. This library provides:
+## Main Features
 
-- **Realistic dispatch workflow** modeled after prototype railway operations
-- **Capacity management** for single and double track sections
-- **Intermediate control points** for block signals, passing loops, and junctions
-- **State machine-driven actions** ensuring only valid operations are available
-- **Flexible integration** with your choice of UI, persistence, and time management
+- **A page for each station**, with its arriving and departing trains and buttons for only what the dispatcher can do now.
+  It updates by itself when another dispatcher acts, and marks delayed trains.
+- **Safe working of the line:** one train at a time on each track, on single and double track, with signals and junctions on the way.
+- **A train overview** that shows where every train is, on a track diagram in the style of a real control centre.
+- **Your timetable**, loaded from a plan file saved by the Timetable Planner.
+- **Your clock:** it follows the Tellurian Fastclock, so each station sees what is late and what comes next.
+- **Train controller:** one person works a whole line of unmanned places, giving the go to the drivers when they phone. [More](#lines-worked-by-a-train-controller)
+- **Stations without a tablet** are dispatched by phone, together with those that have one.
+- **A train register** of everything done. After a restart, the server continues where it stopped.
+- **A simulator** that dispatches the stations by itself, for trying out the app alone.
+- **Five languages:** Danish, English, German, Norwegian and Swedish. Each station's page is in the station's own language.
+- **Open to other clients:** a web service for panels, apps and other systems of your own.
 
-The library handles the complex logic of train dispatching, letting you focus on the user experience.
+## Getting Started
 
-## Core Architecture
+1. Download the server for your computer from the [releases](https://github.com/tellurianinteractive/Tellurian.Trains.Dispatch/releases).
+   There are downloads for Windows, Linux and Raspberry Pi. You don't need to install .NET.
+2. Unzip it to a folder of its own, and start `Tellurian.Trains.Dispatch.Server` from a terminal **in that folder**.
+3. Open `http://localhost` in a browser. The first time, the page asks for the plan file, and the address and name of the clock.
+4. On each dispatcher's tablet, open `http://<the server computer's address>` and choose the station.
 
-### Physical Infrastructure
+The server uses port 80. If that port is taken, or needs a special right as on Linux, see
+[Running the server](Tellurian.Trains.Dispatch.Server/README.md#running-the-server).
 
-**OperationPlace** is the base for all locations where trains operate:
-- **Station** – Manned locations where trains stop for passengers or freight
-- **SignalControlledPlace** – Block signals, passing loops, or junctions controlled by a dispatcher
-- **OtherPlace** – Simple halts or unsignalled junctions
+**To try it out without a layout or a clock,** start it with the [simulator](#simulator).
+The [client guide](Clients/README.md#install-and-start-the-server) shows how, step by step, with a test plan to download.
 
-Each operation place has **StationTrack** entries representing available tracks/platforms, with properties for display order and platform length (indicating passenger interchange capability).
+## More Documentation
 
-**TrackStretch** represents the physical track between two adjacent places, with one or more tracks (single-track, double-track, etc.). Optional properties include length (for graphical display and running time calculations) and CSS class (for UI styling).
+| Document | For |
+|---|---|
+| [The server](Tellurian.Trains.Dispatch.Server/README.md) | All settings, clocks, timetable sources, the station pages in detail, and the web service |
+| [Clients](Clients/README.md) | Writing a client of your own: a guide, the OpenAPI description and a working example |
+| [Release notes](RELEASENOTES.md) | What is new in each version |
+| [The library](#the-library) | Using the dispatching rules in a .NET program of your own |
 
-### Logical Dispatch Routes
+## How a Train Is Dispatched
 
-**DispatchStretch** defines the logical route between two stations. It may span multiple TrackStretches and include intermediate SignalControlledPlaces. Each DispatchStretch supports bidirectional operation through **DispatchStretchDirection**. An optional CSS class property allows UI styling differentiation between routes.
+Two dispatchers work together to run a train from station A to station B:
 
-### Trains
+| Step | Who | Button | Meaning |
+|---|---|---|---|
+| 1 | A | **Request** | May I send the train? |
+| 2 | B | **Accept** or **Reject** | Yes, or not now |
+| 3 | A | **Departed** | The train has left |
+| 4 | B | **Arrived** | The train is here |
 
-- **Train** – Identified by operating company and train number (e.g., "SJ IC 123")
-- **TrainStationCall** – A scheduled arrival or departure at a specific location and track
-- **TrainSection** – A train's movement across a DispatchStretch, from departure call to arrival call
+- At the train's first station, its dispatcher first marks it as **Manned**, when it has its driver.
+- Until the train has departed, an accepted request can be taken back with **Revoke**.
+- Where there is a signal on the way, the dispatcher who controls it marks when the train has **Passed** it.
+- The next section of the train's run can be dispatched when the train has departed in the one before.
+- The track a train uses at a station can be changed on the station's page until it has arrived or departed.
 
-## State Machines
+### Manning and canceling trains
 
-### Train States
-```
-Planned → Manned → Running → Completed
-   ↓         ↓         ↓
-Canceled  Canceled  Aborted
-```
-
-A train progresses from scheduled (Planned) through crew assignment (Manned) to active operation (Running), then either completes normally or is aborted. A train can be canceled before it starts running (from Planned or Manned state).
-
-**Note:**
-- The Manned and Canceled actions are only available on the first TrainSection of a train's journey
-- A train starting at a place without a dispatcher, after an earlier train of its driver duty that day, is not manned by itself but regarded as Manned once the duty is; at a station with a dispatcher the manning is checked again, in case the driver has not turned the page of the duty
-- Canceling a train to a place without a dispatcher also cancels the return train of its duty from there, for that session only; undoing the cancel brings it back, and the return train can also be brought back by itself
-- On subsequent sections, only the Aborted action is available (when Running), to the dispatcher the train departs from in the section ("cancel the train from here"), so never at its final station
-- **Running state is set implicitly** when a train departs - there is no explicit "Running" action
-
-#### Undo Train State
-
-Dispatchers can undo certain train state changes to correct mistakes. The undo reverts to whatever state the train was in before the change:
-
-| Current State | Previous State | Undo Reverts To | Display Name |
-|---------------|----------------|-----------------|--------------|
-| Manned | Planned | Planned | "Undo Manned" |
-| Canceled | Planned | Planned | "Undo Canceled" |
-| Canceled | Manned | Manned | "Undo Canceled" |
-| Aborted | Running | Running | "Undo Aborted" |
-
-The undo action is only available immediately after the state change (one level of undo). Once undone, the train returns to its previous state and undo is no longer available until another state change occurs.
-
-### Dispatch States
-```
-None → Requested → Accepted → Departed → Arrived
-                        ↓
-                   Rejected/Revoked
-```
-
-Each TrainSection tracks its dispatch progress independently, from initial request through departure and arrival.
-
-### TrainSection Sequencing
-
-A train's journey consists of multiple TrainSections linked via the `Previous` property:
-
-- **First section** has no previous section: This is where train state actions (Manned, Canceled) are available. A train must be Manned before its first departure can be Requested.
-- **Subsequent sections**: Dispatch actions are only available after the Previous section has departed. Only the Aborted action is available for train state changes.
-
-This ensures trains move through their journey in sequence - you cannot request departure from station B before the train has left station A.
-
-## Action-Based Dispatch
-
-Dispatchers interact through explicit actions. The **ActionStateMachine** determines which actions are valid based on current state and the dispatcher's role:
-
-| Action | Performed By | Description |
-|--------|--------------|-------------|
-| Request | Departure dispatcher | Request permission to let a train depart |
-| Accept/Reject | Arrival dispatcher | Respond to dispatch request |
-| Revoke | Either dispatcher | Cancel an accepted request (before departure) |
-| Depart | Departure dispatcher | Train leaves the station |
-| Pass | Control point dispatcher | Confirm train passed a signal |
-| Arrive | Arrival dispatcher | Train reached next station |
-
-Each dispatcher sees only the actions they are authorized to perform.
+- A train that starts at a place without a dispatcher, after an earlier train of the same driver duty that day, is regarded as
+  manned once the duty is. At a station with a dispatcher the manning is checked again, in case the driver has not turned the page of the duty.
+- A train can be canceled at its first station before it runs. When it runs, the dispatcher it departs from can cancel it from there.
+- Canceling a train to a place without a dispatcher also cancels the return train of its duty from there, for that session only.
+- The latest manning or canceling can be undone. Undoing a cancel also brings back the return train, which can be brought back by itself too.
 
 ## Who Has the Line
 
@@ -119,8 +84,8 @@ behind another or at a junction.
 
 ## Stations Dispatched by Phone
 
-A station whose dispatcher has no tablet or computer is set to be **dispatched by phone** (on the start page, or
-`IBroker.SetDispatchedByPhoneAsync`; kept on a restart). The dispatcher at the other end of each line to it does its
+A station whose dispatcher has no tablet or computer is set to be **dispatched by phone** on the start page,
+with the checkbox **By phone**. The choice is kept on a restart. The dispatcher at the other end of each line to it does its
 part in the app, after a phone call:
 
 - **Sending a train to it:** a train starting here must still be manned. Nothing is requested: after the call, the
@@ -165,11 +130,20 @@ Point at a train, or tap it, to see its operator, its whole identity and its des
 The flags choose the language of the overview and the start page; otherwise it is the browser's.
 
 One or several of the timetable stretches can be chosen, and then only they and the trains on them are shown; the choice is in
-the page address. In the library, `broker.TrainPositionsAt` gives the positions and `broker.TrackUsesAt` the track used.
+the page address.
+
+## The Train Register
+
+Everything the dispatchers do is entered in the train register, with the fast clock time it was done at. Each station's page links
+to its register, with the latest entry first. The register also tells how late each train is, shown under its time on the station's page.
+
+The register is saved before anything is shown, so after a restart or crash the server continues where it stopped.
+It is a CSV file, `train-register.csv`, in the `State` folder of the setup folder, or in `DispatchState:Folder`.
+It belongs to its timetable: with another timetable, the register starts from scratch.
 
 ## Simulator
 
-With `"Clock": { "Source": "Simulator" }` the server dispatches by itself, to try out the station pages and the train
+With `"Clock": { "Source": "Simulator" }` in `appsettings.json`, the server dispatches by itself, to try out the station pages and the train
 overview without people at every station. The clock runs at `Simulator:Speed` times real time, 10 by default (one minute is then 6 seconds),
 and Space in the server's console pauses and resumes it. At each station a simulated dispatcher does
 what is due by the timetable: mans trains, requests, accepts, departs, passes signals and marks arrivals, all entered in
@@ -191,44 +165,20 @@ track or into a block a train ahead has not left.
 | `Simulator:MinimumMinutesForPassengers` | 2 | The same for a passenger train that stops for passengers. |
 | `Simulator:MetresForTwoTrains` | 5 | How long a station track must be for two trains; otherwise the second changes to a free track or waits. |
 
-## Capacity Management
+## The Library
 
-The library enforces capacity constraints at the TrackStretch level:
+The dispatching rules are in .NET libraries of their own, which the server is built on. You can use them in a program with your own
+user interface, data and clock. To only make another user interface for the server, write a [client](Clients/README.md) instead.
 
-- **Track availability** – Each physical track can be occupied by only one train at a time
-- **Direction conflicts** – On single track, opposing movements are blocked
-- **Block sections** – SignalControlledPlaces divide stretches into blocks, allowing multiple trains with safe spacing
+| NuGet package | Content |
+|---|---|
+| [Tellurian.Trains.Dispatch](https://www.nuget.org/packages/Tellurian.Trains.Dispatch) | The dispatching rules and the state of every train |
+| [Tellurian.Trains.Dispatch.Data](https://www.nuget.org/packages/Tellurian.Trains.Dispatch.Data) | Timetables from the Timetable Planner and XPLN, and the train register in a file. [More](Tellurian.Trains.Dispatch.Data/README.md) |
+| [Tellurian.Trains.Dispatch.Diagrams](https://www.nuget.org/packages/Tellurian.Trains.Dispatch.Diagrams) | The EBICOS 900 style of the track diagram. [More](Tellurian.Trains.Dispatch.Diagrams/README.md) |
 
-When a train departs, it occupies the first track section. As it passes each control point, it advances to the next section, freeing the previous one for following trains.
+They require .NET 11.0 or later.
 
-## Integration
-
-Implement these interfaces to integrate the library:
-
-### IBrokerDataProvider
-Supplies initial data in a specific order:
-1. OperationPlaces (stations, signals, halts)
-2. TrackStretches (physical infrastructure)
-3. DispatchStretches (logical routes)
-4. Trains
-5. TrainStationCalls (the timetable)
-
-### ITrainRegisterProvider
-Keeps the train register: every action done, and every station set to be dispatched by phone, with the fast clock time
-it was done at. Each entry is recorded before the broker acts on it, and replaying the register in order when the server
-starts again brings back the state of every train and section, so a restart or crash continues where it stopped. The
-server keeps it in a CSV file (`CsvTrainRegisterProvider`, `train-register.csv` in the `State` folder of the setup
-folder, or `DispatchState:Folder`). Each station's page links to its register, the latest entry first. A register
-recorded for another timetable is not replayed; loading a new plan starts from scratch. The times of departures and
-arrivals in it also tell how many minutes late each train is, shown under its time on the station's page.
-
-`ICompositeStateProvider`, which records the state itself rather than the actions, can still be given to the broker
-instead.
-
-### ITime
-The time as input, independent of any particular clock: a clock reports each new fast time as a `ClockTime`, the time of day and its day: a session number, a weekday, or none when the clock does not use days. `DispatchTime` keeps the latest (`IClock.Reading`), and `broker.OperatingTimeFrom(clock.Reading.Time)` decides which trains are delayed and which are ahead; a weekday counts as the session from the timetable's start day.
-
-## Getting Started
+### Using the broker
 
 ```csharp
 // Create the broker with your implementations
@@ -248,10 +198,121 @@ The Broker is the central coordinator. Each StationDispatcher presents the arriv
 
 `dispatcher.GetArrivals()` and `GetDepartures()` give the train sections themselves, in time order, also those the dispatcher has no action for yet. `StationDirections` groups a station's trains by direction: the line out of the station, so that trains to different dispatchers over a shared stretch run in the same direction. `section.NeighbourOf(station)` gives the other end.
 
-## Requirements
+`broker.TrainPositionsAt` tells where every active train is, and `broker.TrackUsesAt` which track each train uses.
 
-- .NET 11.0 or later
-- Microsoft.Extensions.DependencyInjection (optional, for DI integration)
+### Integration
+
+Implement these interfaces to integrate the library:
+
+#### IBrokerDataProvider
+Supplies initial data in a specific order:
+1. OperationPlaces (stations, signals, halts)
+2. TrackStretches (physical infrastructure)
+3. DispatchStretches (logical routes)
+4. Trains
+5. TrainStationCalls (the timetable)
+
+#### ITrainRegisterProvider
+Keeps [the train register](#the-train-register): every action done, every changed track, and every station set to be dispatched by
+phone (`IBroker.SetDispatchedByPhoneAsync`). Each entry is recorded before the broker acts on it, and the broker replays them in order when it starts
+again. `CsvTrainRegisterProvider` keeps it in a CSV file.
+
+`ICompositeStateProvider`, which records the state itself rather than the actions, can be given to the broker instead.
+
+#### ITime
+The time as input, independent of any particular clock: a clock reports each new fast time as a `ClockTime`, the time of day and its day: a session number, a weekday, or none when the clock does not use days. `DispatchTime` keeps the latest (`IClock.Reading`), and `broker.OperatingTimeFrom(clock.Reading.Time)` decides which trains are delayed and which are ahead; a weekday counts as the session from the timetable's start day.
+
+### The model
+
+#### Physical Infrastructure
+
+**OperationPlace** is the base for all locations where trains operate:
+- **Station** – Manned locations where trains stop for passengers or freight
+- **SignalControlledPlace** – Block signals, passing loops, or junctions controlled by a dispatcher
+- **OtherPlace** – Simple halts or unsignalled junctions
+
+Each operation place has **StationTrack** entries representing available tracks/platforms, with properties for display order and platform length (indicating passenger interchange capability).
+
+**TrackStretch** represents the physical track between two adjacent places, with one or more tracks (single-track, double-track, etc.). Optional properties include length (for graphical display and running time calculations) and CSS class (for UI styling).
+
+#### Logical Dispatch Routes
+
+**DispatchStretch** defines the logical route between two stations. It may span multiple TrackStretches and include intermediate SignalControlledPlaces. Each DispatchStretch supports bidirectional operation through **DispatchStretchDirection**. An optional CSS class property allows UI styling differentiation between routes.
+
+#### Trains
+
+- **Train** – Identified by operating company and train number (e.g., "SJ IC 123")
+- **TrainStationCall** – A scheduled arrival or departure at a specific location and track
+- **TrainSection** – A train's movement across a DispatchStretch, from departure call to arrival call
+
+### States
+
+#### Train States
+```
+Planned → Manned → Running → Completed
+   ↓         ↓         ↓
+Canceled  Canceled  Aborted
+```
+
+A train progresses from scheduled (Planned) through crew assignment (Manned) to active operation (Running). It is Running
+from its first departure: there is no explicit action for that. The rules are described in
+[Manning and canceling trains](#manning-and-canceling-trains).
+
+##### Undo Train State
+
+Dispatchers can undo certain train state changes to correct mistakes. The undo reverts to whatever state the train was in before the change:
+
+| Current State | Previous State | Undo Reverts To | Display Name |
+|---------------|----------------|-----------------|--------------|
+| Manned | Planned | Planned | "Undo Manned" |
+| Canceled | Planned | Planned | "Undo Canceled" |
+| Canceled | Manned | Manned | "Undo Canceled" |
+| Aborted | Running | Running | "Undo Aborted" |
+
+The undo action is only available immediately after the state change (one level of undo). Once undone, the train returns to its previous state and undo is no longer available until another state change occurs.
+
+#### Dispatch States
+```
+None → Requested → Accepted → Departed → Arrived
+                        ↓
+                   Rejected/Revoked
+```
+
+Each TrainSection tracks its dispatch progress independently, from initial request through departure and arrival.
+
+#### TrainSection Sequencing
+
+A train's journey consists of multiple TrainSections linked via the `Previous` property:
+
+- **First section** has no previous section: This is where train state actions (Manned, Canceled) are available. A train must be Manned before its first departure can be Requested.
+- **Subsequent sections**: Dispatch actions are only available after the Previous section has departed. Only the Aborted action is available for train state changes.
+
+This ensures trains move through their journey in sequence - you cannot request departure from station B before the train has left station A.
+
+### Actions
+
+Dispatchers interact through explicit actions. The **ActionStateMachine** determines which actions are valid based on current state and the dispatcher's role:
+
+| Action | Performed By | Description |
+|--------|--------------|-------------|
+| Request | Departure dispatcher | Request permission to let a train depart |
+| Accept/Reject | Arrival dispatcher | Respond to dispatch request |
+| Revoke | Either dispatcher | Cancel an accepted request (before departure) |
+| Depart | Departure dispatcher | Train leaves the station |
+| Pass | Control point dispatcher | Confirm train passed a signal |
+| Arrive | Arrival dispatcher | Train reached next station |
+
+Each dispatcher sees only the actions they are authorized to perform.
+
+### Capacity
+
+The library enforces capacity constraints at the TrackStretch level:
+
+- **Track availability** – Each physical track can be occupied by only one train at a time
+- **Direction conflicts** – On single track, opposing movements are blocked
+- **Block sections** – SignalControlledPlaces divide stretches into blocks, allowing multiple trains with safe spacing
+
+When a train departs, it occupies the first track section. As it passes each control point, it advances to the next section, freeing the previous one for following trains.
 
 ## License
 
