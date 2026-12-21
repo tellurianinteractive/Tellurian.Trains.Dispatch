@@ -19,6 +19,7 @@ public static class ApiDescriptionExtensions
         typeof(TrackChangedEvent),
         typeof(ClockChangedEvent),
         typeof(DispatcherChangedEvent),
+        typeof(LineAgreementChangedEvent),
     ];
 
     extension(IServiceCollection services)

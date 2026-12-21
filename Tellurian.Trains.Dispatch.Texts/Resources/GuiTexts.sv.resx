@@ -146,4 +146,15 @@
   <data name="OnRightTrack" xml:space="preserve"><value>På höger spår</value></data>
   <data name="LineTakenBy" xml:space="preserve"><value>Linjen är upptagen av {0}</value></data>
   <data name="Register_requestothertrack" xml:space="preserve"><value>Begärt på andra spåret</value></data>
+  <data name="LineAgreements" xml:space="preserve"><value>Avgång utan begäran</value></data>
+  <data name="LineAgreement_None" xml:space="preserve"><value>{0}: varje tåg begärs</value></data>
+  <data name="LineAgreement_Proposed" xml:space="preserve"><value>{0}: föreslaget, väntar på svar</value></data>
+  <data name="LineAgreement_ProposedByNeighbour" xml:space="preserve"><value>{0} föreslår att tåg avgår utan begäran</value></data>
+  <data name="LineAgreement_Agreed" xml:space="preserve"><value>{0}: tåg avgår utan begäran</value></data>
+  <data name="WithoutRequest" xml:space="preserve"><value>Utan begäran</value></data>
+  <data name="Action_propose" xml:space="preserve"><value>Föreslå</value></data>
+  <data name="Register_withoutrequest_propose" xml:space="preserve"><value>Avgång utan begäran föreslagen</value></data>
+  <data name="Register_withoutrequest_accept" xml:space="preserve"><value>Avgång utan begäran godkänd</value></data>
+  <data name="Register_withoutrequest_reject" xml:space="preserve"><value>Avgång utan begäran avslagen</value></data>
+  <data name="Register_withoutrequest_revoke" xml:space="preserve"><value>Avgång utan begäran återkallad</value></data>
 </root>

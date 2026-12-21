@@ -154,6 +154,12 @@ public record TrainSectionData
     public bool IsByPhone { get; init; }
 
     /// <summary>
+    /// True when the train is still to depart and is not requested, since the dispatchers at both ends have agreed that
+    /// trains depart without a request (<see cref="DispatcherData.LineAgreements"/>). Always false outside a dispatcher's lists.
+    /// </summary>
+    public bool IsWithoutRequest { get; init; }
+
+    /// <summary>
     /// True when the train is let go by phone from a location a train controller works: the driver asks the
     /// controller, who gives the go, whether by accepting or by marking the train as departed.
     /// </summary>

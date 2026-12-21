@@ -24,6 +24,7 @@ builder.Services.AddClock(builder.Configuration);
 builder.Services.AddSingleton<DiagramRenderer>();
 builder.Services.Configure<TrainOverviewSettings>(builder.Configuration.GetSection(TrainOverviewSettings.SectionName));
 builder.Services.AddSetup();
+builder.Services.Configure<DispatchingSettings>(builder.Configuration.GetSection(DispatchingSettings.SectionName));
 builder.Services.AddDispatchState();
 builder.Services.AddBrokerDataProvider(builder.Configuration);
 
@@ -53,6 +54,7 @@ app.MapStaticAssets();
 // Map endpoints
 app.MapStartEndpoints();
 app.MapDispatcherEndpoints();
+app.MapLineAgreementEndpoints();
 app.MapTrainSectionEndpoints();
 app.MapTrainOverviewEndpoints();
 app.MapEventEndpoints();

@@ -27,6 +27,79 @@
         }
       }
     },
+    "/api/v1/dispatchers/{id}/lines/{neighbourId}/without-request/{action}": {
+      "post": {
+        "tags": [
+          "Dispatchers"
+        ],
+        "summary": "Propose, accept, reject or revoke that trains depart without a request on the double track line to a neighbour, where the server allows it",
+        "operationId": "ExecuteLineAgreementAction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "neighbourId",
+            "in": "path",
+            "description": "The id of the station at the other end of the line.",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "description": "propose, accept, reject or revoke.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResultData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trains/overview": {
       "get": {
         "tags": [
@@ -100,6 +173,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/DispatcherChangedEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LineAgreementChangedEvent"
                     }
                   ]
                 }
@@ -1280,6 +1356,13 @@
             },
             "description": "For panes per direction or neighbour, the panes laid out as a viewer sees them from left to right, by the sides\nof the station the lines leave from: left, up, down, right, and last unknown. Empty for one pane."
           },
+          "lineAgreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineAgreementData"
+            },
+            "description": "The double track lines where trains can depart without a request, if the dispatchers at both ends agree. Empty\nwhen there are none, or when the server is not set to allow it."
+          },
           "arrivals": {
             "type": "array",
             "items": {
@@ -1413,6 +1496,123 @@
       "IFormFile": {
         "type": "string",
         "format": "binary"
+      },
+      "LineAgreementChangedEvent": {
+        "required": [
+          "dispatcherId",
+          "neighbourId",
+          "isAgreed",
+          "eventType",
+          "timestamp",
+          "trainSectionId",
+          "train",
+          "action",
+          "affectedDispatcherIds"
+        ],
+        "type": "object",
+        "properties": {
+          "dispatcherId": {
+            "type": "integer",
+            "description": "The id of the dispatcher who changed it.",
+            "format": "int32"
+          },
+          "neighbourId": {
+            "type": "integer",
+            "description": "The id of the dispatcher at the other end of the line.",
+            "format": "int32"
+          },
+          "isAgreed": {
+            "type": "boolean",
+            "description": "True when trains now depart without a request."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "The type of event (used as SSE event type)."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "When the event occurred.",
+            "format": "date-time"
+          },
+          "trainSectionId": {
+            "type": "integer",
+            "description": "ID of the train section that changed.",
+            "format": "int32"
+          },
+          "train": {
+            "type": "string",
+            "description": "Train identity (e.g., \"SJ IC 456\")."
+          },
+          "action": {
+            "type": "string",
+            "description": "The action that was performed."
+          },
+          "affectedDispatcherIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "IDs of dispatchers affected by this event.\nUsed for client-side filtering."
+          }
+        },
+        "description": "Event for a change of whether trains depart without a request on the line between two stations, for the dispatchers at\nboth ends. It concerns no train section: TrainSectionId is 0."
+      },
+      "LineAgreementData": {
+        "required": [
+          "neighbour",
+          "state",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "neighbour": {
+            "description": "The station at the other end of the line.",
+            "$ref": "#/components/schemas/PlaceData"
+          },
+          "state": {
+            "type": "string",
+            "description": "How it is: None (every train is requested), Proposed (by this station), ProposedByNeighbour, or Agreed."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionData"
+            },
+            "description": "What the dispatcher can do about it now: propose, accept, reject or revoke."
+          }
+        },
+        "description": "Whether trains depart without a request on the double track line to a neighbour, as the dispatchers at both ends agree."
+      },
+      "LineAgreementDisplayData": {
+        "required": [
+          "neighbour",
+          "text",
+          "buttons"
+        ],
+        "type": "object",
+        "properties": {
+          "neighbour": {
+            "type": "string",
+            "description": "The name of the station at the other end of the line."
+          },
+          "text": {
+            "type": "string",
+            "description": "How it is with the agreement."
+          },
+          "isWaitingForAnswer": {
+            "type": "boolean",
+            "description": "True when the neighbour waits for an answer."
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ButtonData"
+            },
+            "description": "What the dispatcher can do about it now."
+          }
+        },
+        "description": "Whether trains depart without a request on the line to a neighbour, as the GUI shows it."
       },
       "MessageData": {
         "required": [
@@ -1667,6 +1867,13 @@
                 "$ref": "#/components/schemas/MessageData"
               }
             ]
+          },
+          "lineAgreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineAgreementDisplayData"
+            },
+            "description": "The lines where trains can depart without a request, if the dispatchers at both ends agree; to show above the lists.\nEmpty when there are none, or when the server is not set to allow it."
           },
           "paneOrders": {
             "type": "array",
@@ -2377,6 +2584,10 @@
           "isByPhone": {
             "type": "boolean",
             "description": "True when a station at an end of the section is dispatched by phone, without a tablet: the dispatcher at the\nother end does its part, after a call."
+          },
+          "isWithoutRequest": {
+            "type": "boolean",
+            "description": "True when the train is still to depart and is not requested, since the dispatchers at both ends have agreed that\ntrains depart without a request (IReadOnlyList&lt;LineAgreementData&gt; DispatcherData.LineAgreements). Always false outside a dispatcher's lists."
           },
           "isGoByPhone": {
             "type": "boolean",

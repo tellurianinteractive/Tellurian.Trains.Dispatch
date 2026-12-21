@@ -30,6 +30,10 @@ public sealed class CsvTrainRegisterProviderTests
             new TrainActionEntry { Sequence = 2, RecordedAt = Recorded.AddSeconds(5), At = new OperatingTime(2, new TimeSpan(5, 22, 0)), SectionId = 17, Action = DispatchAction.Pass, DispatcherId = 4, PassedPlaceId = 9 },
             new DispatchedByPhoneEntry { Sequence = 3, RecordedAt = Recorded.AddSeconds(9), StationId = 5, IsDispatchedByPhone = true },
             new TrackChangedEntry { Sequence = 4, RecordedAt = Recorded.AddSeconds(12), SectionId = 18, IsAtDeparture = false, Track = "4b", DispatcherId = 3 },
+            new LineAgreementEntry { Sequence = 5, RecordedAt = Recorded.AddSeconds(20), DispatcherId = 3, NeighbourId = 4, Action = LineAgreementAction.Propose },
+            new LineAgreementEntry { Sequence = 6, RecordedAt = Recorded.AddSeconds(21), DispatcherId = 4, NeighbourId = 3, Action = LineAgreementAction.Reject },
+            new LineAgreementEntry { Sequence = 7, RecordedAt = Recorded.AddSeconds(22), DispatcherId = 4, NeighbourId = 3, Action = LineAgreementAction.Accept },
+            new LineAgreementEntry { Sequence = 8, RecordedAt = Recorded.AddSeconds(23), DispatcherId = 3, NeighbourId = 4, Action = LineAgreementAction.Revoke },
         ];
         using (var writer = new CsvTrainRegisterProvider(_directory))
         {

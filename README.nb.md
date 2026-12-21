@@ -82,6 +82,23 @@ hvilket spor det gjelder når den godtar.
 Der en togekspeditør styrer et signal underveis, gjelder regelen linjen fram til signalet: der kan et tog vente, bak et annet
 eller ved en forgrening.
 
+## Avgang uten forespørsel
+
+På en linje med dobbeltspor hele veien kan togekspeditørene i begge ender bli enige om at tog går uten å bli bedt om og godtatt.
+Det er slått av med mindre treffet slår det på, i serverens `appsettings.json`:
+
+```json
+"Dispatching": { "AllowDepartureWithoutRequest": true }
+```
+
+- **Begge stasjoner kan foreslå det** på siden sin, og den andre godtar eller avviser. Det gjelder tog i begge retninger.
+- **Når de er enige,** markerer togekspeditøren toget som **Avgått** direkte, når det er på stasjonen og sporet er ledig, og den andre
+  markerer det som **Ankommet**. Fortsatt har ett tog om gangen hvert spor.
+- **På det andre sporet** bes det om toget, og det godtas, som ellers. Det gjelder også et tog som starter på et sted langs linjen.
+- **Begge stasjoner kan tilbakekalle det** når som helst, for eksempel når sporene er fulle. Tog på linjen ankommer som ellers, og de neste bes om.
+
+Avtalen står i togjournalen og beholdes ved en omstart. Den opphører når en av stasjonene settes til å klareres per telefon.
+
 ## Stasjoner som klareres per telefon
 
 En stasjon der togekspeditøren ikke har nettbrett eller datamaskin, markeres som **klareres per telefon** på startsiden,

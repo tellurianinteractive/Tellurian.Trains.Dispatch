@@ -75,6 +75,9 @@ The server handles these. Your client shows the buttons it gets, as for any othe
 
 - **By phone:** a station without a screen is dispatched by phone. The dispatcher at the next station does its actions too.
   [More about this](../README.md#stations-dispatched-by-phone)
+- **Without a request:** if the meeting allows it, two stations with double track between them can agree to skip steps 1 and 2.
+  The dispatcher at A then gets `depart` directly, when the track is free.
+  [More about this](../README.md#departure-without-request)
 - **Train controller:** one person who directs all trains on a line of places without dispatchers. The drivers phone them.
   [More about this](../README.md#lines-worked-by-a-train-controller)
 
@@ -164,6 +167,8 @@ All texts are ready to show, in the station's language. This is part of a row:
 - `buttons` has what the dispatcher can do now.
 - `tracks` has the tracks the dispatcher can choose for the train. It is empty when the track cannot be changed.
 - `problem` and `notice`, on the page, are messages to show above the lists.
+- `lineAgreements`, on the page, has the neighbours that trains can depart to without a request, if both stations agree. Each has a
+  `text` and `buttons`, like a row. Make it stand out when `isWaitingForAnswer` is true. It is empty if the meeting does not allow it.
 
 If you want to make the lists and texts yourself, use the [station data](#station-data) instead of the page.
 
@@ -223,6 +228,9 @@ Use `name` to choose an icon or a lamp. It is the same in all languages.
 | `undotrainstate` | Undo `assigndriver`, `cancel` or `abort` |
 | `start`, `complete` | Not used |
 
+For the buttons in `lineAgreements`, the names are `propose`, `accept`, `reject` and `revoke`. They are about all trains on the line,
+not about one train. Both stations can propose, and both can revoke.
+
 Later versions may have more actions. Show an unknown action as a button with its text.
 
 ### Events
@@ -237,6 +245,7 @@ The first event is named `connected` and has no data. All others have no name, a
 | `TrackChanged` | A train got another track |
 | `ClockChanged` | The clock has a new time, or has started or stopped |
 | `DispatcherChanged` | A station was set to be dispatched by phone, or no longer is |
+| `LineAgreementChanged` | Two stations agreed that trains depart without a request, or one of them proposed, rejected or revoked it |
 
 ### Station data
 
@@ -251,6 +260,7 @@ It has the `actions` the dispatcher can do now, and the tracks to choose from in
 | `state` | `None`, `Requested`, `Accepted`, `Rejected`, `Revoked`, `Departed`, `Arrived`, `Canceled` |
 | `trainState` | `Planned`, `Manned`, `Running`, `Canceled`, `Aborted`, `Completed` |
 | `kind` | Who clears the train, see below |
+| `lineAgreements.state` | `None`, `Proposed`, `ProposedByNeighbour`, `Agreed` |
 | `clock.state` | `NotStarted`, `Running`, `Stopped`, `Paused`, `Break`, `Completed` |
 
 | `kind` | Meaning |
@@ -260,6 +270,7 @@ It has the `actions` the dispatcher can do now, and the tracks to choose from in
 | `OneDispatcherOutbound`, `OneDispatcherInbound` | One dispatcher alone, to or from a place without a dispatcher |
 | `TrainController` | A train controller alone |
 
+- `isWithoutRequest` is true when the train is still to depart, and needs no request.
 - `sequence` is the order of the trains at the station, arrivals and departures together.
 - Times are the model railway's clock, not real time.
 - `delayMinutes` is positive when the train is late. The texts on the page have the opposite sign: `+` is early.
@@ -287,6 +298,7 @@ This is an overview. In a client, follow the links instead.
 | `/api/v1/dispatchers/{id}/register` | `GET` what has been done at a station, and when |
 | `/api/v1/dispatchers/{id}/texts` | `GET` texts in the station's language |
 | `/api/v1/dispatchers/{id}/by-phone` | `POST` when the station has no screen, and its neighbours act for it by phone. `DELETE` when it has one again |
+| `/api/v1/dispatchers/{id}/lines/{neighbourId}/without-request/{action}` | `POST` to propose, accept, reject or revoke that trains depart without a request on the line to a neighbour |
 | `/api/v1/train-sections/{id}/actions/{action}` | `POST` an action |
 | `/api/v1/train-sections/{id}/actions/pass/{controlPointIndex}` | `POST` that a train has passed a signal |
 | `/api/v1/train-sections/{id}/tracks/arrival/{track}` | `POST` another arrival track |

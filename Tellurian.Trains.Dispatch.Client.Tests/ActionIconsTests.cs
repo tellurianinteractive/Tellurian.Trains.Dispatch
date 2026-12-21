@@ -6,9 +6,9 @@ namespace Tellurian.Trains.Dispatch.Client.Tests;
 [TestClass]
 public sealed class ActionIconsTests
 {
-    // The action names of the API (DispatchAction in lower case).
+    // The action names of the API (DispatchAction and LineAgreementAction in lower case).
     private static readonly string[] ActionNamesOfTheApi =
-        ["request", "requestothertrack", "accept", "reject", "revoke", "depart", "pass", "arrive", "clear", "assigndriver", "start", "cancel", "abort", "complete", "undotrainstate"];
+        ["request", "requestothertrack", "accept", "reject", "revoke", "depart", "pass", "arrive", "clear", "assigndriver", "start", "cancel", "abort", "complete", "undotrainstate", "propose"];
 
     [TestMethod]
     public void EveryAction_HasAnIconOfItsOwn()

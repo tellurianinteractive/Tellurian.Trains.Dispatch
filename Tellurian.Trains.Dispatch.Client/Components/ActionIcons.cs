@@ -9,6 +9,7 @@ internal static class ActionIcons
     {
         [ActionNames.Request] = "fas fa-question-circle",
         [ActionNames.RequestOtherTrack] = "fas fa-random",
+        [ActionNames.Propose] = "fas fa-handshake",
         [ActionNames.Accept] = "fas fa-check",
         [ActionNames.Reject] = "fas fa-times",
         [ActionNames.Revoke] = "fas fa-ban",

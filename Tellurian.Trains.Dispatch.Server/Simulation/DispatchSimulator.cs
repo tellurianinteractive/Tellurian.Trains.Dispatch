@@ -71,6 +71,22 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
         return done;
     }
 
+    // Accepts that trains depart without a request where a person at the other end has proposed it; never proposes or
+    // revokes it. Returns the agreements made.
+    public async Task<IReadOnlyList<LineAgreement>> AcceptProposalsAsync(OperatingTime now, CancellationToken cancellationToken = default)
+    {
+        var accepted = new List<LineAgreement>();
+        foreach (var dispatcher in broker.GetDispatchers().Where(IsSimulated).ToList())
+        {
+            foreach (var proposed in broker.GetLineAgreementsFor(dispatcher).Where(line => line.State == LineAgreementState.ProposedByNeighbour))
+            {
+                var result = await broker.ExecuteAsync(LineAgreementAction.Accept, dispatcher, proposed.Neighbour.Id, now, cancellationToken);
+                if (result.Value is { } agreement) accepted.Add(agreement);
+            }
+        }
+        return accepted;
+    }
+
     private bool IsSimulated(IDispatcher dispatcher) =>
         !settings.StationsLeftToPeople.Any(station =>
             string.Equals(station, dispatcher.Signature, StringComparison.OrdinalIgnoreCase) ||
@@ -96,6 +112,9 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
             DispatchAction.Accept when section.State == DispatchState.Requested => TrackFor(section.Arrival) is not null,
             // Sending to a station dispatched by phone: accepting on its behalf, as when requesting.
             DispatchAction.Accept => moment >= ReadyAt(section) - Minutes(settings.MinutesRequestingBeforeDeparture) && TrackFor(section.Arrival) is not null,
+            // Not accepted before, so there must be a track for it here.
+            DispatchAction.Depart when broker.DepartsWithoutRequest(section) && section.State != DispatchState.Accepted =>
+                IsReadyToDepart(section, moment) && TrackFor(section.Arrival) is not null,
             DispatchAction.Depart => IsReadyToDepart(section, moment),
             DispatchAction.Pass => moment >= PassingAt(section) && CanEnterBlockAt(section, section.CurrentTrackStretchIndex + 1),
             DispatchAction.Arrive => moment >= ExpectedArrival(section),
@@ -186,14 +205,18 @@ public sealed class DispatchSimulator(IBroker broker, SimulatorSettings settings
             .ToLookup(use => (use.Place.Id, use.Track.Number), use => use.Train);
     }
 
-    // When a train is manned or accepted and its track is taken, it gets the free one found for it.
+    // When a train is manned or accepted and its track is taken, it gets the free one found for it; so too when it departs
+    // without being accepted, unless a person dispatches the station it goes to.
     private async Task ChangeTrackWhenTakenAsync(ActionContext action, OperatingTime now, CancellationToken cancellationToken)
     {
-        if (action.Action is not (DispatchAction.AssignDriver or DispatchAction.Accept)) return;
+        var isWithoutRequest = action.Action == DispatchAction.Depart && action.Section.State != DispatchState.Accepted && broker.DepartsWithoutRequest(action.Section);
+        if (action.Action is not (DispatchAction.AssignDriver or DispatchAction.Accept) && !isWithoutRequest) return;
+        var dispatcher = isWithoutRequest ? action.Section.ArrivalTrackDispatcher : action.Dispatcher;
+        if (dispatcher is null || !IsSimulated(dispatcher)) return;
         var isAtDeparture = action.Action == DispatchAction.AssignDriver;
         var call = isAtDeparture ? action.Section.Departure : action.Section.Arrival;
         if (TrackFor(call, isAtDeparture) is not { } track || track == (isAtDeparture ? call.DepartureTrack : call.Track)) return;
-        await broker.ChangeTrackAsync(action.Section, isAtDeparture, track, action.Dispatcher, now, cancellationToken);
+        await broker.ChangeTrackAsync(action.Section, isAtDeparture, track, dispatcher, now, cancellationToken);
     }
 
     // Departing: no train on its way against it on a single track, and the first block is free.

@@ -75,6 +75,7 @@ public static class DataMappingExtensions
                     Panes = [.. side.Places.Select(p => p.ToData())],
                 })],
                 Problem = problem,
+                LineAgreements = [.. broker.GetLineAgreementsFor(dispatcher).Select(agreement => agreement.ToData(browserLanguages))],
                 Arrivals = [.. arrivals.Select(s => ToStationData(s, isArrival: true))],
                 Departures = [.. departures.Select(s => ToStationData(s, isArrival: false))]
             };
@@ -87,6 +88,7 @@ public static class DataMappingExtensions
                     IsDelayed = now.Value is { } moment && (isArrival ? section.IsDelayedArrivalAt(moment, dayStart) : section.IsDelayedDepartureAt(moment, dayStart)),
                     DelayMinutes = WholeMinutesOf(isArrival ? section.ArrivalDelayAt(now.Value, dayStart) : section.DepartureDelayAt(now.Value, dayStart)),
                     Sequence = sequence[(section.Id, isArrival)],
+                    IsWithoutRequest = broker.DepartsWithoutRequest(section) && section.State is DispatchState.None or DispatchState.Rejected or DispatchState.Revoked,
                     LineTakenBy = LineTakenBy(section, isArrival)?.Departure.Train.ToDisplayString(),
                     ArrivalTracks = section.ArrivalTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Arrival, section.Arrival.Track, "arrival") : [],
                     DepartureTracks = section.DepartureTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Departure, section.Departure.DepartureTrack, "departure") : [],
@@ -114,6 +116,24 @@ public static class DataMappingExtensions
                 if (section.DepartureDispatcher?.Id != dispatcher.Id || section.ArrivalDispatcher?.Id != dispatcher.Id) return actions;
                 return actions.Where(action => action.Action is DispatchAction.Arrive or DispatchAction.Pass == isArrival);
             }
+        }
+    }
+
+    extension(LineAgreement agreement)
+    {
+        private LineAgreementData ToData(IEnumerable<string> browserLanguages)
+        {
+            var texts = Translations.For(agreement.Station.PreferredLanguage, browserLanguages);
+            return new()
+            {
+                Neighbour = agreement.Neighbour.ToData(),
+                State = agreement.State.ToString(),
+                Actions = [.. agreement.Actions.Select(action =>
+                {
+                    var name = action.ToString().ToLowerInvariant();
+                    return new ActionData(name, texts[$"Action_{name}"], $"{ApiBase}/dispatchers/{agreement.Station.Id}/lines/{agreement.Neighbour.Id}/without-request/{name}");
+                })],
+            };
         }
     }
 

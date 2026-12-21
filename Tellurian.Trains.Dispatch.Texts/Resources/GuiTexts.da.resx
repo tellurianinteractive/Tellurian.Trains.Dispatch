@@ -146,4 +146,15 @@
   <data name="OnRightTrack" xml:space="preserve"><value>På højre spor</value></data>
   <data name="LineTakenBy" xml:space="preserve"><value>Strækningen er optaget af {0}</value></data>
   <data name="Register_requestothertrack" xml:space="preserve"><value>Anmodet på det andet spor</value></data>
+  <data name="LineAgreements" xml:space="preserve"><value>Afgang uden anmodning</value></data>
+  <data name="LineAgreement_None" xml:space="preserve"><value>{0}: hvert tog anmodes</value></data>
+  <data name="LineAgreement_Proposed" xml:space="preserve"><value>{0}: foreslået, venter på svar</value></data>
+  <data name="LineAgreement_ProposedByNeighbour" xml:space="preserve"><value>{0} foreslår, at tog afgår uden anmodning</value></data>
+  <data name="LineAgreement_Agreed" xml:space="preserve"><value>{0}: tog afgår uden anmodning</value></data>
+  <data name="WithoutRequest" xml:space="preserve"><value>Uden anmodning</value></data>
+  <data name="Action_propose" xml:space="preserve"><value>Foreslå</value></data>
+  <data name="Register_withoutrequest_propose" xml:space="preserve"><value>Afgang uden anmodning foreslået</value></data>
+  <data name="Register_withoutrequest_accept" xml:space="preserve"><value>Afgang uden anmodning godkendt</value></data>
+  <data name="Register_withoutrequest_reject" xml:space="preserve"><value>Afgang uden anmodning afvist</value></data>
+  <data name="Register_withoutrequest_revoke" xml:space="preserve"><value>Afgang uden anmodning tilbagekaldt</value></data>
 </root>

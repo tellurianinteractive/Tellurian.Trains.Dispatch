@@ -123,6 +123,30 @@ public sealed class SimulatorTests
     }
 
     [TestMethod]
+    public async Task WhenAPersonProposesIt_SimulatedStationsAccept_AndTrainsRunTheDayWithoutRequests()
+    {
+        await using var server = new DispatchServer(settings: new Dictionary<string, string?> { ["Dispatching:AllowDepartureWithoutRequest"] = "true" });
+        _ = await server.GetDispatchersAsync(Cancellation);
+        var broker = server.Services.GetRequiredService<IBroker>();
+        var munkerod = broker.GetDispatchers().Single(d => d.Signature == "Mkd");
+        var fullerup = broker.GetDispatchers().Single(d => d.Signature == "Ful");
+        var simulator = new DispatchSimulator(broker, new SimulatorSettings { DelayChance = 0.3, Seed = 5 });
+        var start = new OperatingTime(1, broker.ScheduleStartTime);
+        Assert.IsTrue((await broker.ExecuteAsync(LineAgreementAction.Propose, munkerod, fullerup.Id, start, Cancellation)).HasValue);
+
+        var accepted = (await simulator.AcceptProposalsAsync(start, Cancellation)).Single();
+        await SimulateDayAsync(broker, simulator, operatingDay: 1);
+
+        Assert.AreEqual((fullerup.Id, munkerod.Id), (accepted.Station.Id, accepted.Neighbour.Id));
+        Assert.AreEqual(string.Empty, string.Join("\n", TrainsOf(broker, operatingDay: 1).Where(train => !HasEnded(broker, train)).Select(Describe).Take(25)), "Trains not completed.");
+        var between = broker.TrainSections.Where(broker.DepartsWithoutRequest).Select(s => s.Id).ToHashSet();
+        var done = broker.Register.OfType<TrainActionEntry>().Where(entry => between.Contains(entry.SectionId)).Select(entry => entry.Action).ToHashSet();
+        Assert.Contains(DispatchAction.Arrive, done);
+        Assert.DoesNotContain(DispatchAction.Request, done);
+        Assert.DoesNotContain(DispatchAction.Accept, done);
+    }
+
+    [TestMethod]
     public async Task TheSimulatorClock_RunsByItself_AndDispatches()
     {
         await using var server = new DispatchServer(settings: new Dictionary<string, string?>

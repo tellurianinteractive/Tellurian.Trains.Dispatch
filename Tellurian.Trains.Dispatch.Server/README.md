@@ -130,6 +130,14 @@ DELETE /api/v1/dispatchers/{id}/by-phone
 
 **Response:** `200 OK` with the station as listed; `404 Not Found` if the dispatcher does not exist.
 
+#### Agree on departure without request
+```
+POST /api/v1/dispatchers/{id}/lines/{neighbourId}/without-request/{action}
+```
+`propose`, `accept`, `reject` or `revoke` that trains depart without a request on the double track line to a neighbour (see
+[Departure without request](../README.md#departure-without-request)). Follow the links in `lineAgreements` of the dispatcher or its page, which
+has what can be done now. It is empty unless `Dispatching:AllowDepartureWithoutRequest` is true.
+
 #### Get dispatcher details
 ```
 GET /api/v1/dispatchers/{id}
@@ -388,6 +396,21 @@ what on the lines to it follows.
 }
 ```
 
+### LineAgreementChanged
+Sent to the dispatchers at both ends of a double track line when one of them proposes, accepts, rejects or revokes that trains
+depart without a request.
+
+```json
+{
+  "eventType": "LineAgreementChanged",
+  "action": "Accept",
+  "dispatcherId": 3,
+  "neighbourId": 1,
+  "isAgreed": true,
+  "affectedDispatcherIds": [3, 1]
+}
+```
+
 ### connected
 Sent as soon as a client subscribes, with no data, so that the client knows the stream is open:
 the response is not sent before the first event. A browser's `EventSource` does not raise `onmessage` for it.
@@ -479,6 +502,15 @@ Configure the API in `appsettings.json`:
   }
 }
 ```
+
+### Dispatching
+
+| Setting | Default | |
+|---|---|---|
+| `Dispatching:AllowDepartureWithoutRequest` | `false` | Whether stations with double track between them may agree that trains depart without a request, see [Departure without request](../README.md#departure-without-request) |
+
+It is read when the server starts. When it is turned off, agreements no longer apply after the restart, and trains that have departed are
+still on the line; when it is turned on again, agreements that were not revoked apply again.
 
 ### Clock
 

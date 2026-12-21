@@ -52,11 +52,11 @@ public sealed class ClientGuideTests
         using var description = JsonDocument.Parse(await DescriptionAsync());
         var events = description.RootElement.GetProperty("components").GetProperty("schemas").EnumerateObject()
             .Select(schema => schema.Name).Where(name => name.EndsWith("Event", StringComparison.Ordinal)).Select(name => name[..^"Event".Length]).ToList();
-        Assert.HasCount(6, events);
+        Assert.HasCount(7, events);
         string[] words =
         [
             .. typeof(ActionNames).GetFields(BindingFlags.Public | BindingFlags.Static).Select(name => (string)name.GetRawConstantValue()!),
-            .. Enum.GetNames<DispatchState>(), .. Enum.GetNames<TrainState>(), .. Enum.GetNames<TrainSectionKind>(), .. Enum.GetNames<ClockState>(),
+            .. Enum.GetNames<DispatchState>(), .. Enum.GetNames<TrainState>(), .. Enum.GetNames<TrainSectionKind>(), .. Enum.GetNames<ClockState>(), .. Enum.GetNames<LineAgreementState>(),
             .. events,
         ];
 

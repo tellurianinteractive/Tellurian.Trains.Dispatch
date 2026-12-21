@@ -80,6 +80,26 @@ else
         <p class="message @notice.Severity">@notice.Text</p>
     }
 
+    @if (_dispatcher.LineAgreements.Count > 0)
+    {
+        <section class="line-agreements" aria-label="@T["LineAgreements"]">
+            <h2>@T["LineAgreements"]</h2>
+            @foreach (var agreement in _dispatcher.LineAgreements)
+            {
+                <div @key="agreement.Neighbour" class="line-agreement @(agreement.IsWaitingForAnswer ? "waiting" : null)">
+                    <span>@agreement.Text</span>
+                    @foreach (var button in agreement.Buttons)
+                    {
+                        <button type="button" class="action @ActionStyles.Of(button.Action.Name)" disabled="@_busy" aria-label="@($"{button.Text}: {agreement.Neighbour}")" @onclick="() => ExecuteAsync(button.Action)">
+                            <i class="@ActionIcons.Of(button.Action.Name)" aria-hidden="true"></i>
+                            @button.Label
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
+
     <div class="train-lists @View.ToString().ToLowerInvariant()">
         @foreach (var list in _dispatcher.Lists)
         {

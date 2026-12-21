@@ -25,7 +25,7 @@ Both replace the phone between dispatchers at meetings with a timetable and a fa
 | | RgZm | Train Dispatch |
 |---|---|---|
 | Single track | The neighbour must accept each train | The same |
-| Double track | No acceptance in the normal direction: the train is put on the line if it is free. If not, it is announced, and follows when the line is cleared | Every train is requested and accepted |
+| Double track | No acceptance in the normal direction: the train is put on the line if it is free. If not, it is announced, and follows when the line is cleared | Every train is requested and accepted, unless the meeting allows stations to agree on departure without a request |
 | Wrong-track running | On lines set up for it. The neighbour must accept | Offered when the train's own track is taken and the other is free. The neighbour must accept |
 | Refuse a train | Not documented | Yes |
 | Take back | An announcement, but not a train already on the line | A request, or an acceptance, until the train has departed |
@@ -82,8 +82,6 @@ Both replace the phone between dispatchers at meetings with a timetable and a fa
 ## What each could learn
 
 **Train Dispatch from RgZm:**
-- **Fewer taps on double track.** A setting could let a train depart without a request when its own track is free. Now every train
-  takes four taps: request, accept, departed and arrived.
 - **Announcing the next train** while the line is taken, so that it can follow as soon as the line is clear. Now it cannot be requested until then.
 - **Trains outside the timetable.** This is already among the ideas in [SPECIFICATION.md](SPECIFICATION.md).
 - **A graphic timetable** with a line for the time now.

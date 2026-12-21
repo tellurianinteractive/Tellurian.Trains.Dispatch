@@ -19,6 +19,7 @@
     <form id="connect"><label>Server <input id="server" value="http://localhost"></label> <button>Connect</button></form>
     <p><select id="stations" aria-label="Station" hidden></select> <strong id="clock"></strong></p>
     <p id="message" role="status"></p>
+    <div id="agreements"></div>
     <main id="lists"></main>
 
     <script type="module">
@@ -86,6 +87,11 @@
             tell(page.problem?.text ?? page.notice?.text);
             $('clock').textContent = page.clock ? [page.clock.day, page.clock.time].filter(Boolean).join(': ') : '';
             document.documentElement.lang = page.preferredLanguage ?? 'en';
+            $('agreements').replaceChildren(...page.lineAgreements.map(line => {
+                const p = document.createElement('p');
+                p.append(line.text, ' ', ...line.buttons.map(button));
+                return p;
+            }));
             $('lists').replaceChildren(...page.lists.map(list => {
                 const table = document.createElement('table');
                 if (list.heading) table.createCaption().textContent = list.heading;

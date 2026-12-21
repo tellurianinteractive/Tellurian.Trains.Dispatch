@@ -33,6 +33,12 @@ public sealed record StationDisplayData
     /// <summary>A notice to show above the lists, such as that the station is dispatched by phone; or null.</summary>
     public MessageData? Notice { get; init; }
 
+    /// <summary>
+    /// The lines where trains can depart without a request, if the dispatchers at both ends agree; to show above the lists.
+    /// Empty when there are none, or when the server is not set to allow it.
+    /// </summary>
+    public IReadOnlyList<LineAgreementDisplayData> LineAgreements { get; init; } = [];
+
     /// <summary>The orders the lists can be shown in, from the station's sides; empty when there is nothing to choose.</summary>
     public IReadOnlyList<ChoiceData> PaneOrders { get; init; } = [];
 

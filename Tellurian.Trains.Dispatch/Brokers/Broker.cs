@@ -19,11 +19,12 @@ public partial class Broker : IBroker
     private readonly TimeProvider _timeProvider = TimeProvider.System;
     private static readonly object NoPane = new(); // The pane of trains when there is only one.
 
-    private ActionStateMachine ActionStateMachine => field ??= new(() => _trainSections.Values);
+    private ActionStateMachine ActionStateMachine => field ??= new(() => _trainSections.Values, DepartsWithoutRequest);
 
     private Dictionary<int, DispatchStretch> _dispatchStretches = [];
     private Dictionary<int, TrainSection> _trainSections = [];
     private Dictionary<int, StationDispatcher> _dispatchers = [];
+    private readonly LineAgreements _lineAgreements = new();
     private List<TrainRegisterEntry> _register = [];
     private int _lastSequence;
 
@@ -58,6 +59,10 @@ public partial class Broker : IBroker
 
     /// <inheritdoc/>
     public TimeSpan ScheduleStartTime { get; private set; }
+
+    /// <inheritdoc/>
+    /// <remarks>False unless set. The agreements are kept over a restart only by the train register.</remarks>
+    public bool AllowsDepartureWithoutRequest { get; init; }
 
     /// <summary>
     /// Gets the composite state provider for recording state changes; null when the broker records the train register.
@@ -165,11 +170,59 @@ public partial class Broker : IBroker
             IsDispatchedByPhone = isDispatchedByPhone,
         };
         if (_registerProvider is not null) await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
-        station.IsDispatchedByPhone = isDispatchedByPhone;
+        SetDispatchedByPhone(station, isDispatchedByPhone);
         if (_compositeStateProvider is not null)
             await _compositeStateProvider.DispatchStateProvider.RecordDispatchedByPhoneAsync(station.Id, isDispatchedByPhone, cancellationToken).ConfigureAwait(false);
         Enter(entry);
         return Option<Station>.Success(station);
+    }
+
+    // Nothing is requested on a line dispatched by phone, so there is nothing left to agree on.
+    private void SetDispatchedByPhone(Station station, bool isDispatchedByPhone)
+    {
+        station.IsDispatchedByPhone = isDispatchedByPhone;
+        if (isDispatchedByPhone) _lineAgreements.EndAllOf(station.Id);
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<LineAgreement> GetLineAgreementsFor(IDispatcher dispatcher)
+    {
+        if (!AllowsDepartureWithoutRequest || !_dispatchers.TryGetValue(dispatcher.Id, out var at)) return [];
+        return [.. _trainSections.Values
+            .Where(section => section.CanBeWithoutRequest)
+            .Select(section => section.FromStation!.Id == at.Id ? section.ToStation : section.ToStation!.Id == at.Id ? section.FromStation : null)
+            .OfType<Station>()
+            .DistinctBy(neighbour => neighbour.Id)
+            .OrderBy(neighbour => neighbour.Name, StringComparer.CurrentCulture)
+            .Select(neighbour => new LineAgreement(at.Station, neighbour, _lineAgreements.StateFor(at.Id, neighbour.Id)))];
+    }
+
+    /// <inheritdoc/>
+    public bool DepartsWithoutRequest(TrainSection section) =>
+        AllowsDepartureWithoutRequest &&
+        section.CanBeWithoutRequest &&
+        _lineAgreements.StateFor(section.FromStation!.Id, section.ToStation!.Id) == LineAgreementState.Agreed;
+
+    /// <inheritdoc/>
+    public async Task<Option<LineAgreement>> ExecuteAsync(LineAgreementAction action, IDispatcher dispatcher, int neighbourId, OperatingTime? at, CancellationToken cancellationToken = default)
+    {
+        if (GetLineAgreementsFor(dispatcher).FirstOrDefault(line => line.Neighbour.Id == neighbourId) is not { } agreement)
+            return Option<LineAgreement>.Fail($"{dispatcher.Name} has no line to {neighbourId} where trains can depart without a request.");
+        if (!agreement.Actions.Contains(action))
+            return Option<LineAgreement>.Fail($"{action} is not possible now for the line between {dispatcher.Name} and {agreement.Neighbour.Name}.");
+        var entry = new LineAgreementEntry
+        {
+            Sequence = _lastSequence + 1,
+            RecordedAt = _timeProvider.GetUtcNow(),
+            At = at,
+            DispatcherId = dispatcher.Id,
+            NeighbourId = neighbourId,
+            Action = action,
+        };
+        if (_registerProvider is not null) await RecordAsync(entry, cancellationToken).ConfigureAwait(false);
+        _lineAgreements.Do(action, dispatcher.Id, neighbourId);
+        Enter(entry);
+        return Option<LineAgreement>.Success(agreement with { State = _lineAgreements.StateFor(dispatcher.Id, neighbourId) });
     }
 
     public async Task<Option<ActionContext>> ExecuteAsync(ActionContext action, OperatingTime? at, CancellationToken cancellationToken = default)
@@ -275,6 +328,7 @@ public partial class Broker : IBroker
         TrainActionEntry done => Replay(done),
         DispatchedByPhoneEntry byPhone => Replay(byPhone),
         TrackChangedEntry changed => Replay(changed),
+        LineAgreementEntry agreement => Replay(agreement),
     };
 
     private bool Replay(TrainActionEntry done)
@@ -301,7 +355,14 @@ public partial class Broker : IBroker
     private bool Replay(DispatchedByPhoneEntry byPhone)
     {
         if (!_dispatchers.TryGetValue(byPhone.StationId, out var dispatcher)) return false;
-        dispatcher.Station.IsDispatchedByPhone = byPhone.IsDispatchedByPhone;
+        SetDispatchedByPhone(dispatcher.Station, byPhone.IsDispatchedByPhone);
+        return true;
+    }
+
+    private bool Replay(LineAgreementEntry agreement)
+    {
+        if (!_dispatchers.ContainsKey(agreement.DispatcherId) || !_dispatchers.ContainsKey(agreement.NeighbourId)) return false;
+        _lineAgreements.Do(agreement.Action, agreement.DispatcherId, agreement.NeighbourId);
         return true;
     }
 
@@ -335,6 +396,7 @@ public partial class Broker : IBroker
 
         _register = [];
         _lastSequence = 0;
+        _lineAgreements.Clear();
 
         // On restart, replay the train register, or apply saved state from the composite state provider.
         if (isRestart && _registerProvider is { HasEntries: true })

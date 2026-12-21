@@ -35,6 +35,16 @@ controls, where it can wait behind the other or at a junction. On double track e
 side (`TrackStretch.IsLeftHandTraffic`, from the model); when that is taken, `DispatchAction.RequestOtherTrack` requests the other
 (`TrainSection.IsOnOtherTrack`). The state machine offers only what the rule allows, for people and the simulator alike.
 
+### Departure without request
+Where the meeting allows it (`Dispatching:AllowDepartureWithoutRequest`, off by default; `Broker.AllowsDepartureWithoutRequest`), the
+dispatchers at both ends of a line with double track all the way can agree that trains depart without a request, both ways
+(`LineAgreement`, `IBroker.GetLineAgreementsFor`, `ExecuteAsync(LineAgreementAction, ...)`, a `LineAgreementEntry` in the register). Either proposes,
+the other accepts or rejects, and either revokes, with effect at once on trains not yet departed. The state machine then offers `Depart`
+instead of `Request` (`IBroker.DepartsWithoutRequest`), when the line track is free and the train has *arrived* from its section before, since no one
+else checks it. Still requested: a train on the other track, and one that starts along the line (`Entering`; `TrainSection.CanBeWithoutRequest`).
+Setting a station by phone ends its agreements. The setting only decides whether agreements apply: the register is replayed the same either way.
+Simulated dispatchers accept what a person proposes, and never propose or revoke.
+
 ### Block Signal Handling
 A DispatchStretch can be divided into blocks by intermediate block signals:
 - **N block signals** create **N+1 blocks** (segments)

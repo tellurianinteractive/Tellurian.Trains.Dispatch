@@ -146,4 +146,15 @@
   <data name="OnRightTrack" xml:space="preserve"><value>Auf dem rechten Gleis</value></data>
   <data name="LineTakenBy" xml:space="preserve"><value>Strecke belegt durch {0}</value></data>
   <data name="Register_requestothertrack" xml:space="preserve"><value>Auf dem anderen Gleis angeboten</value></data>
+  <data name="LineAgreements" xml:space="preserve"><value>Abfahrt ohne Anbieten</value></data>
+  <data name="LineAgreement_None" xml:space="preserve"><value>{0}: jeder Zug wird angeboten</value></data>
+  <data name="LineAgreement_Proposed" xml:space="preserve"><value>{0}: vorgeschlagen, wartet auf Antwort</value></data>
+  <data name="LineAgreement_ProposedByNeighbour" xml:space="preserve"><value>{0} schlägt vor, dass Züge ohne Anbieten abfahren</value></data>
+  <data name="LineAgreement_Agreed" xml:space="preserve"><value>{0}: Züge fahren ohne Anbieten ab</value></data>
+  <data name="WithoutRequest" xml:space="preserve"><value>Ohne Anbieten</value></data>
+  <data name="Action_propose" xml:space="preserve"><value>Vorschlagen</value></data>
+  <data name="Register_withoutrequest_propose" xml:space="preserve"><value>Abfahrt ohne Anbieten vorgeschlagen</value></data>
+  <data name="Register_withoutrequest_accept" xml:space="preserve"><value>Abfahrt ohne Anbieten angenommen</value></data>
+  <data name="Register_withoutrequest_reject" xml:space="preserve"><value>Abfahrt ohne Anbieten abgelehnt</value></data>
+  <data name="Register_withoutrequest_revoke" xml:space="preserve"><value>Abfahrt ohne Anbieten widerrufen</value></data>
 </root>

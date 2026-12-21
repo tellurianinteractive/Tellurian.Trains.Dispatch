@@ -127,6 +127,26 @@ public static class TrainSectionExtensions
             trainSection.Previous.IsOnlyByPhone;
 
         /// <summary>
+        /// True when the train is at the place it departs from: it starts there, or is marked as arrived there, or no one
+        /// marks its arrival.
+        /// </summary>
+        internal bool IsPreviousArrived =>
+            trainSection.Previous is null ||
+            trainSection.Previous.State >= DispatchState.Arrived ||
+            trainSection.Previous.IsOnlyByPhone;
+
+        /// <summary>
+        /// True when the train could depart without a request, if the dispatchers at both ends agree on it: on double track
+        /// all the way, where only one of them sends trains on each track. A train that starts along the line is always
+        /// requested, since it joins the track the dispatcher at the other end sends trains on.
+        /// </summary>
+        public bool CanBeWithoutRequest =>
+            trainSection.Kind is TrainSectionKind.Normal or TrainSectionKind.Leaving &&
+            trainSection.FromStation is not null && trainSection.ToStation is not null &&
+            !trainSection.IsByPhone &&
+            trainSection.IsOnDoubleTrack;
+
+        /// <summary>
         /// True when the line of the section has room for the train: always, except on a line to a station dispatched
         /// by phone, where only one train at a time may be accepted or on its way between the two stations, and on a
         /// double track one in each direction. The other station cannot see the line, so the next train waits until

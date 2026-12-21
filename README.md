@@ -82,6 +82,23 @@ track"), and the neighbour sees which track it is about when accepting.
 Where a dispatcher controls a signal on the way, the rule is for the line as far as to the signal: there a train can wait,
 behind another or at a junction.
 
+## Departure Without Request
+
+On a line with double track all the way, the dispatchers at both ends can agree that trains depart without being requested and accepted.
+It is off unless the meeting turns it on, in the server's `appsettings.json`:
+
+```json
+"Dispatching": { "AllowDepartureWithoutRequest": true }
+```
+
+- **Either station proposes it** on its page, and the other accepts or rejects. It is for trains in both directions.
+- **When agreed,** the dispatcher marks a train as **Departed** directly, when it is at the station and its track is free, and the other
+  marks it as **Arrived**. One train at a time still has each track.
+- **On the other track,** a train is still requested and accepted. So is a train that starts at a place along the line.
+- **Either station can revoke it** at any time, for example when its tracks are full. Trains on the line arrive as usual, and the next ones are requested.
+
+The agreement is in the train register, and is kept on a restart. It ends when one of the stations is set to be dispatched by phone.
+
 ## Stations Dispatched by Phone
 
 A station whose dispatcher has no tablet or computer is set to be **dispatched by phone** on the start page,
@@ -147,7 +164,7 @@ With `"Clock": { "Source": "Simulator" }` in `appsettings.json`, the server disp
 overview without people at every station. The clock runs at `Simulator:Speed` times real time, 10 by default (one minute is then 6 seconds),
 and Space in the server's console pauses and resumes it. At each station a simulated dispatcher does
 what is due by the timetable: mans trains, requests, accepts, departs, passes signals and marks arrivals, all entered in
-the train register. It never rejects, revokes, cancels or aborts, and never sends a train against another on a single
+the train register. It accepts when a person proposes [departure without request](#departure-without-request). It never rejects, revokes, cancels or aborts, and never sends a train against another on a single
 track or into a block a train ahead has not left.
 
 | Setting | Default | |

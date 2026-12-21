@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Data.Csv;
 using Tellurian.Trains.Dispatch.Data.Timetable;
@@ -28,7 +29,10 @@ public static class SetupServiceExtensions
                 sp.GetRequiredService<IBrokerDataProvider>(),
                 sp.GetRequiredService<ITrainRegisterProvider>(),
                 sp.GetRequiredService<ILogger<Broker>>(),
-                sp.GetRequiredService<TimeProvider>()));
+                sp.GetRequiredService<TimeProvider>())
+            {
+                AllowsDepartureWithoutRequest = sp.GetRequiredService<IOptions<DispatchingSettings>>().Value.AllowDepartureWithoutRequest,
+            });
             return services;
         }
 

@@ -82,6 +82,23 @@ grannstationen ser vilket spår det gäller när den godkänner.
 Där en tågklarerare styr en signal på vägen gäller regeln linjen fram till signalen: där kan ett tåg vänta, bakom ett annat
 eller vid en förgrening.
 
+## Avgång utan begäran
+
+På en linje med dubbelspår hela vägen kan tågklarerarna i båda ändar komma överens om att tåg avgår utan att begäras och godkännas.
+Det är avstängt om inte träffen slår på det, i serverns `appsettings.json`:
+
+```json
+"Dispatching": { "AllowDepartureWithoutRequest": true }
+```
+
+- **Båda stationerna kan föreslå det** på sin sida, och den andra godkänner eller avslår. Det gäller tåg i båda riktningarna.
+- **När det är överenskommet** markerar tågklareraren tåget som **Avgått** direkt, när det är på stationen och dess spår är ledigt, och
+  den andra markerar det som **Ankommit**. Fortfarande har ett tåg i taget varje spår.
+- **På det andra spåret** begärs och godkänns ett tåg som vanligt. Det gäller även ett tåg som börjar på en plats längs linjen.
+- **Båda stationerna kan återkalla det** när som helst, till exempel när spåren är fulla. Tåg på linjen ankommer som vanligt, och nästa tåg begärs.
+
+Överenskommelsen finns i tågjournalen och finns kvar vid en omstart. Den upphör när någon av stationerna ställs in på att klareras per telefon.
+
 ## Stationer som klareras per telefon
 
 En station vars tågklarerare saknar surfplatta eller dator markeras som **klareras per telefon** på startsidan,

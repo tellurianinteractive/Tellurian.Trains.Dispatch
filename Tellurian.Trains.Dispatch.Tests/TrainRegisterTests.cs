@@ -196,35 +196,11 @@ public sealed class TrainRegisterTests
     // sections in the new broker: those of the same train starting at the same call.
     private async Task<Broker> RestartAsync()
     {
-        var keysOfRecorded = _broker.TrainSections.ToDictionary(s => s.Id, Key);
-        var register = new IdsOfRestarted(_register, keysOfRecorded);
+        var register = new IdsOfRestarted(_register, _broker);
         var restarted = new Broker(_data, register, NullLogger<Broker>.Instance);
         register.Restarted = restarted;
         await restarted.InitAsync(isRestart: true, Cancellation);
         return restarted;
-    }
-
-    private static (string, int) Key(TrainSection section) => (section.Departure.Train.Identity.ToString(), section.Departure.SequenceNumber);
-
-    // Reads the recorded entries with the ids the sections have in the restarted broker when it replays them.
-    private sealed class IdsOfRestarted(ITrainRegisterProvider recorded, Dictionary<int, (string, int)> keysOfRecorded) : ITrainRegisterProvider
-    {
-        public Broker? Restarted { get; set; }
-        public bool HasEntries => recorded.HasEntries;
-        public Task RecordAsync(TrainRegisterEntry entry, CancellationToken cancellationToken = default) => recorded.RecordAsync(entry, cancellationToken);
-        public Task ClearAsync(CancellationToken cancellationToken = default) => recorded.ClearAsync(cancellationToken);
-
-        public async Task<IReadOnlyList<TrainRegisterEntry>> ReadAsync(CancellationToken cancellationToken = default)
-        {
-            var newIds = Restarted!.TrainSections.ToDictionary(Key, s => s.Id);
-            var entries = await recorded.ReadAsync(cancellationToken);
-            return [.. entries.Select(entry => entry switch
-            {
-                TrainActionEntry done when keysOfRecorded.TryGetValue(done.SectionId, out var key) => done with { SectionId = newIds[key] },
-                TrackChangedEntry changed when keysOfRecorded.TryGetValue(changed.SectionId, out var key) => changed with { SectionId = newIds[key] },
-                _ => entry,
-            })];
-        }
     }
 
     private sealed class FailingRegister : ITrainRegisterProvider

@@ -82,6 +82,23 @@ Richtung ihr eigenes Gleis. Ist das eigene Gleis belegt und das andere frei, kan
 Wo ein Fahrdienstleiter unterwegs ein Signal bedient, gilt die Regel für die Strecke bis zum Signal: Dort kann ein Zug
 warten, hinter einem anderen oder an einer Abzweigung.
 
+## Abfahrt ohne Anbieten
+
+Auf einer durchgehend zweigleisigen Strecke können die Fahrdienstleiter an beiden Enden vereinbaren, dass Züge ohne Anbieten und Annehmen abfahren.
+Das ist ausgeschaltet, wenn das Treffen es nicht in der `appsettings.json` des Servers einschaltet:
+
+```json
+"Dispatching": { "AllowDepartureWithoutRequest": true }
+```
+
+- **Jeder der beiden Bahnhöfe kann es vorschlagen,** auf seiner Seite, und der andere nimmt an oder lehnt ab. Es gilt für Züge in beiden Richtungen.
+- **Wenn es vereinbart ist,** meldet der Fahrdienstleiter den Zug direkt als **Abgefahren**, sobald er im Bahnhof und sein Gleis frei ist, und der andere
+  meldet ihn als **Angekommen**. Weiterhin hat jedes Gleis nur ein Zug zur gleichen Zeit.
+- **Auf dem anderen Gleis** wird ein Zug wie sonst angeboten und angenommen, ebenso ein Zug, der unterwegs an der Strecke beginnt.
+- **Jeder der beiden kann es widerrufen,** jederzeit, zum Beispiel wenn seine Gleise voll sind. Züge auf der Strecke kommen wie sonst an, die nächsten werden angeboten.
+
+Die Vereinbarung steht im Zugmeldebuch und bleibt bei einem Neustart erhalten. Sie endet, wenn einer der Bahnhöfe auf Abfertigung per Telefon umgestellt wird.
+
 ## Bahnhöfe mit Abfertigung per Telefon
 
 Ein Bahnhof, dessen Fahrdienstleiter kein Tablet und keinen Computer hat, wird als **per Telefon abgefertigt**

@@ -13,7 +13,8 @@ namespace Tellurian.Trains.Dispatch;
 /// and on whether an end of it is dispatched by phone (<see cref="TrainSection.PhoneStation"/>).
 /// </remarks>
 /// <param name="sections">All train sections, for the room on lines dispatched by phone (see <see cref="TrainSectionExtensions"/>, HasRoomAmong).</param>
-internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> sections) : IActionProvider
+/// <param name="departsWithoutRequest">Tells whether the dispatchers have agreed that the train departs without a request (<see cref="LineAgreement"/>).</param>
+internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> sections, Func<TrainSection, bool> departsWithoutRequest) : IActionProvider
 {
     public IEnumerable<ActionContext> GetAvailableActions(TrainSection section, IDispatcher dispatcher) =>
         GetActions(section, dispatcher).DistinctBy(a => (a.Action, a.PassTarget?.Id));
@@ -69,7 +70,13 @@ internal sealed class ActionStateMachine(Func<IEnumerable<TrainSection>> section
                 if (isRequesting)
                 {
                     if (section.LineTakenBy(sections()) is null)
-                        yield return new ActionContext(section, DispatchAction.Request, dispatcher);
+                    {
+                        // Without a request, the train is let go only when it is there: no one else has to say yes to it.
+                        if (!departsWithoutRequest(section))
+                            yield return new ActionContext(section, DispatchAction.Request, dispatcher);
+                        else if (section.IsPreviousArrived)
+                            yield return new ActionContext(section, DispatchAction.Depart, dispatcher);
+                    }
                     else if (section.HasOtherTrack && section.LineTakenBy(sections(), onOtherTrack: true) is null)
                         yield return new ActionContext(section, DispatchAction.RequestOtherTrack, dispatcher);
                 }

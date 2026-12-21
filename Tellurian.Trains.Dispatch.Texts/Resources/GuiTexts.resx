@@ -146,4 +146,15 @@
   <data name="OnRightTrack" xml:space="preserve"><value>On the right track</value><comment>Under the state: the train uses the right track of the line, not its own.</comment></data>
   <data name="LineTakenBy" xml:space="preserve"><value>Line taken by {0}</value><comment>Under the state: why the train cannot be requested; {0} is the train that has the track.</comment></data>
   <data name="Register_requestothertrack" xml:space="preserve"><value>Requested on the other track</value><comment>Train register: the train was requested on the other track of double track.</comment></data>
+  <data name="LineAgreements" xml:space="preserve"><value>Departure without request</value><comment>Heading: the double track lines where the dispatchers can agree that trains depart without a request.</comment></data>
+  <data name="LineAgreement_None" xml:space="preserve"><value>{0}: every train is requested</value><comment>{0} is the neighbouring station.</comment></data>
+  <data name="LineAgreement_Proposed" xml:space="preserve"><value>{0}: proposed, waiting for an answer</value><comment>{0} is the neighbouring station, which has not answered yet.</comment></data>
+  <data name="LineAgreement_ProposedByNeighbour" xml:space="preserve"><value>{0} proposes that trains depart without a request</value><comment>{0} is the neighbouring station, which waits for an answer.</comment></data>
+  <data name="LineAgreement_Agreed" xml:space="preserve"><value>{0}: trains depart without a request</value><comment>{0} is the neighbouring station.</comment></data>
+  <data name="WithoutRequest" xml:space="preserve"><value>Without request</value><comment>Dispatch state: the train departs without a request, as agreed with the neighbour.</comment></data>
+  <data name="Action_propose" xml:space="preserve"><value>Propose</value><comment>Button: propose to the neighbour that trains depart without a request.</comment></data>
+  <data name="Register_withoutrequest_propose" xml:space="preserve"><value>Departure without request proposed</value><comment>Train register.</comment></data>
+  <data name="Register_withoutrequest_accept" xml:space="preserve"><value>Departure without request accepted</value><comment>Train register.</comment></data>
+  <data name="Register_withoutrequest_reject" xml:space="preserve"><value>Departure without request rejected</value><comment>Train register.</comment></data>
+  <data name="Register_withoutrequest_revoke" xml:space="preserve"><value>Departure without request revoked</value><comment>Train register.</comment></data>
 </root>

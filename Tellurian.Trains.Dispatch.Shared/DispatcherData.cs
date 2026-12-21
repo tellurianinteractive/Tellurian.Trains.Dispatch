@@ -104,6 +104,12 @@ public record DispatcherData
     public IReadOnlyList<PaneSideData> Sides { get; init; } = [];
 
     /// <summary>
+    /// The double track lines where trains can depart without a request, if the dispatchers at both ends agree. Empty
+    /// when there are none, or when the server is not set to allow it.
+    /// </summary>
+    public IReadOnlyList<LineAgreementData> LineAgreements { get; init; } = [];
+
+    /// <summary>
     /// Train sections arriving at this station: every delayed one, and the next ones up to the limit.
     /// </summary>
     public required IReadOnlyList<TrainSectionData> Arrivals { get; init; }

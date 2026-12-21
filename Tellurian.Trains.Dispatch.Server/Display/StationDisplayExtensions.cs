@@ -11,6 +11,7 @@ public static class StationDisplayExtensions
     private const string Unflipped = "";
     private const string OperatingDayUnknown = "OperatingDayUnknown";
     private const string Departed = "Departed";
+    private const string ProposedByNeighbour = "ProposedByNeighbour";
     private const string LeftTrack = "Left";
     private const string TrainController = "TrainController";
     private const string SidesSeparator = " – ";
@@ -29,6 +30,13 @@ public static class StationDisplayExtensions
             Clock = dispatcher.Clock.ToDisplayData(texts),
             Problem = dispatcher.Problem is { } problem ? new MessageData(texts[problem], problem == OperatingDayUnknown ? "error" : "notice") : null,
             Notice = dispatcher.IsDispatchedByPhone ? new MessageData(texts["DispatchedByPhone"], "notice") : null,
+            LineAgreements = [.. dispatcher.LineAgreements.Select(agreement => new LineAgreementDisplayData
+            {
+                Neighbour = agreement.Neighbour.Name,
+                Text = texts.Format($"LineAgreement_{agreement.State}", agreement.Neighbour.Name),
+                IsWaitingForAnswer = agreement.State == ProposedByNeighbour,
+                Buttons = [.. agreement.Actions.Select(action => new ButtonData { Text = action.DisplayName, Label = action.DisplayName, Action = action })],
+            })],
             PaneOrders = view != StationView.All && dispatcher.Sides.Sum(s => s.Panes.Count) > 1
                 ? [new ChoiceData(Unflipped, dispatcher.PaneOrderText(flipped: false), !flipped), new ChoiceData(Flipped, dispatcher.PaneOrderText(flipped: true), flipped)]
                 : [],
@@ -124,7 +132,7 @@ public static class StationDisplayExtensions
                 OtherEndNotes = [.. item.OtherEndNotes(texts)],
                 Track = item.Track,
                 Tracks = item.Tracks,
-                State = item.IsNotManned ? texts["NotManned"] : texts[$"DispatchState_{section.State}"],
+                State = item.IsNotManned ? texts["NotManned"] : section.IsWithoutRequest ? texts["WithoutRequest"] : texts[$"DispatchState_{section.State}"],
                 StateNotes = [.. item.StateNotes(texts)],
                 Buttons = [.. section.Actions.Select(action => new ButtonData
                 {

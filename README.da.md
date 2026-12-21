@@ -82,6 +82,23 @@ nabostationen ser, hvilket spor det gælder, når den godkender.
 Hvor en togekspeditør styrer et signal undervejs, gælder reglen strækningen frem til signalet: der kan et tog vente, bag et
 andet eller ved en forgrening.
 
+## Afgang uden anmodning
+
+På en strækning med dobbeltspor hele vejen kan togekspeditørerne i begge ender aftale, at tog afgår uden at blive anmodet og godkendt.
+Det er slået fra, medmindre træffet slår det til i serverens `appsettings.json`:
+
+```json
+"Dispatching": { "AllowDepartureWithoutRequest": true }
+```
+
+- **Begge stationer kan foreslå det** på deres side, og den anden godkender eller afviser. Det gælder tog i begge retninger.
+- **Når det er aftalt,** markerer togekspeditøren toget som **Afgået** direkte, når det er på stationen, og dets spor er frit, og den anden
+  markerer det som **Ankommet**. Der er stadig kun ét tog ad gangen på hvert spor.
+- **På det andet spor** anmodes og godkendes et tog som ellers. Det gælder også et tog, der starter på et sted langs strækningen.
+- **Begge stationer kan tilbagekalde det** når som helst, for eksempel når sporene er fulde. Tog på strækningen ankommer som ellers, og de næste anmodes.
+
+Aftalen står i togjournalen og bevares ved en genstart. Den ophører, når en af stationerne indstilles til at blive ekspederet pr. telefon.
+
 ## Stationer der ekspederes pr. telefon
 
 En station, hvis togekspeditør ikke har en tablet eller computer, markeres som **ekspederes pr. telefon** på startsiden

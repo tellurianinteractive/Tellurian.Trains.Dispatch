@@ -13,7 +13,15 @@ public enum TrainRegisterEntryKind
     /// <summary>A station set to be dispatched by phone, or with its tablet again (<see cref="DispatchedByPhoneEntry"/>).</summary>
     DispatchedByPhone,
     /// <summary>A train given another track (<see cref="TrackChangedEntry"/>).</summary>
-    TrackChanged
+    TrackChanged,
+    /// <summary>A dispatcher proposed that trains depart without a request on a line (<see cref="LineAgreementEntry"/>).</summary>
+    WithoutRequestProposed,
+    /// <summary>A dispatcher accepted it.</summary>
+    WithoutRequestAccepted,
+    /// <summary>A dispatcher rejected it.</summary>
+    WithoutRequestRejected,
+    /// <summary>A dispatcher revoked it.</summary>
+    WithoutRequestRevoked
 }
 
 /// <summary>
@@ -48,13 +56,13 @@ public partial class CsvTrainRegisterRecord
     /// <summary>The action (for an Action).</summary>
     public DispatchAction? Action { get; set; }
 
-    /// <summary>The dispatcher the action was done as (for an Action).</summary>
+    /// <summary>The dispatcher the action was done as; empty for DispatchedByPhone.</summary>
     public int? DispatcherId { get; set; }
 
     /// <summary>The signal-controlled place passed (for an Action that is a Pass).</summary>
     public int? PassedPlaceId { get; set; }
 
-    /// <summary>The station (for DispatchedByPhone).</summary>
+    /// <summary>The station (for DispatchedByPhone), or the one at the other end of the line (for WithoutRequest...).</summary>
     public int? StationId { get; set; }
 
     /// <summary>True when set to be dispatched by phone, false when with its tablet again (for DispatchedByPhone).</summary>
@@ -83,6 +91,7 @@ public partial class CsvTrainRegisterRecord
             TrainActionEntry done => record.WithAction(done),
             DispatchedByPhoneEntry byPhone => record.WithDispatchedByPhone(byPhone),
             TrackChangedEntry changed => record.WithTrackChanged(changed),
+            LineAgreementEntry agreement => record.WithLineAgreement(agreement),
         };
     }
 
@@ -122,8 +131,41 @@ public partial class CsvTrainRegisterRecord
                 Track = track,
                 DispatcherId = by,
             },
+            _ when AgreementActionOf(Kind) is { } agreementAction && DispatcherId is { } agreeing && StationId is { } neighbourId => new LineAgreementEntry
+            {
+                Sequence = Sequence,
+                RecordedAt = RecordedAt,
+                At = at,
+                DispatcherId = agreeing,
+                NeighbourId = neighbourId,
+                Action = agreementAction,
+            },
             _ => null,
         };
+    }
+
+    private static LineAgreementAction? AgreementActionOf(TrainRegisterEntryKind kind) => kind switch
+    {
+        TrainRegisterEntryKind.WithoutRequestProposed => LineAgreementAction.Propose,
+        TrainRegisterEntryKind.WithoutRequestAccepted => LineAgreementAction.Accept,
+        TrainRegisterEntryKind.WithoutRequestRejected => LineAgreementAction.Reject,
+        TrainRegisterEntryKind.WithoutRequestRevoked => LineAgreementAction.Revoke,
+        _ => null,
+    };
+
+    private CsvTrainRegisterRecord WithLineAgreement(LineAgreementEntry agreement)
+    {
+        Kind = agreement.Action switch
+        {
+            LineAgreementAction.Propose => TrainRegisterEntryKind.WithoutRequestProposed,
+            LineAgreementAction.Accept => TrainRegisterEntryKind.WithoutRequestAccepted,
+            LineAgreementAction.Reject => TrainRegisterEntryKind.WithoutRequestRejected,
+            LineAgreementAction.Revoke => TrainRegisterEntryKind.WithoutRequestRevoked,
+            _ => throw new ArgumentOutOfRangeException(nameof(agreement), agreement.Action, null),
+        };
+        DispatcherId = agreement.DispatcherId;
+        StationId = agreement.NeighbourId;
+        return this;
     }
 
     private CsvTrainRegisterRecord WithAction(TrainActionEntry done)

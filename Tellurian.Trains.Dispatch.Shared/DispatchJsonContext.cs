@@ -22,6 +22,7 @@ namespace Tellurian.Trains.Dispatch.Shared;
 [JsonSerializable(typeof(TrackChangedEvent))]
 [JsonSerializable(typeof(ClockChangedEvent))]
 [JsonSerializable(typeof(DispatcherChangedEvent))]
+[JsonSerializable(typeof(LineAgreementChangedEvent))]
 [JsonSerializable(typeof(ClockData))]
 [JsonSerializable(typeof(SetupData))]
 [JsonSerializable(typeof(PaneSideData))]

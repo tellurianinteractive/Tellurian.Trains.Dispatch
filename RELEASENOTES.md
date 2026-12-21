@@ -1,5 +1,12 @@
 # Release Notes
 
+## Unreleased
+
+- **Departure without request:** two stations with double track between them can agree that trains depart without being requested
+  and accepted. Either station proposes it on its page, and either can revoke it. One train at a time still has each track, and
+  a train on the other track is still requested. It is off unless turned on with `Dispatching:AllowDepartureWithoutRequest` in `appsettings.json`.
+- The web service has the agreements (`lineAgreements`) with their links, and tells of changes (`LineAgreementChanged`).
+
 ## Release 5.5.0
 Released 2026-12-20
 

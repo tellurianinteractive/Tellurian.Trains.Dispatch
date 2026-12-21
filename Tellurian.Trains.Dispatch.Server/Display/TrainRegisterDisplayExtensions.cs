@@ -7,7 +7,7 @@ using Tellurian.Trains.Dispatch.Trains;
 namespace Tellurian.Trains.Dispatch.Server.Display;
 
 // A station's train register as the GUI shows it: the entries about the trains its dispatcher has a part in, and about
-// itself and its neighbours set to be dispatched by phone, the latest first, worded in the station's language.
+// itself and its neighbours set to be dispatched by phone, and its line agreements, the latest first, worded in the station's language.
 public static class TrainRegisterDisplayExtensions
 {
     private const string BetweenSeparator = " – ";
@@ -40,6 +40,9 @@ public static class TrainRegisterDisplayExtensions
                         : null,
                     TrackChangedEntry changed => changed.DispatcherId == dispatcher.Id && sections.TryGetValue(changed.SectionId, out var section)
                         ? TrackRowOf(changed, section)
+                        : null,
+                    LineAgreementEntry agreement => dispatcher.Id == agreement.DispatcherId || dispatcher.Id == agreement.NeighbourId
+                        ? AgreementRowOf(agreement)
                         : null,
                 }).OfType<TrainRegisterRowData>()],
             };
@@ -78,6 +81,17 @@ public static class TrainRegisterDisplayExtensions
                 Time = TimeOf(byPhone.At),
                 Action = texts.Format(byPhone.IsDispatchedByPhone ? "Register_byphone" : "Register_bytablet", other.Name),
             };
+
+            TrainRegisterRowData AgreementRowOf(LineAgreementEntry agreement) => new()
+            {
+                Sequence = agreement.Sequence,
+                Time = TimeOf(agreement.At),
+                Action = texts[$"Register_withoutrequest_{agreement.Action.ToString().ToLowerInvariant()}"],
+                Between = $"{NameOf(agreement.DispatcherId)}{BetweenSeparator}{NameOf(agreement.NeighbourId)}",
+                By = NameOf(agreement.DispatcherId),
+            };
+
+            string? NameOf(int stationId) => stations.GetValueOrDefault(stationId)?.Name;
 
             // How late the train departed or arrived, as it was marked.
             TimeSpan? DelayOf(TrainActionEntry done, TrainSection section) => done.At?.InPeriod(broker.ScheduleStartTime) is { } moment

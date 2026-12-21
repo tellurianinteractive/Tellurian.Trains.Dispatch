@@ -12,6 +12,7 @@ public static class DispatchEventTypes
     public const string TrainSectionCleared = "TrainSectionCleared";
     public const string ClockChanged = "ClockChanged";
     public const string DispatcherChanged = "DispatcherChanged";
+    public const string LineAgreementChanged = "LineAgreementChanged";
 }
 
 /// <summary>
@@ -111,6 +112,28 @@ public record DispatcherChangedEvent : DispatchEvent
     /// True when the station is now dispatched by phone.
     /// </summary>
     public required bool IsDispatchedByPhone { get; init; }
+}
+
+/// <summary>
+/// Event for a change of whether trains depart without a request on the line between two stations, for the dispatchers at
+/// both ends. It concerns no train section: TrainSectionId is 0.
+/// </summary>
+public record LineAgreementChangedEvent : DispatchEvent
+{
+    /// <summary>
+    /// The id of the dispatcher who changed it.
+    /// </summary>
+    public required int DispatcherId { get; init; }
+
+    /// <summary>
+    /// The id of the dispatcher at the other end of the line.
+    /// </summary>
+    public required int NeighbourId { get; init; }
+
+    /// <summary>
+    /// True when trains now depart without a request.
+    /// </summary>
+    public required bool IsAgreed { get; init; }
 }
 
 /// <summary>

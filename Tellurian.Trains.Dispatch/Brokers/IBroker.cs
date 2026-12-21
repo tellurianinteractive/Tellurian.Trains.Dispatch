@@ -97,7 +97,39 @@ public interface IBroker
         SetDispatchedByPhoneAsync(dispatcherId, isDispatchedByPhone, cancellationToken);
 
     /// <summary>
-    /// The train register: every action done and station set to be dispatched by phone, in the order they were done.
+    /// True when the dispatchers at both ends of a double track line may agree that trains depart without a request.
+    /// </summary>
+    bool AllowsDepartureWithoutRequest => false;
+
+    /// <summary>
+    /// The lines from the dispatcher's station where trains can depart without a request, if both dispatchers agree, and
+    /// how it is with each. Empty when it is not allowed (<see cref="AllowsDepartureWithoutRequest"/>).
+    /// </summary>
+    /// <param name="dispatcher">The dispatcher.</param>
+    IReadOnlyList<LineAgreement> GetLineAgreementsFor(IDispatcher dispatcher) => [];
+
+    /// <summary>
+    /// True when the train is not requested in the section, since the dispatchers at both ends have agreed on it.
+    /// </summary>
+    /// <param name="section">The section.</param>
+    bool DepartsWithoutRequest(TrainSection section) => false;
+
+    /// <summary>
+    /// Proposes, accepts, rejects or revokes that trains depart without a request on the line to a neighbour, and enters it
+    /// in the <see cref="Register"/>.
+    /// </summary>
+    /// <param name="action">What to do, one of <see cref="LineAgreement.Actions"/>.</param>
+    /// <param name="dispatcher">The dispatcher who does it.</param>
+    /// <param name="neighbourId">The id of the station at the other end of the line.</param>
+    /// <param name="at">The moment of operation, or null when the clock's time is not known.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>How it is with the agreement after it, or the reason it could not be done.</returns>
+    Task<Option<LineAgreement>> ExecuteAsync(LineAgreementAction action, IDispatcher dispatcher, int neighbourId, OperatingTime? at, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Option<LineAgreement>.Fail("Departing without a request is not supported."));
+
+    /// <summary>
+    /// The train register: every action done, station set to be dispatched by phone, track changed and line agreement, in
+    /// the order they were done.
     /// </summary>
     IReadOnlyList<TrainRegisterEntry> Register => [];
 

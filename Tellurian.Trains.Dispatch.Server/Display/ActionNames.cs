@@ -14,6 +14,7 @@ public static class ActionNames
     public const string Clear = "clear";
     public const string Complete = "complete";
     public const string Pass = "pass";
+    public const string Propose = "propose";
     public const string Reject = "reject";
     public const string Revoke = "revoke";
     public const string Start = "start";

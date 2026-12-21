@@ -8,6 +8,20 @@ public static class DispatchEventPublishing
 {
     extension(DispatchEventService eventService)
     {
+        public ValueTask PublishAsync(LineAgreement agreement, LineAgreementAction action, CancellationToken cancellationToken = default) =>
+            eventService.PublishAsync(new LineAgreementChangedEvent
+            {
+                EventType = DispatchEventTypes.LineAgreementChanged,
+                Timestamp = DateTimeOffset.UtcNow,
+                TrainSectionId = 0,
+                Train = string.Empty,
+                Action = action.ToString(),
+                AffectedDispatcherIds = [agreement.Station.Id, agreement.Neighbour.Id],
+                DispatcherId = agreement.Station.Id,
+                NeighbourId = agreement.Neighbour.Id,
+                IsAgreed = agreement.State == LineAgreementState.Agreed,
+            }, cancellationToken);
+
         public ValueTask PublishAsync(ActionContext action, CancellationToken cancellationToken = default)
         {
             var section = action.Section;

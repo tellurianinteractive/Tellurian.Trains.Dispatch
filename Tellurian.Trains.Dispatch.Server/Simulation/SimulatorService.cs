@@ -79,6 +79,10 @@ internal sealed partial class SimulatorService(
             await brokerLock.RunAsync(async () =>
             {
                 if (broker.OperatingTimeFrom(dispatchClock.Reading.Time).Value is not { } now) return;
+                foreach (var agreement in await simulator.AcceptProposalsAsync(now, cancellationToken))
+                {
+                    await eventService.PublishAsync(agreement, LineAgreementAction.Accept, cancellationToken);
+                }
                 foreach (var action in await simulator.DispatchAsync(now, cancellationToken))
                 {
                     await eventService.PublishAsync(action, cancellationToken);
