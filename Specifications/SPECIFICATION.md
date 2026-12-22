@@ -26,8 +26,8 @@ This document provides a comprehensive analysis and specification for implementi
 1. **Web API Access** - Enable external systems (signaling systems, automated controls) to interact with the dispatch system through a standardized API.
 2. **Real-Time Updates** - All connected dispatchers must see state changes immediately when any dispatcher performs an action.
 3. **Blazor Implementation** - User interface built with Microsoft Blazor.
-4. **SSE for Real-Time** - Use .NET 10's Server-Sent Events (SSE) support via `TypedResults.ServerSentEvents`.
-5. **.NET 10 Minimal API** - Backend implemented using .NET 10 minimal API pattern.
+4. **SSE for Real-Time** - Use .NET 11's Server-Sent Events (SSE) support via `TypedResults.ServerSentEvents`.
+5. **.NET 11 Minimal API** - Backend implemented using .NET 11 minimal API pattern.
 
 ### User Stories
 
@@ -44,7 +44,7 @@ This document provides a comprehensive analysis and specification for implementi
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│                        Web Server (.NET 10)                        │
+│                        Web Server (.NET 11)                        │
 │  ┌──────────────────────────────────────────────────────────────┐  │
 │  │                      Minimal API Layer                       │  │
 │  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐   │  │
@@ -654,7 +654,7 @@ Even without authentication, validate all inputs using FluentValidation:
 
 | Component | Technology |
 |-----------|------------|
-| Backend API | .NET 10 Minimal API |
+| Backend API | .NET 11 Minimal API |
 | Real-time updates | Server-Sent Events (SSE) |
 | Client UI | Blazor WebAssembly |
 | API Design | HATEOAS |
@@ -667,12 +667,11 @@ Even without authentication, validate all inputs using FluentValidation:
 5. **Network trust** - No application-level authentication for model railway use
 
 ## Future Features
-The first release focuses on core dispatch functionality. 
+Reading timetables from XPLN files, and a graphical view of the railway with train positions, were listed here and are now built.
+
 Future enhancements may include:
-- Reading track layout and timetables from XPLN files.
-This feature can utilise the existing [**Tellurian.Trains.Models.Timetables.Xpln**](https://github.com/tellurianinteractive/Tellurian.Trains.Schedules) library to parse XPLN files and populate the dispatch system with accurate layout and scheduling data.
 - Adding trains dynamically via API, incuding user interface for creating new trains to add.
-- Graphical layout view of the railway with train positions.
+- The actual tracks of the layout in the train overview; see [TrainOverviewViews](TrainOverviewViews.md).
 - Separate process to listen to physical block detectors and update train positions automatically, 
   for example via LocoNet, MQTT, **ZN** or similar protocols.
 - Enhanced logging of actions, warnings, and errors for diagnostics.

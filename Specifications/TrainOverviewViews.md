@@ -1,6 +1,6 @@
 # Topology diagram and train overview — specification
 
-Status: approved by the owner 2026-12-19. Steps 1, 2, 5 and 6 of section 5 are built. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
+Status: approved by the owner 2026-12-19. Steps 1, 2, 4, 5 and 6 of section 5 are built. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
 
 Repositories: **D** = Tellurian.Trains.Dispatch, **M** = Tellurian.Trains.Models, **P** = Tellurian.Trains.Planning (Timetable Planner), **MD** = Tellurian.Trains.Drawing (Module Draw), **Y** = Tellurian.Trains.YardController.App.
 
@@ -17,12 +17,14 @@ Trains are shown on the track they occupy, at stations too, with their delay. Th
 
 ## 1. Where things stand
 
+The rows for Dispatch (D) are as of release 5.6.0. The others are as when this was written, 2026-12-17.
+
 | Area | Today |
 |---|---|
-| **Location view (D)** | It shows operation locations and the lines between them. The layout comes from M's `TopologyDiagram` (`Timetables/Layouts`), through `IBrokerDataProvider.GetLayoutMapAsync` → `LayoutMap`. Trains are at a place (`TrainAtPlace`) or between two places a dispatcher marks (`TrainBetweenPlaces`). Places with block signals are `SignalControlledPlace`s, so "between marked places" already means "in a block". The server lays out every coordinate (`TrainMapLayout`) and the client only draws SVG (`TrainMapView.razor`). Double lines are drawn as two parallel lines, but a train is not placed on either. Light theme, system font. Timetable stretch chips select what is shown, in their colours. A list of trains is shown below the map. |
+| **Train overview (D)** | Level 1, in the EBICOS 900 style: the diagram only, without a list. The topology comes from M's `LayoutTopology`, through `ILayoutMapProvider.GetLayoutMapAsync` → `LayoutMap`. Trains are at a place (`TrainAtPlace`) or between two places a dispatcher marks (`TrainBetweenPlaces`), and `TrackUsesAt` gives the station and line tracks each train occupies or is cleared for. The server draws the diagram and sends it as SVG (`DiagramRenderer`). Timetable stretch chips select what is shown, in their colours. |
 | **Planner diagram (P)** | `TopologyDiagramView.razor` draws `TopologyDiagram.Build`. Station positions can be moved and are stored as `TopologyPosition`s. It prints on white. |
-| **Station track in Dispatch (D)** | `TrainStationCall.Track` is `NewTrack ?? PlannedTrack`, and `ChangeTrack` exists in the library. But no action, GUI or register entry changes it; only the old state providers set it. A call has **one** track, not separate arrival and departure tracks. |
-| **Delay in Dispatch (D)** | A station's list shows "+N min" only for a late train (`WholeMinutesLate`, `TrainSectionData.DelayMinutes`), never early. |
+| **Station track in Dispatch (D)** | A call has an arrival track (`TrainStationCall.Track`) and a departure track (`DepartureTrack`), which is the arrival track unless changed on its own. Both can be changed on the station's page and through the web service (`IBroker.ChangeTrackAsync`), and changes are in the train register (`TrackChangedEntry`). |
+| **Delay in Dispatch (D)** | The station's list and the overview show how far ahead of or behind schedule a train is, with the signs and colours of decision 27. |
 | **Station tracks in the plan (M)** | `StationTrack` has `DisplayOrder`, `IsMain`, `IsScheduled`, `IsStub` and `SourceId`, the drawing's track id. |
 | **Drawing → plan (M, P)** | `LayoutDrawingFile.ReadLayout` → `ToLayout()` gives the locations, their tracks and the track stretches (sides, track count, measured distance and speed). **All track geometry is dropped.** Re-reading exists: `plan.UpdateFromSource(layout)` (`PlanExtensionsForLayoutUpdate.cs`) applies distance and time changes automatically, leaves other changes for the planner to confirm (`PreviewChange`/`ApplyChange`), and only reports changes that break the order of the locations. |
 | **Drawing model (M.Drawings)** | Track elements are geometry in mm. Connections are derived by `TrackNetwork`, which also joins a track branching off another between its ends (spec MD-6). `ModuleDrawing.CrossingSlips` classifies crossings: none = flat crossing, `IsDouble` false/true = single/double slip. A whole-layout `TrackGraph` exists (`internal`), with a route search that never turns back. There are no signals, no point numbers and no schematic step. |
@@ -207,8 +209,8 @@ States are derived from dispatch states and never recorded, like the positions t
   - **Double track:** on the outside of the line track used, away from the other track, which follows from the traffic side.
   - **Station track:** chosen by the direction the train departs.
 - **Text.** It follows the track's direction, including 45°, and is vertical on a vertical track. It is never upside down, as in Y. The font is Y's monospace stack, bold.
-- **Delay.** Shown after the number as `+N` (late) or `−N` (early) whole minutes, as worked out today (`DepartureDelayAt`, `ArrivalDelayAt`). Nothing is shown when the train is on time.
-- **Station dispatch list.** The same `+N`/`−N`. Today only lateness is shown, so early trains are new there.
+- **Delay.** Shown after the number, as worked out by `DepartureDelayAt` and `ArrivalDelayAt`, with the signs and colours of decision 27.
+- **Station dispatch list.** The same signs and colours, for early trains too.
 
 ### 3.7 Styles: packages and plugin model
 
@@ -244,7 +246,7 @@ None at present.
 | 1 | Topology model, with level 1 built from the plan; `TopologyDiagram` placement kept; the default side of a country; tests | M | – |
 | 2 | `Tellurian.Trains.Models.Diagrams`: the style interface, and the print style | M | 1 |
 | 3 | The Planner draws and prints level 1 through the package; positions edited as today | P | 2 |
-| 4 | Separate arrival and departure tracks; the track change action, register entry and GUI; `+N`/`−N` delay in the station list | D | – |
+| 4 | Separate arrival and departure tracks; the track change action, register entry and GUI; delay in the station list, with the signs of decision 27 | D | – |
 | 5 | `Tellurian.Trains.Dispatch.Diagrams`: the EBICOS 900 style | D | 2 |
 | 6 | Section states and positions on sections; the Dispatch overview at level 1 in EBICOS, with the delay after the number; list removed. Can be made before step 4, with the planned tracks | D | 1, 5 |
 | 7 | Transition stations and module country overrides in Module Draw and its file; the same in the Planner for plans without a drawing | MD, M, P | – |
