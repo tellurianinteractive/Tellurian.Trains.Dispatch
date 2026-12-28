@@ -247,7 +247,9 @@ register. Any of the place's tracks can be chosen; whether it is free is not che
 A package of its own, with a style (`DispatchDiagramStyles.Ebicos900`) for the diagrams of `Tellurian.Trains.Models.Diagrams`
 (`IDiagramStyle`, `DiagramView`), which draws the model's `LayoutTopology` with the state of each section and the trains.
 `EbicosLayout` places everything (places keep their order and rows from the plan, moved apart to give room for boxes and train
-numbers), `EbicosStyle` draws it. It knows nothing of dispatching: which sections are green or red is decided by who gives it
+numbers), `EbicosStyle` draws it. A place whose drawing is known (`TopologyPlace.TrackPlan`, from the layout drawing by way of the plan) and
+has all its scheduled tracks linked is drawn with its tracks as they are joined (`EbicosTrackPlan`); others have straight tracks. Track that only leads to
+station tracks is a `TrackLeadSection`, reserved with the station track and line of the train cleared over it. It knows nothing of dispatching: which sections are green or red is decided by who gives it
 its `DiagramContent`.
 
 ## .NET Version

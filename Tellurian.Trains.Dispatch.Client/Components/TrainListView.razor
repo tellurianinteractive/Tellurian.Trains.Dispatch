@@ -58,7 +58,7 @@
                                 <select @key="_choices" disabled="@Busy" title="@T["ChangeTrack"]" aria-label="@($"{T["ChangeTrack"]} {row.Train}")" @onchange="e => ChooseTrackAsync(row, e)">
                                     @foreach (var track in row.Tracks)
                                     {
-                                        <option value="@track.Track" selected="@track.IsSelected">@track.Track</option>
+                                        <option value="@track.Track" selected="@track.IsSelected">@track.Track@(track.IsUnreachable ? " ⚠" : null)</option>
                                     }
                                 </select>
                             }

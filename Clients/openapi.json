@@ -2020,6 +2020,10 @@
           "isSelected": {
             "type": "boolean",
             "description": "True for the track the train has now."
+          },
+          "isUnreachable": {
+            "type": "boolean",
+            "description": "True when the layout drawing shows that the train can't get between this track and the line it arrives or departs by.\nThe track can be given all the same: it is for the dispatcher to be warned. False also when the drawing doesn't tell."
           }
         },
         "description": "A track a train can have at a station. HATEOAS link: a client follows the href to give the train the track."

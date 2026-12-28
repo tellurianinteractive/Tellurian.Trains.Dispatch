@@ -156,6 +156,7 @@ public static class StationDisplayExtensions
         private IEnumerable<string> StateNotes(Translations texts)
         {
             var section = item.Section;
+            if (item.Tracks.Any(track => track is { IsSelected: true, IsUnreachable: true })) yield return texts.Format("TrackUnreachable", item.Track);
             if (item.IsNotManned) yield break;
             yield return section.DepartedFrom is { } departedFrom
                 ? texts.Format("DepartedFrom", departedFrom.Name)

@@ -1,6 +1,6 @@
 # Topology diagram and train overview — specification
 
-Status: approved by the owner 2026-12-19. Steps 1, 2, 4, 5 and 6 of section 5 are built. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
+Status: approved by the owner 2026-12-19. Steps 1, 2, 4, 5 and 6 of section 5 are built, and steps 9, 10 and 11 for the Grimslöv meeting, without those parts listed below the table there. Owner decisions are from 2026-12-17, with two additions (18 and 19) from 2026-12-19.
 
 Repositories: **D** = Tellurian.Trains.Dispatch, **M** = Tellurian.Trains.Models, **P** = Tellurian.Trains.Planning (Timetable Planner), **MD** = Tellurian.Trains.Drawing (Module Draw), **Y** = Tellurian.Trains.YardController.App.
 
@@ -255,3 +255,10 @@ None at present.
 | 10 | Planner: reading and re-reading level 2 (`UpdateFromSource` extended), reporting unmapped tracks, hall placement as the start | P | 9 |
 | 11 | Dispatch: level 2 from the plan through the data provider; trains on their actual tracks; the free-track display fallback | D | 6, 8, 10 |
 | 12 | Optional: Y moves onto the style packages | Y | 5 |
+
+**Steps 9–11 as built** (2026-12-28):
+
+- The level 2 topology is `Layout.TrackPlans`, one `TrackPlan` per location, made when a layout drawing is read and again when it is re-read. No new plan file version: older apps keep it unread.
+- A place is drawn with its actual tracks when all its scheduled tracks are linked; until then as at level 1. Sidings that end without a scheduled track are left out.
+- A track that doesn't lead to the train's line is marked in the choice of tracks (`TrackChoiceData.IsUnreachable`), with a note under the state when the train has it.
+- **Not built:** placement from the hall (decision 3; places are as in the Planner), the traffic side settings (steps 7 and 8), locations of more than one module (drawn as at level 1), and which line track is which where the drawing and the stretch have different numbers of tracks.

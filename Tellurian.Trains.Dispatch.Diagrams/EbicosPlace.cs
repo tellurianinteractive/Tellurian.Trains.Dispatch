@@ -20,20 +20,39 @@ internal sealed class EbicosPlace(TopologyPlace place)
     public bool IsBox => Place.Tracks.Count > 0;
     public double X { get; set; }
     public double Y { get; set; }
-    public double HalfWidth => IsBox ? BoxHalfWidth : BreakHalfWidth;
+    public double HalfWidth => Plan?.HalfWidth ?? (IsBox ? BoxHalfWidth : BreakHalfWidth);
     public double HalfHeight { get; private set; } = place.Tracks.Count > 0 ? place.Tracks.Count * TrackSpacing / 2 + Padding : BreakHalfWidth;
 
     // What it takes to each side with its name.
     public double Reach => Math.Max(HalfWidth, Place.Signature.Length * NameSize * GlyphWidth / 2);
     public double ReachAbove => HalfHeight + NameGap + NameSize;
 
-    // The designation of a track is at its left end, and the number of its train along the rest of it.
-    public double TrackLeft => X - HalfWidth + TrackInset;
-    public double TrackRight => X + HalfWidth - TrackInset;
-    public double DesignationX => TrackLeft + DesignationInset;
-    public double NumberX => (TrackLeft + DesignationWidth + TrackRight) / 2;
+    // How its tracks are joined, when that is drawn; otherwise they are straight lines across the box.
+    public EbicosTrackPlan? Plan
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null) HalfHeight = value.HalfHeight + TrackSpacing / 2 + Padding;
+        }
+    }
 
-    public double TrackY(int index) => Y + (index - (Place.Tracks.Count - 1) / 2.0) * TrackSpacing;
+    // The level part of a track. Its designation is at the left end, and the number of its train along the rest of it.
+    public (Point Left, Point Right) TrackAt(int index)
+    {
+        if (Plan?.LevelPartOf(Place.Tracks[index].StationTrackId) is var (from, to))
+        {
+            var middle = new Point(X, Y);
+            return from.X <= to.X ? (middle + from, middle + to) : (middle + to, middle + from);
+        }
+        var y = Y + (index - (Place.Tracks.Count - 1) / 2.0) * TrackSpacing;
+        return (new(X - HalfWidth + TrackInset, y), new(X + HalfWidth - TrackInset, y));
+    }
+
+    public Point DesignationAt(int index) => TrackAt(index).Left + new Point(DesignationInset, 0);
+
+    public Point NumberAt(int index) => TrackAt(index) is var (left, right) ? (left + new Point(DesignationWidth, 0) + right) * 0.5 : default;
 
     // Makes the box high enough for lines that meet it this far from its middle.
     public void MakeRoomFor(double offset)

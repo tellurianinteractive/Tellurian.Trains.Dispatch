@@ -16,10 +16,9 @@ internal static class LayoutTopologyExtensionsForTrains
         {
             var states = new Dictionary<TrackSection, SectionState>();
             var shown = new OrderedDictionary<(int TrainId, TrackSection Section), (Train Train, bool IsThere, int? Towards, int? ComesFrom)>();
-            foreach (var use in uses)
-            {
-                if (topology.SectionOf(use) is { } section) Use(use.Train, section, use.IsOccupied, TowardsOf(use), (use as StationTrackUse)?.Previous?.Id);
-            }
+            var used = uses.Select(use => (Use: use, Section: topology.SectionOf(use))).Where(use => use.Section is not null).ToList();
+            foreach (var (use, section) in used) Use(use.Train, section!, use.IsOccupied, TowardsOf(use), (use as StationTrackUse)?.Previous?.Id);
+            foreach (var lead in topology.LeadsOf([.. used.Select(use => (use.Use.Train.Id, use.Section!))])) states[lead] = SectionState.Reserved;
             var delays = new Dictionary<int, int>();
             foreach (var position in positions)
             {
@@ -56,6 +55,15 @@ internal static class LayoutTopologyExtensionsForTrains
             }
         }
 
+        // The track between the station tracks and the lines that the same train uses, or is cleared for, on both sides of it.
+        private IEnumerable<TrackLeadSection> LeadsOf(IReadOnlyList<(int TrainId, TrackSection Section)> used) =>
+            from train in used.GroupBy(use => use.TrainId, use => use.Section)
+            from track in train.OfType<StationTrackSection>()
+            from line in train.OfType<LineTrackSection>()
+            where line.FromLocationId == track.LocationId || line.ToLocationId == track.LocationId
+            from lead in topology.PathBetween(track, line) ?? []
+            select lead;
+
         private TrackSection? SectionOf(TrackUse use) => use switch
         {
             StationTrackUse at => topology.TrackAt(at.Place.Id, at.Track.Number),
@@ -65,7 +73,7 @@ internal static class LayoutTopologyExtensionsForTrains
         private StationTrackSection? FreeTrackAt(int locationId, Dictionary<TrackSection, SectionState> states) =>
             topology.PlaceOf(locationId)?.Tracks.OrderBy(track => states.GetValueOrDefault(track)).FirstOrDefault();
 
-        private StationTrackSection? TrackAt(int locationId, string designation) =>
+        internal StationTrackSection? TrackAt(int locationId, string designation) =>
             topology.PlaceOf(locationId)?.Tracks.FirstOrDefault(track => track.Designation.Equals(designation, StringComparison.OrdinalIgnoreCase));
     }
 

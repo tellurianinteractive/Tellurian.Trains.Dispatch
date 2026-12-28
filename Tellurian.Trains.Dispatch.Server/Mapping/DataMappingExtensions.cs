@@ -4,6 +4,7 @@ using Tellurian.Trains.Dispatch.Shared;
 using Tellurian.Trains.Dispatch.Texts;
 using Tellurian.Trains.Dispatch.Trains;
 using Tellurian.Trains.Dispatch.Utilities;
+using LayoutTopology = Tellurian.Trains.Models.Timetables.LayoutTopology;
 
 namespace Tellurian.Trains.Dispatch.Server.Mapping;
 
@@ -27,8 +28,9 @@ public static class DataMappingExtensions
         // The dispatcher's lists at a moment of operation: every delayed train and at most maxAhead ahead. When the
         // moment cannot be decided, the problem is given instead: with an unknown clock time, the first maxAhead.
         // Each section also gets its neighbour, direction, delay, minutes late and order at the dispatcher's station.
+        // With a topology, the tracks a train can't reach as they are drawn are marked.
         // The actions are named in the station's language, or the browser's when it has none.
-        public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per, IEnumerable<string> browserLanguages)
+        public DispatcherData ToData(ClockReading clock, Option<OperatingTime> now, int maxAhead, Panes per, IEnumerable<string> browserLanguages, LayoutTopology? topology = null)
         {
             var broker = dispatcher.Broker;
             var station = dispatcher.Station;
@@ -90,14 +92,17 @@ public static class DataMappingExtensions
                     Sequence = sequence[(section.Id, isArrival)],
                     IsWithoutRequest = broker.DepartsWithoutRequest(section) && section.State is DispatchState.None or DispatchState.Rejected or DispatchState.Revoked,
                     LineTakenBy = LineTakenBy(section, isArrival)?.Departure.Train.ToDisplayString(),
-                    ArrivalTracks = section.ArrivalTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Arrival, section.Arrival.Track, "arrival") : [],
-                    DepartureTracks = section.DepartureTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Departure, section.Departure.DepartureTrack, "departure") : [],
+                    ArrivalTracks = section.ArrivalTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Arrival, section.Arrival.Track, isArrival: true) : [],
+                    DepartureTracks = section.DepartureTrackDispatcher?.Id == dispatcher.Id ? TrackChoices(section, section.Departure, section.Departure.DepartureTrack, isArrival: false) : [],
                 };
 
-            static IReadOnlyList<TrackChoiceData> TrackChoices(TrainSection section, TrainStationCall call, StationTrack current, string at) =>
+            IReadOnlyList<TrackChoiceData> TrackChoices(TrainSection section, TrainStationCall call, StationTrack current, bool isArrival) =>
                 [.. call.At.Tracks
                     .OrderBy(track => track.DisplayOrder)
-                    .Select(track => new TrackChoiceData(track.Number, $"{ApiBase}/train-sections/{section.Id}/tracks/{at}/{Uri.EscapeDataString(track.Number)}", track.Number == current.Number))];
+                    .Select(track => new TrackChoiceData(track.Number, $"{ApiBase}/train-sections/{section.Id}/tracks/{(isArrival ? "arrival" : "departure")}/{Uri.EscapeDataString(track.Number)}", track.Number == current.Number)
+                    {
+                        IsUnreachable = topology?.IsKnownUnreachable(section, isArrival, track.Number) == true,
+                    })];
 
             // Told where the dispatcher would request the train, if the line were free.
             TrainSection? LineTakenBy(TrainSection section, bool isArrival) =>

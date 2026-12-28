@@ -166,6 +166,8 @@ All texts are ready to show, in the station's language. This is part of a row:
 
 - `buttons` has what the dispatcher can do now.
 - `tracks` has the tracks the dispatcher can choose for the train. It is empty when the track cannot be changed.
+  `isUnreachable` is true for a track that does not lead to the train's line, as the tracks are drawn. Warn the dispatcher, but let
+  them choose it.
 - `problem` and `notice`, on the page, are messages to show above the lists.
 - `lineAgreements`, on the page, has the neighbours that trains can depart to without a request, if both stations agree. Each has a
   `text` and `buttons`, like a row. Make it stand out when `isWaitingForAnswer` is true. It is empty if the meeting does not allow it.

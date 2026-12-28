@@ -1,4 +1,5 @@
 using Tellurian.Trains.Models.Diagrams;
+using Tellurian.Trains.Models.Layouts;
 using Tellurian.Trains.Models.Timetables;
 
 namespace Tellurian.Trains.Dispatch.Diagrams;
@@ -32,7 +33,7 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
         return Diagram.Around(
             [
                 .. lines.SelectMany(line => line.Path.Pieces.Select(piece => TrackOf(piece.From, piece.To, content.StateOf(line.Track)))),
-                .. layout.Places.SelectMany(place => ShapesOf(place, layout.HasUprightLine(place), content)),
+                .. layout.Places.SelectMany(place => ShapesOf(place, layout, content)),
                 .. NumbersOf(topology, layout, content).SelectMany(number => number.Texts),
             ],
             EbicosColors.Background, Margin);
@@ -44,18 +45,19 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
     private static DiagramLine TrackOf(Point from, Point to, SectionState state) =>
         new(from.X, from.Y, to.X, to.Y, state.Color, TrackWidth) { HasRoundEnds = true };
 
-    private static IEnumerable<DiagramShape> ShapesOf(EbicosPlace place, bool hasUprightLine, DiagramContent content)
+    private static IEnumerable<DiagramShape> ShapesOf(EbicosPlace place, EbicosLayout layout, DiagramContent content)
     {
         var (left, top) = (place.X - place.HalfWidth, place.Y - place.HalfHeight);
         if (place.IsBox)
             yield return new DiagramRectangle(new(left, top, 2 * place.HalfWidth, 2 * place.HalfHeight), EbicosColors.Background, EbicosColors.Frame, FrameWidth);
 
+        foreach (var track in JoinedTracksOf(place, layout, content)) yield return track;
         for (var i = 0; i < place.Place.Tracks.Count; i++)
         {
             var track = place.Place.Tracks[i];
-            var y = place.TrackY(i);
-            yield return TrackOf(new(place.TrackLeft, y), new(place.TrackRight, y), content.StateOf(track));
-            var designation = new DiagramText(place.DesignationX, y + NumberHeight / 2, track.Designation, DiagramTextAnchor.Start, NumberSize, EbicosColors.Text)
+            if (place.Plan is null && place.TrackAt(i) is var (from, to)) yield return TrackOf(from, to, content.StateOf(track));
+            var at = place.DesignationAt(i);
+            var designation = new DiagramText(at.X, at.Y + NumberHeight / 2, track.Designation, DiagramTextAnchor.Start, NumberSize, EbicosColors.Text)
             {
                 FontFamily = TextFont,
                 FontWeight = Bold,
@@ -67,8 +69,8 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
         }
 
         // Beside a line that meets the place from above.
-        var (nameX, anchor) = place.IsBox ? (left, DiagramTextAnchor.Start)
-            : hasUprightLine ? (place.X + place.HalfWidth + EbicosPlace.NameGap, DiagramTextAnchor.Start)
+        var (nameX, anchor) = place.IsBox ? (left + layout.NameInsetOf(place), DiagramTextAnchor.Start)
+            : layout.HasUprightLine(place) ? (place.X + place.HalfWidth + EbicosPlace.NameGap, DiagramTextAnchor.Start)
             : (place.X, DiagramTextAnchor.Middle);
         yield return new DiagramText(nameX, top - EbicosPlace.NameGap, place.Place.Signature, anchor, EbicosPlace.NameSize, EbicosColors.Text)
         {
@@ -76,6 +78,27 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
             FontWeight = Bold,
         };
     }
+
+    // The tracks as the drawing joins them; what a train uses is seen where they cross.
+    private static IEnumerable<DiagramLine> JoinedTracksOf(EbicosPlace place, EbicosLayout layout, DiagramContent content)
+    {
+        if (place.Plan is not { } plan) return [];
+        var middle = new Point(place.X, place.Y);
+        var tracks = plan.Tracks.Select(track => (State: StateOf(track.Segment), Points: (IReadOnlyList<Point>)[.. track.Points.Select(point => middle + point)]));
+        var leads = layout.LeadsOf(place).Select(lead => (State: content.StateOf(lead.Track), Points: LeadBetween(lead.From, lead.To, lead.IsUpright)));
+        return tracks.Concat(leads)
+            .OrderBy(track => track.State)
+            .SelectMany(track => track.Points.Zip(track.Points.Skip(1), (from, to) => TrackOf(from, to, track.State)));
+
+        SectionState StateOf(TrackPlanSegment segment) =>
+            place.Place.Tracks.FirstOrDefault(track => track.StationTrackId == segment.StationTrackId) is { } track
+                ? content.StateOf(track)
+                : content.StateOf(new TrackLeadSection(place.Place.LocationId, segment.Id));
+    }
+
+    // Level at both ends, or, to an upright line, level and then along it.
+    private static IReadOnlyList<Point> LeadBetween(Point from, Point to, bool isUpright) =>
+        isUpright ? [from, new(to.X, from.Y), to] : TrackPath.Between(from, to, isUpright: false, turnsNearStart: true).Points;
 
     // Trains on the same section, on the same side of its track, are written after each other.
     private static IEnumerable<(IReadOnlyList<DiagramTrain> Trains, List<DiagramText> Texts)> NumbersOf(LayoutTopology topology, EbicosLayout layout, DiagramContent content) =>
@@ -155,6 +178,7 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
     {
         StationTrackSection track => PositionAt(track, train, topology, layout),
         LineTrackSection track => PositionOn(track, train.TowardsLocationId, topology, layout),
+        TrackLeadSection => null,
     };
 
     private static TrainNumberPosition? PositionAt(StationTrackSection track, DiagramTrain train, LayoutTopology topology, EbicosLayout layout)
@@ -167,7 +191,7 @@ internal sealed class EbicosStyle(LayoutTopology? whole = null) : IDiagramStyle
         var direction = isArriving
             ? Opposite(DirectionFrom(place, train.ComesFromLocationId, topology, layout))
             : DirectionFrom(place, train.TowardsLocationId, topology, layout);
-        var middle = new Point(place.NumberX, place.TrackY(row));
+        var middle = place.NumberAt(row);
         return Beside(middle, middle + new Point(1, 0), isAbove: direction is not TrainDirection.Backward, direction) with { IsArriving = isArriving };
     }
 

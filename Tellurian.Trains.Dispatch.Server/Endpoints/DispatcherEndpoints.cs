@@ -1,3 +1,4 @@
+using Tellurian.Trains.Dispatch.Data.Timetable;
 using System.ComponentModel;
 using Tellurian.Trains.Dispatch.Brokers;
 using Tellurian.Trains.Dispatch.Server.Display;
@@ -103,10 +104,10 @@ public static class DispatcherEndpoints
         return Results.Ok(dispatcher.ToSummaryData());
     }
 
-    private static Task<IResult> GetDispatcher(int id, [Description("How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.")] string? max, [Description("What a pane is: station (when left out), direction or neighbour.")] string? per, HttpRequest request, IBroker broker, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
-        brokerLock.ReadAsync(() => DispatcherOf(id, max, per, request, broker, clock), cancellationToken);
+    private static Task<IResult> GetDispatcher(int id, [Description("How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.")] string? max, [Description("What a pane is: station (when left out), direction or neighbour.")] string? per, HttpRequest request, IBroker broker, IBrokerDataProvider dataProvider, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
+        brokerLock.RunAsync(() => DispatcherOf(id, max, per, request, broker, dataProvider, clock, cancellationToken), cancellationToken);
 
-    private static IResult DispatcherOf(int id, string? max, string? per, HttpRequest request, IBroker broker, IClock clock)
+    private static async Task<IResult> DispatcherOf(int id, string? max, string? per, HttpRequest request, IBroker broker, IBrokerDataProvider dataProvider, IClock clock, CancellationToken cancellationToken)
     {
         if (TrainsAheadOf(max) is not { } maxAhead)
         {
@@ -128,13 +129,14 @@ public static class DispatcherEndpoints
 
         var reading = clock.Reading;
         var now = broker.OperatingTimeFrom(reading.Time);
-        return Results.Ok(dispatcher.ToData(reading, now, maxAhead, panes, request.BrowserLanguages));
+        var topology = dataProvider is ILayoutMapProvider maps ? (await maps.GetLayoutMapAsync(cancellationToken))?.Topology : null;
+        return Results.Ok(dispatcher.ToData(reading, now, maxAhead, panes, request.BrowserLanguages, topology));
     }
 
-    private static Task<IResult> GetStationDisplay(int id, [Description("How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.")] string? max, [Description("How the trains are put in lists: all (when left out), direction or neighbour.")] string? view, [Description("flipped to lay the lists out as seen from the other side.")] string? order, HttpRequest request, IBroker broker, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
-        brokerLock.ReadAsync(() => StationDisplayOf(id, max, view, order, request, broker, clock), cancellationToken);
+    private static Task<IResult> GetStationDisplay(int id, [Description("How many trains ahead to give in each pane, besides every delayed one: a number, 1 or more, or all. 10 when left out.")] string? max, [Description("How the trains are put in lists: all (when left out), direction or neighbour.")] string? view, [Description("flipped to lay the lists out as seen from the other side.")] string? order, HttpRequest request, IBroker broker, IBrokerDataProvider dataProvider, IClock clock, BrokerLock brokerLock, CancellationToken cancellationToken) =>
+        brokerLock.RunAsync(() => StationDisplayOf(id, max, view, order, request, broker, dataProvider, clock, cancellationToken), cancellationToken);
 
-    private static IResult StationDisplayOf(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IClock clock)
+    private static async Task<IResult> StationDisplayOf(int id, string? max, string? view, string? order, HttpRequest request, IBroker broker, IBrokerDataProvider dataProvider, IClock clock, CancellationToken cancellationToken)
     {
         if (TrainsAheadOf(max) is not { } maxAhead)
         {
@@ -156,7 +158,8 @@ public static class DispatcherEndpoints
 
         var reading = clock.Reading;
         var now = broker.OperatingTimeFrom(reading.Time);
-        var data = dispatcher.ToData(reading, now, maxAhead, stationView.Panes, request.BrowserLanguages);
+        var topology = dataProvider is ILayoutMapProvider maps ? (await maps.GetLayoutMapAsync(cancellationToken))?.Topology : null;
+        var data = dispatcher.ToData(reading, now, maxAhead, stationView.Panes, request.BrowserLanguages, topology);
         var flipped = string.Equals(order, StationDisplayExtensions.Flipped, StringComparison.OrdinalIgnoreCase);
         return Results.Ok(data.ToDisplayData(stationView, flipped, Translations.For(data.PreferredLanguage, request.BrowserLanguages)));
     }
