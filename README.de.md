@@ -147,6 +147,8 @@ grün, wenn sie für einen Zug freigegeben sind, rot, wo ein Zug ist, und grau, 
 allen Gleisen und Strecken, für die er freigegeben ist, und in Rot dort, wo er ist. Neben dem Gleis stehen die Nummer des Zuges, ein Pfeil in seine Fahrtrichtung und wie viele Minuten er
 vor Plan (`+2`, rot), hinter Plan (`−5`, gelb) oder pünktlich (`±0`, grün) ist. Ab einer Stunde stehen Stunden und Minuten (`−1:05`). Der Plan ist so groß, wie das Fenster es zulässt,
 und kann mit den Zoomtasten vergrößert werden.
+Ist der Plan aus einer Anlagenzeichnung entstanden, in der alle planmäßigen Gleise eines Bahnhofs zugeordnet sind, wird der Bahnhof mit seinen wirklichen Gleisen und Weichen
+gezeichnet, und auch der Weg zur Strecke ist grün, wenn ein Zug freigegeben ist. Ein Gleis, das nicht zur Strecke des Zuges führt, ist dann bei der Gleiswahl mit ⚠ markiert.
 Zeige auf einen Zug oder tippe ihn an, um sein Unternehmen, seine ganze Bezeichnung und seinen Zielbahnhof zu sehen.
 Die Flaggen wählen die Sprache der Übersicht und der Startseite; sonst ist es die des Browsers.
 

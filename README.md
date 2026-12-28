@@ -144,6 +144,8 @@ track and line it is cleared for, and in red where it is. Beside its track, a tr
 ahead of schedule (`+2`, red), behind it (`−5`, yellow), or on time (`±0`, green). From an hour, it is in hours and minutes (`−1:05`). The diagram is as large
 as the window allows, and can be enlarged with the zoom buttons.
 Point at a train, or tap it, to see its operator, its whole identity and its destination.
+When the plan is made from a layout drawing with all scheduled tracks of a station linked, the station is drawn with its actual tracks and points,
+and the way to the line is green too for a train that is cleared. A track that doesn't lead to a train's line is then marked with ⚠ where its track is changed.
 The flags choose the language of the overview and the start page; otherwise it is the browser's.
 
 One or several of the timetable stretches can be chosen, and then only they and the trains on them are shown; the choice is in

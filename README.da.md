@@ -145,6 +145,8 @@ Ved sporet står togets nummer, en pil i den retning, det kører, og hvor mange 
 det er foran køreplanen (`+2`, rødt), efter den (`−5`, gult) eller til tiden (`±0`, grønt). Fra en time vises timer og minutter (`−1:05`). Planen er så stor, som
 vinduet tillader, og kan forstørres med zoomknapperne.
 Peg på et tog, eller tryk på det, for at se dets operatør, hele identitet og endestation.
+Når planen er lavet fra en anlægstegning, hvor alle stationens planlagte spor er knyttet, tegnes stationen med sine virkelige spor og sporskifter,
+og også vejen til strækningen er grøn for et tog, der er klareret. Et spor, der ikke fører til togets strækning, er så mærket med ⚠, hvor sporet skiftes.
 Flagene vælger sprog til oversigten og startsiden; ellers er det browserens.
 
 En eller flere af køreplansstrækningerne kan vælges, og så vises kun de og togene på dem; valget står i sidens adresse.

@@ -144,6 +144,8 @@ spår och linjer som det är klarerat för, och i rött där det är. Vid spåre
 är före tidtabellen (`+2`, rött), efter den (`−5`, gult) eller i tid (`±0`, grönt). Från en timme visas timmar och minuter (`−1:05`). Planen är så stor som
 fönstret tillåter och kan förstoras med zoomknapparna.
 Peka på ett tåg, eller tryck på det, för att se dess operatör, hela identitet och slutstation.
+När planen är gjord från en banritning där stationens alla schemalagda spår är kopplade ritas stationen med sina verkliga spår och växlar,
+och även vägen till linjen är grön för ett tåg som är klarerat. Ett spår som inte leder till tågets linje är då märkt med ⚠ där spåret byts.
 Flaggorna väljer språk för översikten och startsidan; annars är det webbläsarens.
 
 En eller flera av tidtabellssträckorna kan väljas, och då visas bara de och tågen på dem; valet finns i sidans adress.

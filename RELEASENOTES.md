@@ -1,5 +1,17 @@
 # Release Notes
 
+## Release 5.7.0
+Released 2026-12-28
+
+- **Stations with their actual tracks** in the train overview: when the plan is made from a layout drawing, a station is drawn with its
+  points, crossings and slips as they are joined there, instead of as straight tracks. The way between the station track and the
+  line is green for a train that is cleared over it. It takes a plan saved by Timetable Planner 1.15.0 or later, and that all scheduled
+  tracks of the station are linked to the drawn ones in Module Draw; other stations have straight tracks as before.
+- **A warning when a track doesn't lead to the line:** where the drawing shows that a train can't get between a station track and
+  its line without turning back, the track is marked with ⚠ among the tracks to choose from, and the station's page tells when a train has such a track. It can
+  be chosen all the same.
+- The web service tells of such tracks (`isUnreachable` in the tracks a train can be given).
+
 ## Release 5.6.0
 Released 2026-12-22
 

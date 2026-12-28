@@ -145,6 +145,8 @@ sporet står togets nummer, en pil i den retningen det kjører, og hvor mange mi
 det er foran ruteplanen (`+2`, rødt), etter den (`−5`, gult) eller i rute (`±0`, grønt). Fra en time vises timer og minutter (`−1:05`). Planen er så stor som
 vinduet tillater, og kan forstørres med zoomknappene.
 Pek på et tog, eller trykk på det, for å se operatøren, hele identiteten og endestasjonen.
+Når planen er laget fra en anleggstegning der alle de planlagte sporene på stasjonen er knyttet, tegnes stasjonen med sine virkelige spor og sporveksler,
+og også veien til linjen er grønn for et tog som er klarert. Et spor som ikke fører til togets linje, er da merket med ⚠ der sporet byttes.
 Flaggene velger språk for oversikten og startsiden; ellers er det nettleserens.
 
 Én eller flere av rutestrekningene kan velges, og da vises bare de og togene på dem; valget står i sidens adresse.
