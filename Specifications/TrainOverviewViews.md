@@ -28,7 +28,7 @@ The rows for Dispatch (D) are as of release 5.6.0. The others are as when this w
 | **Station tracks in the plan (M)** | `StationTrack` has `DisplayOrder`, `IsMain`, `IsScheduled`, `IsStub` and `SourceId`, the drawing's track id. |
 | **Drawing → plan (M, P)** | `LayoutDrawingFile.ReadLayout` → `ToLayout()` gives the locations, their tracks and the track stretches (sides, track count, measured distance and speed). **All track geometry is dropped.** Re-reading exists: `plan.UpdateFromSource(layout)` (`PlanExtensionsForLayoutUpdate.cs`) applies distance and time changes automatically, leaves other changes for the planner to confirm (`PreviewChange`/`ApplyChange`), and only reports changes that break the order of the locations. |
 | **Drawing model (M.Drawings)** | Track elements are geometry in mm. Connections are derived by `TrackNetwork`, which also joins a track branching off another between its ends (spec MD-6). `ModuleDrawing.CrossingSlips` classifies crossings: none = flat crossing, `IsDouble` false/true = single/double slip. A whole-layout `TrackGraph` exists (`internal`), with a route search that never turns back. There are no signals, no point numbers and no schematic step. |
-| **Traffic side (M)** | Designed, not built: `M/Documentation/LayoutsLayerSurvey.md` §3.7, decided 2026-11-23. It has a layout default, a side per country, locations as transition points, and the side worked out per stretch. A wrong-track train is a planning warning. |
+| **Traffic side (M)** | Built: `country.TrafficSide`, and the side of each line worked out from the countries of the locations at its ends (`TopologyLine.TrafficSide`), by the rule of decision 18. |
 | **EBICOS look (Y)** | Inline SVG in `YardView.razor`/`SignalView.razor`, bound to control services, so it cannot be reused as is. Palette (`EbicosColours.cs`): grey `#969696` free, green `#008000` train route, red `#FF0000` occupied, background `#1A1A1A`. Train numbers are 11 px bold monospace (`ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace`, `TrainNumberDisplay.cs`); other text is bold sans-serif. No font file. The rules come from `Y/Specifications/EBICOS Reference/EBICOS Swedish Specification.pdf` §6. |
 
 ### 1.1 The Grimslöv example
@@ -68,11 +68,11 @@ The rows for Dispatch (D) are as of release 5.6.0. The others are as when this w
    - In both levels, dispatchers can change a train's arrival and departure tracks.
    - For a through train, changing the arrival track also changes the departure track. The departure track can then be changed on its own, for instance after shunting.
    - At level 2, a track without a possible path gives a **warning** and does not stop the change.
-10. **Traffic side.**
-    - The side comes from the **country default**.
-    - In Module Draw, a station can be marked as a **transition station**, and a module's country can be **overridden**.
+10. **Traffic side** (changed 2026-12-28).
+    - The side comes from the countries in the **Planner**, as today: a location's country, else the plan's default country.
+    - Module Draw has no traffic side settings: no transition stations and no country overrides.
     - There is no per-stretch or "rest of the line" override.
-    - For plans without a drawing, the same settings can be edited in the Planner.
+    - It applies in the same way at both levels. At level 2 it also decides which track a train has in and out of a station.
 11. **Sections.**
     - A section is (a) a **block** of the line between stations, which is the whole line when there are no block signals, or (b) a **station track**.
     - On double track the section is the line track used, according to the traffic side.
@@ -92,7 +92,7 @@ The rows for Dispatch (D) are as of release 5.6.0. The others are as when this w
     - the interface, and the **print style** (white, the timetable stretches' colours, as today), are in **`Tellurian.Trains.Models.Diagrams`**;
     - the EBICOS 900 style is in **`Tellurian.Trains.Dispatch.Diagrams`**;
     - both are published on nuget.org. Other styles can be added later.
-18. **Line track before the traffic side is built.** Until step 8, the line track a train uses on double track follows from the default side of the country. Across a border between sides, trains keep the side of the other country until they reach the layout's default country: at Värnamo right-hand from Skovborg to Lekby, left-hand from Lekby to Nättelund.
+18. **Line track on double track.** The line track a train uses follows from the side of the country. Across a border between sides, trains keep the side of the other country until they reach the layout's default country: at Värnamo right-hand from Skovborg to Lekby, left-hand from Lekby to Nättelund.
 19. **Places no dispatcher marks** (e.g. Tjärby between Gårdsjö and Rotebro). The tracks a train runs through there follow the block they are in: green when the block is, red when it is occupied, and released with it.
 20. **Scheduled tracks only.** The Dispatch overview shows only the station tracks trains are planned to use (`IsScheduled`).
 21. **The overview fits the window.** The whole diagram is seen without scrolling, and can be enlarged with zoom buttons.
@@ -138,33 +138,31 @@ The model lives in `M/Timetables/Layouts`, next to `TopologyDiagram` and eventua
 **Reading.** `ToLayout()` is extended, or joined by a new step, to also bring the level 2 topology into the plan:
 - segments, connections, points, crossings and slips;
 - the segment → `StationTrack` mapping (from `StationTrackId`);
-- line track identity;
-- the traffic side settings (3.3).
+- line track identity.
 
 **Re-reading** extends `UpdateFromSource`, keeping today's three classes of change:
 
 | Change | Examples | Handling |
 |---|---|---|
-| Applied automatically | Lengths and distances (replaced line modules); segment ↔ station track mapping; transition stations and country overrides; track geometry within a station | Applied |
+| Applied automatically | Lengths and distances (replaced line modules); segment ↔ station track mapping; track geometry within a station | Applied |
 | Confirmed by the planner | New or removed station tracks; a changed track count of a stretch | Confirmed |
 | Only reported | A changed order of locations; new or removed locations; changed connections between stretches | Reported |
 
 - **No guessing.** A station track without segments, or a segment in a station without a station track, is a data issue. The Planner reports it, to be fixed in Module Draw and re-read.
 - **Places without a drawing** (Jästbolaget, Kungsfors) are drawn as at level 1 within a level 2 diagram.
 
-### 3.3 Traffic side (MD, M, P)
+### 3.3 Traffic side (M, P)
 
-This replaces the per-stretch and "rest of the line" overrides of the earlier draft, and keeps the 2026-11-23 design.
+Changed 2026-12-28: the side is decided in the Planner, as today. The transition stations and the country overrides in Module Draw of the earlier draft are dropped.
 
 | Setting | Where it is set | Notes |
 |---|---|---|
-| Country's side | M (`Country`) | Left-hand: SE, GB, FR, CH, IT, BE. Right-hand: all others (DK, NO …), as in §3.7 of the 2026-11-23 design |
-| Layout default | Layout | Fallback for locations without a country |
-| Module's country override | **MD**, per module in the layout | For a module used where another country's rules apply. A location's country is its module's country, or the override |
-| Transition station | **MD**, per operation location | Where one side meets the other (Lekby at Värnamo) |
-| Same settings for plans without a drawing | **P** | Country per location and the transition station mark |
+| Country's side | M (`Country`) | Left-hand: SE, GB, FR, CH, IT, BE. Right-hand: all others (DK, NO …) |
+| Location's country | **P** | Decides the side at the location |
+| Default country | **P** | For locations without a country |
 
-- **Effective side.** An extension in M works out each line section's side from the locations at its ends and the transition stations, by the rules of the 2026-11-23 design. That includes its warning for neighbouring stations with different sides and no transition station between them.
+- **Effective side.** `timetable.ToLayoutTopology()` works out each line's side from the locations at its ends, by the rule of decision 18, the same at both levels.
+- **Level 2.** The line track is matched to the exits of the drawing, counted from the left (`TrackPlanExit.TrackFromLeft`), so that a train has the track on its traffic side out of the one station, along the line and in to the other. Where the drawing and the stretch have different numbers of tracks, which is which isn't known, and the shortest way in the station is shown.
 - **The side decides:**
   - which line track a train uses in each direction;
   - the side the train number is shown on (3.6);
@@ -249,8 +247,8 @@ None at present.
 | 4 | Separate arrival and departure tracks; the track change action, register entry and GUI; delay in the station list, with the signs of decision 27 | D | – |
 | 5 | `Tellurian.Trains.Dispatch.Diagrams`: the EBICOS 900 style | D | 2 |
 | 6 | Section states and positions on sections; the Dispatch overview at level 1 in EBICOS, with the delay after the number; list removed. Can be made before step 4, with the planned tracks | D | 1, 5 |
-| 7 | Transition stations and module country overrides in Module Draw and its file; the same in the Planner for plans without a drawing | MD, M, P | – |
-| 8 | Effective traffic side extension; line track choice; train number side | M, D | 7 |
+| 7 | *Dropped 2026-12-28:* transition stations and module country overrides in Module Draw and the Planner | – | – |
+| 8 | Line track choice and train number side by the traffic side (built); the planning warning for a train on the wrong track | M, D | – |
 | 9 | Level 2: layout drawing → topology (segments, points, crossings, slips, mapping, line tracks, possible paths) | M | 1 |
 | 10 | Planner: reading and re-reading level 2 (`UpdateFromSource` extended), reporting unmapped tracks, hall placement as the start | P | 9 |
 | 11 | Dispatch: level 2 from the plan through the data provider; trains on their actual tracks; the free-track display fallback | D | 6, 8, 10 |
@@ -261,4 +259,4 @@ None at present.
 - The level 2 topology is `Layout.TrackPlans`, one `TrackPlan` per location, made when a layout drawing is read and again when it is re-read. No new plan file version: older apps keep it unread.
 - A place is drawn with its actual tracks when all its scheduled tracks are linked; until then as at level 1. Sidings that end without a scheduled track are left out.
 - A track that doesn't lead to the train's line is marked in the choice of tracks (`TrackChoiceData.IsUnreachable`), with a note under the state when the train has it.
-- **Not built:** placement from the hall (decision 3; places are as in the Planner), the traffic side settings (steps 7 and 8), locations of more than one module (drawn as at level 1), and which line track is which where the drawing and the stretch have different numbers of tracks.
+- **Not built:** placement from the hall (decision 3; places are as in the Planner), locations of more than one module (drawn as at level 1), and which line track is which where the drawing and the stretch have different numbers of tracks.
